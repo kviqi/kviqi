@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop", "crates/kviqi-api", "crates/kviqi-windows", "services/runtime"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.92"
+license = "FSL-1.1-MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+# GPUI is slow to run unoptimised. Optimising dependencies keeps debug builds usable.
+[profile.dev.package."*"]
+opt-level = 2

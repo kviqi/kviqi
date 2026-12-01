@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Actions\AgentRuntime\Data;
+
+use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Support\Validation\ValidationContext;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+class StartPairingData extends Data
+{
+    public function __construct(
+        public readonly string $name,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function rules(?ValidationContext $context = null): array
+    {
+        return [
+            'name' => ['bail', 'required', 'string', 'max:255'],
+        ];
+    }
+}

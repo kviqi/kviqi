@@ -1,0 +1,301 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Using nullsafe property access "\?\-\>model" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/AiSettings/GetAiSettings.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>provider" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/AiSettings/GetAiSettings.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/ContainerBrief/Data/ContainerBriefData.php
+
+		-
+			message: '#^Method App\\Actions\\ContainerBrief\\Helpers\\CollectContainerBriefSnapshot\:\:commentsByTask\(\) should return Illuminate\\Support\\Collection\<int, Illuminate\\Support\\Collection\<int, App\\Models\\TaskComment\>\> but returns Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\TaskComment\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Method App\\Actions\\ContainerBrief\\Helpers\\CollectContainerBriefSnapshot\:\:isEmpty\(\) has parameter \$snapshot with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Method App\\Actions\\ContainerBrief\\Helpers\\CollectContainerBriefSnapshot\:\:unansweredAsk\(\) should return array\{waiting_on\: list\<string\>, waiting_days\: int, ask_by\: string\|null, ask_comment\: string\}\|null but returns array\{waiting_on\: array\<int, non\-falsy\-string\>, waiting_days\: int, ask_by\: string\|null, ask_comment\: string\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Parameter \#1 \$taskIds of method App\\Actions\\ContainerBrief\\Helpers\\CollectContainerBriefSnapshot\:\:commentsByTask\(\) expects list\<int\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Support\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Support\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/ContainerBrief/Helpers/CollectContainerBriefSnapshot.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Actions/Shared/Helpers/GeneratePublicId.php
+
+		-
+			message: '#^Parameter \$memberUserIds of method App\\Actions\\SprintSeries\\Helpers\\CreateSeriesSprintContainer\:\:handle\(\) expects list\<int\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/SprintSeries/CreateNextSprintInSeries.php
+
+		-
+			message: '#^Offset ''detail'' on array\{title\: string, detail\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Actions/Standup/Data/StandupNoteData.php
+
+		-
+			message: '#^Offset ''title'' on array\{title\: string, detail\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Actions/Standup/Data/StandupNoteData.php
+
+		-
+			message: '#^Instanceof between App\\Enums\\AiProvider and App\\Enums\\AiProvider will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Actions/AiSettings/Helpers/ApplyStackAiCredentials.php
+
+		-
+			message: '#^Method App\\Actions\\Standup\\Helpers\\CollectStandupActivity\:\:activityEvents\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{at\: string\|null, event\: ''container_moved''\|''created''\|''deleted''\|''secondary_container…''\|''secondary_status…''\|''status_changed''\|''subtask_created''\|''subtask_promoted''\|''subtask_reparented''\|''subtasks_status…'', actor_is_user\: bool, task_public_id\: string\|null, task_title\: string\|null, container\: string\|null, from_status\: string\|null, to_status\: string\|null, \.\.\.\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/Standup/Helpers/CollectStandupActivity.php
+
+		-
+			message: '#^Method App\\Actions\\Standup\\Helpers\\CollectStandupActivity\:\:comments\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{at\: string, task_public_id\: string\|null, task_title\: string\|null, container\: string\|null, body\: string\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/Standup/Helpers/CollectStandupActivity.php
+
+		-
+			message: '#^Method App\\Actions\\Standup\\Helpers\\CollectStandupActivity\:\:handle\(\) should return array\{since\: string, event_count\: int, comment_count\: int, events\: list\<array\<string, mixed\>\>, comments\: list\<array\<string, mixed\>\>\} but returns array\{since\: string, event_count\: int\<0, max\>, comment_count\: int\<0, max\>, events\: array\<int, array\<string, mixed\>\>, comments\: array\<int, array\<string, mixed\>\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/Standup/Helpers/CollectStandupActivity.php
+
+		-
+			message: '#^Method App\\Actions\\Standup\\Helpers\\CollectStandupActivity\:\:isEmpty\(\) has parameter \$activity with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Actions/Standup/Helpers/CollectStandupActivity.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 4
+			path: app/Actions/StatusSet/ReorderStatuses.php
+
+		-
+			message: '#^Method App\\Actions\\Tag\\Data\\CreateTagData\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Actions/Tag/Data/CreateTagData.php
+
+		-
+			message: '#^Method App\\Actions\\Tag\\Data\\SyncTaskTagsData\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Actions/Tag/Data/SyncTaskTagsData.php
+
+		-
+			message: '#^Parameter \$color of class App\\Actions\\Tag\\Data\\TagData constructor expects App\\Enums\\TagColor, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/Tag/Data/TagData.php
+
+		-
+			message: '#^Method App\\Actions\\Tag\\Data\\UpdateTagData\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Actions/Tag/Data/UpdateTagData.php
+
+		-
+			message: '#^Method App\\Actions\\Tag\\Helpers\\ResolveTagIds\:\:handle\(\) should return list\<int\> but returns array\<int, \(int\|string\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/Tag/Helpers/ResolveTagIds.php
+
+		-
+			message: '#^Property App\\Actions\\Task\\ListSubtasks\:\:\$placements is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Actions/Task/ListSubtasks.php
+
+		-
+			message: '#^Parameter \$mentions of class App\\Actions\\TaskComment\\Data\\TaskCommentData constructor expects list\<App\\Actions\\TaskComment\\Data\\TaskCommentMentionData\>, array\<int, App\\Actions\\TaskComment\\Data\\TaskCommentMentionData\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/TaskComment/Data/TaskCommentData.php
+
+		-
+			message: '#^Parameter \$replies of class App\\Actions\\TaskComment\\Data\\TaskCommentData constructor expects list\<App\\Actions\\TaskComment\\Data\\TaskCommentData\>, array\<int, App\\Actions\\TaskComment\\Data\\TaskCommentData\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/TaskComment/Data/TaskCommentData.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Web\\TaskController\:\:indexSubtasks\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Http/Controllers/Web/TaskController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Web\\TodoController\:\:index\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Http/Controllers/Web/TodoController.php
+
+		-
+			message: '#^Instanceof between static\(App\\Models\\TaskComment\) and App\\Models\\TaskComment will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Models/TaskComment.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: database/factories/ContainerFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/ContainerFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/ContainerSavedViewFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/ContainerSavedViewFactory.php
+
+		-
+			message: '#^Binary operation "\." between array\|string and '' Series'' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: database/factories/SprintSeriesFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: database/factories/SprintSeriesFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/SprintSeriesFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/StackFactory.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: database/factories/StatusFactory.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: database/factories/StatusFactory.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: database/factories/StatusSetFactory.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: database/factories/StatusSetFactory.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Container\|Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), App\\Models\\Container\>\:\:\$stack_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: database/factories/TagFactory.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/factories/TaskFactory.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: database/factories/TeamFactory.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: database/factories/TeamFactory.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/factories/TodoFactory.php
+
+		-
+			message: '#^Property App\\Models\\User\:\:\$email_verified_at \(Illuminate\\Support\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: database/seeders/UserSeeder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between array\{0\: ''name updated'', 1\?\: ''password updated'', 2\?\: ''admin access removed''\|''promoted to admin''\} and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/seeders/UserSeeder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_admin" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/seeders/UserSeeder.php

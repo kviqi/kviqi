@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: #111827; }
+  a:hover { color: #374151; }
+</style>
+</helmet>
+<div style="min-height:100%;background:#f3f4f6;display:flex;justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif;color:#111827;">
+  <div style="width:672px;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,0.06);overflow:hidden;">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:flex-start;gap:14px;padding:20px 24px;border-bottom:1px solid #eef0f2;">
+      <div style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:#e9eaec;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#4b5563;">MF</div>
+      <div style="flex:1 1 auto;min-width:0;">
+        <div style="font-size:16px;font-weight:600;line-height:1.3;">new stuff</div>
+        <div style="font-size:13px;color:#6b7280;line-height:1.4;margin-top:2px;">View and edit task fields. Stakeholders are read-only until email editing is added.</div>
+      </div>
+      <button style="flex:0 0 auto;background:none;border:none;cursor:pointer;color:#9ca3af;font-size:18px;line-height:1;padding:2px;">&times;</button>
+    </div>
+
+    <!-- Body -->
+    <div style="padding:18px 24px 24px;">
+
+      <!-- Title -->
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Title</label>
+        <input value="new stuff" style="width:100%;height:38px;padding:0 12px;font-size:13.5px;font-family:inherit;color:#111827;border:1px solid #d1d5db;border-radius:7px;outline:none;" />
+      </div>
+
+      <!-- Compact property table -->
+      <div style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:16px;">
+        <sc-for list="{{ fields }}" as="f" hint-placeholder-count="9">
+          <div style="display:flex;align-items:stretch;border-bottom:1px solid #f1f2f4;min-height:34px;">
+            <div style="flex:0 0 150px;display:flex;align-items:center;padding:0 12px;background:#fafbfc;border-right:1px solid #f1f2f4;font-size:12.5px;font-weight:500;color:#6b7280;">{{ f.label }}</div>
+            <div style="flex:1 1 auto;min-width:0;position:relative;display:flex;align-items:center;">
+              <sc-if value="{{ f.isSelect }}" hint-placeholder-val="{{ true }}">
+                <select style="appearance:none;width:100%;height:100%;min-height:34px;padding:0 30px 0 12px;font-size:13.5px;font-family:inherit;color:{{ f.color }};border:none;background:transparent;outline:none;cursor:pointer;">
+                  <sc-for list="{{ f.options }}" as="opt" hint-placeholder-count="2">
+                    <option>{{ opt }}</option>
+                  </sc-for>
+                </select>
+                <span style="position:absolute;right:11px;top:50%;transform:translateY(-50%);color:#c0c4ca;font-size:10px;pointer-events:none;">▾</span>
+              </sc-if>
+              <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ false }}">
+                <input value="{{ f.value }}" placeholder="{{ f.placeholder }}" style="width:100%;height:100%;min-height:34px;padding:0 12px;font-size:13.5px;font-family:inherit;color:{{ f.color }};border:none;background:transparent;outline:none;" />
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <!-- Description -->
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">Description</label>
+        <textarea rows="4" style="width:100%;padding:10px 12px;font-size:13.5px;font-family:inherit;color:#111827;border:1px solid #d1d5db;border-radius:7px;background:#fff;outline:none;resize:vertical;"></textarea>
+      </div>
+
+      <!-- Subtasks -->
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12.5px;font-weight:600;">Subtasks</label>
+            <span style="font-size:11.5px;font-weight:500;color:#6b7280;background:#f3f4f6;border-radius:20px;padding:1px 8px;">{{ doneCount }}/{{ totalCount }}</span>
+          </div>
+          <button onClick="{{ addSubtask }}" style="display:flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;color:#374151;font-size:12.5px;font-weight:500;font-family:inherit;padding:2px 4px;">
+            <span style="font-size:14px;line-height:1;">+</span> Add subtask
+          </button>
+        </div>
+
+        <!-- progress bar -->
+        <div style="height:4px;border-radius:4px;background:#eef0f2;overflow:hidden;margin-bottom:10px;">
+          <div style="height:100%;width:{{ progressPct }};background:#111827;border-radius:4px;transition:width .2s;"></div>
+        </div>
+
+        <div style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
+          <sc-for list="{{ subtasks }}" as="st" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:11px;padding:9px 12px;border-bottom:1px solid #f1f2f4;">
+              <button onClick="{{ st.toggle }}" style="flex:0 0 auto;width:17px;height:17px;border-radius:5px;border:1.5px solid {{ st.boxBorder }};background:{{ st.boxBg }};color:#fff;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">{{ st.check }}</button>
+              <span style="flex:1 1 auto;min-width:0;font-size:13.5px;color:{{ st.textColor }};text-decoration:{{ st.strike }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ st.title }}</span>
+              <span style="flex:0 0 auto;font-size:11px;font-weight:500;color:#6b7280;background:#f3f4f6;border-radius:5px;padding:2px 7px;">{{ st.assignee }}</span>
+              <button onClick="{{ st.remove }}" style="flex:0 0 auto;background:none;border:none;cursor:pointer;color:#c0c4ca;font-size:15px;line-height:1;padding:2px;">&times;</button>
+            </div>
+          </sc-for>
+          <div style="display:flex;align-items:center;gap:11px;padding:9px 12px;">
+            <span style="flex:0 0 auto;width:17px;height:17px;border-radius:5px;border:1.5px dashed #d1d5db;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:12px;line-height:1;">+</span>
+            <input value="{{ draft }}" onChange="{{ onDraftChange }}" onKeyDown="{{ onDraftKey }}" placeholder="Add a subtask and press Enter" style="flex:1 1 auto;border:none;outline:none;font-size:13.5px;font-family:inherit;color:#111827;background:transparent;" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Other containers -->
+      <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:3px;">This task in other containers</div>
+        <div style="font-size:12.5px;color:#6b7280;">This task is not placed in any secondary containers.</div>
+      </div>
+
+      <!-- Task details accordion -->
+      <button style="width:100%;display:flex;align-items:center;gap:12px;border:1px solid #e5e7eb;border-radius:8px;padding:13px 16px;background:#fff;cursor:pointer;font-family:inherit;">
+        <span style="color:#9ca3af;font-size:12px;">›</span>
+        <span style="font-size:13px;font-weight:600;color:#111827;">Task details</span>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div style="display:flex;justify-content:flex-end;padding:14px 24px;border-top:1px solid #eef0f2;">
+      <button style="background:#111827;color:#fff;border:none;border-radius:7px;padding:9px 18px;font-size:13.5px;font-weight:500;font-family:inherit;cursor:pointer;">Save changes</button>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    draft: "",
+    subtasks: [
+      { id: 1, title: "Draft API contract for task fields", assignee: "MF", done: true },
+      { id: 2, title: "Wire up status dropdown to backend", assignee: "JL", done: true },
+      { id: 3, title: "Add validation for time estimate", assignee: "MF", done: false },
+      { id: 4, title: "Build subtask list component", assignee: "RS", done: false },
+      { id: 5, title: "QA pass on mobile layout", assignee: "—", done: false },
+    ],
+  };
+
+  toggle = (id) => this.setState(s => ({ subtasks: s.subtasks.map(t => t.id === id ? { ...t, done: !t.done } : t) }));
+  remove = (id) => this.setState(s => ({ subtasks: s.subtasks.filter(t => t.id !== id) }));
+  addSubtask = () => this.commitDraft("New subtask");
+
+  commitDraft = (fallback) => {
+    const title = (this.state.draft || "").trim() || fallback;
+    if (!title) return;
+    this.setState(s => ({
+      draft: "",
+      subtasks: [...s.subtasks, { id: Date.now(), title, assignee: "—", done: false }],
+    }));
+  };
+
+  renderVals() {
+    const subs = this.state.subtasks;
+    const done = subs.filter(t => t.done).length;
+    const gray = "#9ca3af", dark = "#111827";
+    const fields = [
+      { label: "Type", isSelect: true, color: dark, options: ["task", "bug", "epic"] },
+      { label: "Main container", isSelect: true, color: dark, options: ["tech sprint Backlog", "design Backlog"] },
+      { label: "Status", isSelect: true, color: dark, options: ["Unscoped", "In progress", "Done"] },
+      { label: "Due date", isInput: true, color: gray, value: "", placeholder: "dd . mm . åååå" },
+      { label: "Priority", isSelect: true, color: dark, options: ["None", "Low", "Medium", "High"] },
+      { label: "ROI", isSelect: true, color: dark, options: ["None", "Low", "High"] },
+      { label: "Time estimate (min)", isInput: true, color: dark, value: "120", placeholder: "" },
+      { label: "Sprint points", isInput: true, color: dark, value: "", placeholder: "—" },
+      { label: "Team key", isInput: true, color: dark, value: "", placeholder: "Optional team key" },
+    ];
+    return {
+      fields,
+      draft: this.state.draft,
+      doneCount: done,
+      totalCount: subs.length,
+      progressPct: subs.length ? Math.round(done / subs.length * 100) + "%" : "0%",
+      addSubtask: this.addSubtask,
+      onDraftChange: (e) => this.setState({ draft: e.target.value }),
+      onDraftKey: (e) => { if (e.key === "Enter") { e.preventDefault(); this.commitDraft(""); } },
+      subtasks: subs.map(t => ({
+        title: t.title,
+        assignee: t.assignee,
+        check: t.done ? "✓" : "",
+        boxBg: t.done ? "#111827" : "#ffffff",
+        boxBorder: t.done ? "#111827" : "#d1d5db",
+        textColor: t.done ? "#9ca3af" : "#111827",
+        strike: t.done ? "line-through" : "none",
+        toggle: () => this.toggle(t.id),
+        remove: () => this.remove(t.id),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

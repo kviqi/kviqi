@@ -1,0 +1,20 @@
+[package]
+name = "kviqi-api"
+version = "0.1.0"
+description = "The kviqi /api/v1 client and its generated types, shared by the desktop app and the runtime."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# A fake HTTP server on 127.0.0.1, for other crates' tests.
+test-support = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3.5", features = ["json"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+name: Set up app
+description: Install PHP, Node and project dependencies.
+
+inputs:
+  php-version:
+    description: PHP version to install
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: pdo_sqlite, pdo_pgsql, intl, zip
+        coverage: none
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+    - id: composer-cache
+      shell: bash
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: composer-${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-${{ inputs.php-version }}-
+    - shell: bash
+      run: composer install --no-interaction --prefer-dist
+    - shell: bash
+      run: npm ci

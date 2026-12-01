@@ -1,0 +1,32 @@
+# The launchd agent and other macOS-only code in kviqi is not compiled on
+# Linux, so this checks it on a Mac. Mac runners cost more, so it only runs
+# when the runtime or what it builds on changes.
+name: Runtime on macOS
+
+on:
+  push:
+    paths:
+      - 'services/runtime/**'
+      - 'crates/kviqi-api/**'
+      - 'Cargo.lock'
+      - '.github/workflows/runtime-macos.yml'
+
+concurrency:
+  group: runtime-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  clippy:
+    name: Clippy
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --package kviqi-runtime --all-targets --locked -- -D warnings

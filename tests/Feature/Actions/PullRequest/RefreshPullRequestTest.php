@@ -1,0 +1,272 @@
+<?php
+
+use App\Actions\PullRequest\RefreshPullRequest;
+use App\Enums\PullRequestChecksState;
+use App\Enums\PullRequestReviewDecision;
+use App\Enums\PullRequestState;
+use App\Events\StackWorkspaceChanged;
+use App\Models\StackGitHubSetting;
+use App\Models\Task;
+use App\Models\TaskPullRequest;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function (): void {
+    Http::preventStrayRequests();
+});
+
+/**
+ * A stack with a GitHub token and a task with pull request acme/web#12, never refreshed unless
+ * `$attributes` says so.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @return array<string, mixed>
+ */
+function refreshPullRequestFixture(array $attributes = [], bool $withToken = true): array
+{
+    $fixture = taskFixture();
+
+    if ($withToken) {
+        StackGitHubSetting::factory()->withToken()->create(['stack_id' => $fixture['stack']->id]);
+    }
+
+    $fixture['task'] = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+    $fixture['pullRequest'] = refreshPullRequestRow($fixture['task'], $attributes);
+
+    return $fixture;
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function refreshPullRequestRow(Task $task, array $attributes = []): TaskPullRequest
+{
+    return TaskPullRequest::factory()->create([
+        'task_id' => $task->id,
+        'owner' => 'acme',
+        'repo' => 'web',
+        'number' => 12,
+        'url' => 'https://github.com/acme/web/pull/12',
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @param  array<string, mixed>  $fixture
+ */
+function refreshFixturePullRequest(array $fixture): TaskPullRequest
+{
+    app(RefreshPullRequest::class)->handle($fixture['stack']->id, 'acme', 'web', 12);
+
+    return $fixture['pullRequest']->fresh();
+}
+
+/**
+ * @return array<string, string>
+ */
+function gitHubReview(string $reviewer, string $state): array
+{
+    return ['user' => ['login' => $reviewer], 'state' => $state];
+}
+
+/**
+ * @return array<string, string|null>
+ */
+function gitHubCheckRun(string $status, ?string $conclusion = null): array
+{
+    return ['status' => $status, 'conclusion' => $conclusion];
+}
+
+describe('RefreshPullRequest action', function (): void {
+    it('copies the title, branch, author and sync time with the stack token', function (): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12);
+        $this->freezeSecond();
+
+        expect(refreshFixturePullRequest($fixture))
+            ->title->toBe('Add login')
+            ->state->toBe(PullRequestState::Open)
+            ->head_branch->toBe('feature/login')
+            ->author_login->toBe('octocat')
+            ->last_synced_at->toEqual(now());
+
+        Http::assertSentCount(4);
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer github_pat_test_token'));
+        Http::assertSent(fn (Request $request): bool => str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/commits/abc123/check-runs'));
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/commits/abc123/status'));
+    });
+
+    it('updates every task in the stack with that pull request, and no other', function (): void {
+        $fixture = refreshPullRequestFixture();
+        $otherTask = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+        $sameInOtherCase = refreshPullRequestRow($otherTask, ['owner' => 'Acme', 'repo' => 'Web']);
+        $otherNumber = refreshPullRequestRow($otherTask, ['number' => 13]);
+        $otherStack = refreshPullRequestFixture(withToken: false);
+        fakeGitHubPullRequest('acme', 'web', 12);
+
+        refreshFixturePullRequest($fixture);
+
+        expect($fixture['pullRequest']->fresh()->title)->toBe('Add login')
+            ->and($sameInOtherCase->fresh()->title)->toBe('Add login')
+            ->and($otherNumber->fresh()->last_synced_at)->toBeNull()
+            ->and($otherStack['pullRequest']->fresh()->last_synced_at)->toBeNull();
+        Http::assertSentCount(4);
+    });
+
+    it('reads the state', function (array $pull, PullRequestState $state): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, pull: $pull);
+
+        expect(refreshFixturePullRequest($fixture)->state)->toBe($state);
+    })->with([
+        'open' => [[], PullRequestState::Open],
+        'draft' => [['draft' => true], PullRequestState::Draft],
+        'closed' => [['state' => 'closed'], PullRequestState::Closed],
+        'merged' => [['state' => 'closed', 'merged' => true, 'merged_at' => '2026-11-12T10:00:00Z'], PullRequestState::Merged],
+        'merged by date only' => [['state' => 'closed', 'merged_at' => '2026-11-12T10:00:00Z'], PullRequestState::Merged],
+        'closed draft' => [['state' => 'closed', 'draft' => true], PullRequestState::Closed],
+    ]);
+
+    it('decides the review from the latest review of each reviewer', function (array $reviews, array $pull, PullRequestReviewDecision $decision): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, pull: $pull, reviews: $reviews);
+
+        expect(refreshFixturePullRequest($fixture)->review_decision)->toBe($decision);
+    })->with([
+        'approved after asking for changes' => [
+            [gitHubReview('alice', 'CHANGES_REQUESTED'), gitHubReview('alice', 'APPROVED')], [], PullRequestReviewDecision::Approved,
+        ],
+        'asked for changes after approving' => [
+            [gitHubReview('alice', 'APPROVED'), gitHubReview('alice', 'CHANGES_REQUESTED')], [], PullRequestReviewDecision::ChangesRequested,
+        ],
+        'changes requested beats another approval' => [
+            [gitHubReview('alice', 'APPROVED'), gitHubReview('bob', 'CHANGES_REQUESTED')], [], PullRequestReviewDecision::ChangesRequested,
+        ],
+        'a comment does not undo an approval' => [
+            [gitHubReview('alice', 'APPROVED'), gitHubReview('alice', 'COMMENTED')], [], PullRequestReviewDecision::Approved,
+        ],
+        'a dismissed review no longer counts' => [
+            [gitHubReview('alice', 'APPROVED'), gitHubReview('alice', 'DISMISSED')], [], PullRequestReviewDecision::None,
+        ],
+        'a dismissed request for changes leaves the approval' => [
+            [gitHubReview('alice', 'DISMISSED'), gitHubReview('bob', 'APPROVED')], [], PullRequestReviewDecision::Approved,
+        ],
+        'a pending reviewer' => [
+            [], ['requested_reviewers' => [['login' => 'carol']]], PullRequestReviewDecision::ReviewRequired,
+        ],
+        'a pending team' => [
+            [gitHubReview('alice', 'COMMENTED')], ['requested_teams' => [['slug' => 'web']]], PullRequestReviewDecision::ReviewRequired,
+        ],
+        'an approval with another reviewer still pending' => [
+            [gitHubReview('alice', 'APPROVED')], ['requested_reviewers' => [['login' => 'carol']]], PullRequestReviewDecision::Approved,
+        ],
+        'no reviews' => [
+            [], [], PullRequestReviewDecision::None,
+        ],
+    ]);
+
+    it('summarises the check runs', function (array $checkRuns, PullRequestChecksState $state): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: $checkRuns);
+
+        expect(refreshFixturePullRequest($fixture)->checks_state)->toBe($state);
+    })->with([
+        'a failure' => [[gitHubCheckRun('completed', 'success'), gitHubCheckRun('completed', 'failure')], PullRequestChecksState::Failure],
+        'a time-out' => [[gitHubCheckRun('completed', 'timed_out')], PullRequestChecksState::Failure],
+        'a cancelled run' => [[gitHubCheckRun('completed', 'cancelled')], PullRequestChecksState::Failure],
+        'action required' => [[gitHubCheckRun('completed', 'action_required')], PullRequestChecksState::Failure],
+        'a startup failure' => [[gitHubCheckRun('completed', 'startup_failure')], PullRequestChecksState::Failure],
+        'a failure beats an unfinished run' => [[gitHubCheckRun('in_progress'), gitHubCheckRun('completed', 'failure')], PullRequestChecksState::Failure],
+        'an unfinished run' => [[gitHubCheckRun('completed', 'success'), gitHubCheckRun('in_progress')], PullRequestChecksState::Pending],
+        'a queued run' => [[gitHubCheckRun('queued')], PullRequestChecksState::Pending],
+        'all done' => [[gitHubCheckRun('completed', 'success'), gitHubCheckRun('completed', 'neutral'), gitHubCheckRun('completed', 'skipped')], PullRequestChecksState::Success],
+        'no checks' => [[], PullRequestChecksState::None],
+    ]);
+
+    it('combines check runs with the commit status', function (): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: [gitHubCheckRun('completed', 'success')], combinedStatus: ['state' => 'error', 'total_count' => 1]);
+
+        expect(refreshFixturePullRequest($fixture)->checks_state)->toBe(PullRequestChecksState::Failure);
+    });
+
+    it('keeps the earlier review decision when the reviews call fails', function (): void {
+        $fixture = refreshPullRequestFixture(['review_decision' => PullRequestReviewDecision::Approved, 'checks_state' => PullRequestChecksState::Pending]);
+        fakeGitHubPullRequest('acme', 'web', 12, reviews: null, checkRuns: [gitHubCheckRun('completed', 'success')]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->review_decision->toBe(PullRequestReviewDecision::Approved)
+            ->checks_state->toBe(PullRequestChecksState::Success)
+            ->last_synced_at->not->toBeNull();
+    });
+
+    it('keeps the earlier checks when neither checks call answers', function (): void {
+        $fixture = refreshPullRequestFixture(['review_decision' => PullRequestReviewDecision::None, 'checks_state' => PullRequestChecksState::Failure]);
+        fakeGitHubPullRequest('acme', 'web', 12, reviews: [gitHubReview('alice', 'APPROVED')], checkRuns: null, combinedStatus: null);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->review_decision->toBe(PullRequestReviewDecision::Approved)
+            ->checks_state->toBe(PullRequestChecksState::Failure);
+    });
+
+    it('uses the commit status when the check runs call fails', function (): void {
+        $fixture = refreshPullRequestFixture(['checks_state' => PullRequestChecksState::Failure]);
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: null, combinedStatus: ['state' => 'success', 'total_count' => 2]);
+
+        expect(refreshFixturePullRequest($fixture)->checks_state)->toBe(PullRequestChecksState::Success);
+    });
+
+    it('keeps the earlier checks when the pull request has no head commit', function (): void {
+        $fixture = refreshPullRequestFixture(['checks_state' => PullRequestChecksState::Success]);
+        fakeGitHubPullRequest('acme', 'web', 12, pull: ['head' => ['ref' => 'feature/login']]);
+
+        expect(refreshFixturePullRequest($fixture)->checks_state)->toBe(PullRequestChecksState::Success);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/commits/'));
+    });
+
+    it('changes nothing when GitHub does not answer about the pull request', function (): void {
+        $syncedAt = now()->subHour()->startOfSecond();
+        $fixture = refreshPullRequestFixture(['title' => 'Old title', 'state' => PullRequestState::Open, 'last_synced_at' => $syncedAt]);
+        fakeGitHubPullRequest('acme', 'web', 12, pull: null);
+        Event::fake([StackWorkspaceChanged::class]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->title->toBe('Old title')
+            ->state->toBe(PullRequestState::Open)
+            ->last_synced_at->toEqual($syncedAt);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/commits/'));
+        Event::assertNotDispatched(StackWorkspaceChanged::class);
+    });
+
+    it('does nothing without a token', function (): void {
+        $fixture = refreshPullRequestFixture(withToken: false);
+
+        expect(refreshFixturePullRequest($fixture)->last_synced_at)->toBeNull();
+        Http::assertNothingSent();
+    });
+
+    it('does nothing when the stored token cannot be decrypted', function (): void {
+        $fixture = refreshPullRequestFixture();
+        DB::table('stack_github_settings')->where('stack_id', $fixture['stack']->id)->update(['token' => 'not-encrypted']);
+
+        expect(refreshFixturePullRequest($fixture)->last_synced_at)->toBeNull();
+        Http::assertNothingSent();
+    });
+
+    it('broadcasts the task only when its status changed', function (): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12);
+        Event::fake([StackWorkspaceChanged::class]);
+
+        refreshFixturePullRequest($fixture);
+        Event::assertDispatchedTimes(StackWorkspaceChanged::class, 1);
+        Event::assertDispatched(StackWorkspaceChanged::class, fn (StackWorkspaceChanged $event): bool => $event->subject === 'task_pull_requests'
+            && $event->publicId === $fixture['task']->public_id
+            && $event->stackPublicId === $fixture['stack']->public_id);
+
+        refreshFixturePullRequest($fixture);
+        Event::assertDispatchedTimes(StackWorkspaceChanged::class, 1);
+    });
+});

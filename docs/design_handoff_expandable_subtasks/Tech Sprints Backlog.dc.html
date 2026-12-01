@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif; color: #17181a; -webkit-font-smoothing: antialiased; }
+    a { color: #17181a; text-decoration: none; }
+    a:hover { color: #55575c; }
+  </style>
+</helmet>
+
+<div style="padding: 28px 32px 48px 32px; min-height: 100vh; box-sizing: border-box;">
+
+  <!-- Page header -->
+  <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px;">
+    <div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Tech Sprints Backlog</h1>
+      <p style="margin: 4px 0 0 0; font-size: 14px; color: #85878c;">Tasks grouped by status for this container.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button style="display: flex; align-items: center; gap: 7px; background: #17181a; color: #ffffff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;" style-hover="background: #2c2d30;">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2.5V11.5M2.5 7H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+        <span>Add task</span>
+      </button>
+      <button style="display: flex; align-items: center; gap: 7px; background: #ffffff; color: #17181a; border: 1px solid #e4e5e8; border-radius: 9px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;" style-hover="background: #f6f6f7;">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h6M11 4h1M2 10h1M6 10h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path><circle cx="9.5" cy="4" r="1.5" stroke="currentColor" stroke-width="1.4"></circle><circle cx="4.5" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4"></circle></svg>
+        <span>Customize</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Status groups -->
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    <sc-for list="{{ groups }}" as="group" hint-placeholder-count="4">
+      <div style="border: 1px solid #ececee; border-radius: 12px; overflow-x: auto;" data-screen-label="{{ group.name }}">
+        <div style="min-width: 1060px;">
+
+        <!-- Group header -->
+        <div style="display: flex; align-items: center; gap: 9px; padding: 12px 16px; cursor: pointer; user-select: none;" onClick="{{ group.toggle }}">
+          <svg width="11" height="11" viewBox="0 0 10 10" fill="none" style="color: #85878c; transition: transform 0.15s ease; transform: rotate({{ group.rot }}deg);"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span style="width: 9px; height: 9px; border-radius: 50%; background: {{ group.dot }}; display: inline-block;"></span>
+          <span style="font-size: 15px; font-weight: 650;">{{ group.name }}</span>
+          <span style="font-size: 15px; color: #a9abb0; font-weight: 500;">{{ group.count }}</span>
+          <span style="flex: 1;"></span>
+          <span style="font-size: 12.5px; color: #85878c;">{{ group.pts }} pts</span>
+          <span style="font-size: 12.5px; color: #85878c; margin-left: 14px;">{{ group.time }}</span>
+        </div>
+
+        <!-- Group body -->
+        <sc-if value="{{ group.open }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ group.hasTasks }}" hint-placeholder-val="{{ true }}">
+            <div>
+              <!-- Column header row -->
+              <div style="display: grid; grid-template-columns: minmax(260px, 1fr) 88px 78px 112px 70px 118px 100px 88px 108px; align-items: center; padding: 0 16px; height: 34px; font-size: 12.5px; color: #85878c; border-bottom: 1px solid #f0f0f2;">
+                <span style="padding-left: 36px;">Task</span>
+                <span>Assigned to</span>
+                <span>Priority</span>
+                <span>Time estimate</span>
+                <span>ROI</span>
+                <span>Responsible te...</span>
+                <span>Sprint points</span>
+                <span>Due date</span>
+                <span style="text-align: right;">Created at</span>
+              </div>
+
+              <!-- Task rows -->
+              <sc-for list="{{ group.rows }}" as="row" hint-placeholder-count="3">
+                <div style="display: grid; grid-template-columns: minmax(260px, 1fr) 88px 78px 112px 70px 118px 100px 88px 108px; align-items: center; padding: 0 16px; height: 42px; font-size: 14px; border-bottom: 1px solid #f4f4f6; background: {{ row.bg }};" style-hover="background: #f8f8f9;">
+
+                  <!-- Task cell -->
+                  <div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: {{ row.indent }}px;">
+                    <sc-if value="{{ row.isSub }}" hint-placeholder-val="{{ false }}">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="color: #c3c5c9; flex-shrink: 0;"><path d="M4 2V7C4 8.1 4.9 9 6 9H10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path><path d="M8 7L10 9L8 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </sc-if>
+                    <sc-if value="{{ row.hasSubs }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ row.toggle }}" title="Toggle subtasks" style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; border: 1px solid #e4e5e8; border-radius: 6px; background: #ffffff; cursor: pointer; color: #55575c; padding: 0;" style-hover="background: #f0f0f2; color: #17181a;">
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style="transition: transform 0.15s ease; transform: rotate({{ row.rot }}deg);"><path d="M3.5 2L6.5 5L3.5 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{ row.noToggle }}" hint-placeholder-val="{{ true }}">
+                      <span style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; color: #c3c5c9;">
+                        <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 4H5M3 7.5H5M3 11H5M7 4H12M7 7.5H12M7 11H12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                      </span>
+                    </sc-if>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: {{ row.weight }}; color: {{ row.color }};">{{ row.name }}</span>
+                    <sc-if value="{{ row.showBadge }}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 12px; color: #85878c; background: #f2f2f4; border-radius: 20px; padding: 2px 8px; font-weight: 500;">
+                        <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M4 2V7C4 8.1 4.9 9 6 9H10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><path d="M8 7L10 9L8 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        {{ row.subCount }}
+                      </span>
+                    </sc-if>
+                  </div>
+
+                  <!-- Assigned to -->
+                  <div>
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed #c3c5c9; color: #a9abb0;">
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="4" r="2.2" stroke="currentColor" stroke-width="1.2"></circle><path d="M1.8 10.5C2.5 8.7 4.1 7.7 6 7.7C7.9 7.7 9.5 8.7 10.2 10.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                    </span>
+                  </div>
+
+                  <span style="color: #b6b8bd;">{{ row.priority }}</span>
+                  <span style="color: {{ row.timeColor }};">{{ row.time }}</span>
+                  <span style="color: #b6b8bd;">{{ row.roi }}</span>
+                  <span style="color: #b6b8bd;">{{ row.team }}</span>
+                  <span style="color: {{ row.ptsColor }};">{{ row.pts }}</span>
+                  <span style="color: #b6b8bd;">{{ row.due }}</span>
+                  <span style="text-align: right; color: #55575c; font-size: 13.5px;">{{ row.created }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ group.isEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 10px 16px 16px 16px; font-size: 13.5px; color: #a9abb0;">No tasks in this status yet.</div>
+          </sc-if>
+        </sc-if>
+
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;showSubtaskBadge&quot;: { &quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Subtasks&quot; },
+  &quot;indentSize&quot;: { &quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 30, &quot;min&quot;: 12, &quot;max&quot;: 60, &quot;step&quot;: 2, &quot;unit&quot;: &quot;px&quot;, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Subtasks&quot; }
+}">
+class Component extends DCLogic {
+  state = {
+    openGroups: { New: true, Unscoped: true, Backlog: true, Soon: true },
+    expanded: { t2: true }
+  };
+
+  data() {
+    return [
+      {
+        name: "New", dot: "#17181a",
+        tasks: [
+          { id: "t1", name: "Create x with y", hours: 0, pts: 0, created: "13 Jul 2026", subtasks: [] },
+          {
+            id: "t2", name: "Review app has to be cleaned up", hours: 32, pts: 0, created: "13 Jul 2026",
+            subtasks: [
+              { id: "t2a", name: "Audit unused components", hours: 8, pts: 0, created: "13 Jul 2026" },
+              { id: "t2b", name: "Remove deprecated review endpoints", hours: 16, pts: 0, created: "13 Jul 2026" },
+              { id: "t2c", name: "Update review docs", hours: 4, pts: 0, created: "13 Jul 2026" }
+            ]
+          },
+          {
+            id: "t3", name: "Add new slider to frontend", hours: 0, pts: 0, created: "13 Jul 2026",
+            subtasks: [
+              { id: "t3a", name: "Design slider states", hours: 0, pts: 0, created: "13 Jul 2026" },
+              { id: "t3b", name: "Implement slider component", hours: 0, pts: 0, created: "13 Jul 2026" }
+            ]
+          }
+        ]
+      },
+      { name: "Unscoped", dot: "#a9abb0", tasks: [] },
+      { name: "Backlog", dot: "#a9abb0", tasks: [] },
+      { name: "Soon", dot: "#a9abb0", tasks: [] }
+    ];
+  }
+
+  fmtTime(hours) {
+    if (!hours) return "0 hours";
+    const perDay = 8;
+    if (hours >= perDay) {
+      const d = hours / perDay;
+      const r = Math.round(d * 10) / 10;
+      return r + (r === 1 ? " day" : " days");
+    }
+    return hours + (hours === 1 ? " hour" : " hours");
+  }
+
+  makeRow(t, isSub) {
+    const showBadges = this.props.showSubtaskBadge ?? true;
+    const indent = this.props.indentSize ?? 30;
+    const hasSubs = !isSub && t.subtasks && t.subtasks.length > 0;
+    const isOpen = !!this.state.expanded[t.id];
+    return {
+      key: t.id,
+      name: t.name,
+      isSub: isSub,
+      hasSubs: hasSubs,
+      noToggle: !hasSubs && !isSub,
+      showBadge: hasSubs && showBadges,
+      subCount: hasSubs ? t.subtasks.length : 0,
+      rot: isOpen ? 90 : 0,
+      indent: isSub ? indent : 0,
+      bg: isSub ? "#fbfbfc" : "#ffffff",
+      weight: isSub ? 400 : 500,
+      color: isSub ? "#55575c" : "#17181a",
+      priority: "—",
+      time: t.hours ? t.hours + "h" : "—",
+      timeColor: t.hours ? "#17181a" : "#b6b8bd",
+      roi: "—",
+      team: "—",
+      pts: t.pts ? String(t.pts) : "—",
+      ptsColor: t.pts ? "#17181a" : "#b6b8bd",
+      due: "—",
+      created: t.created,
+      toggle: hasSubs
+        ? () => this.setState(s => ({ expanded: { ...s.expanded, [t.id]: !s.expanded[t.id] } }))
+        : null
+    };
+  }
+
+  renderVals() {
+    const groups = this.data().map(g => {
+      const open = this.state.openGroups[g.name] !== false;
+      const rows = [];
+      g.tasks.forEach(t => {
+        rows.push(this.makeRow(t, false));
+        if (this.state.expanded[t.id] && t.subtasks) {
+          t.subtasks.forEach(st => rows.push(this.makeRow(st, true)));
+        }
+      });
+      // Totals: parent tasks only
+      const pts = g.tasks.reduce((a, t) => a + (t.pts || 0), 0);
+      const hours = g.tasks.reduce((a, t) => a + (t.hours || 0), 0);
+      return {
+        name: g.name,
+        dot: g.dot,
+        count: g.tasks.length,
+        open: open,
+        rot: open ? 0 : -90,
+        hasTasks: open && g.tasks.length > 0,
+        isEmpty: open && g.tasks.length === 0,
+        pts: pts,
+        time: this.fmtTime(hours),
+        rows: rows,
+        toggle: () => this.setState(s => ({ openGroups: { ...s.openGroups, [g.name]: !(s.openGroups[g.name] !== false) } }))
+      };
+    });
+    return { groups: groups };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+# Builds `kviqi` for every system and publishes it to the public releases repo,
+# where the install script downloads it. Push a tag such as `runtime-v0.4.0`;
+# it must match the version in services/runtime/Cargo.toml.
+#
+# Needs the secret KVIQI_RELEASES_TOKEN: a fine-grained token owned by the kviqi org with
+# "Contents: Read and write" on kviqi/runtime, the repo installs download from.
+name: Release kviqi
+
+on:
+  push:
+    tags: ['runtime-v*']
+
+concurrency:
+  group: release-runtime
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+  RELEASES_REPO: kviqi/runtime
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Static musl builds run on any Linux. Zig cross-compiles them, the arm64 one too.
+          - os: ubuntu-latest
+            targets: x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          # One Apple silicon runner builds both Mac targets.
+          - os: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          # Windows on Arm runs x64 programs, so one build covers both.
+          - os: windows-latest
+            targets: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --target ${TARGETS// /,} && rustup default stable
+        shell: bash
+        env:
+          TARGETS: ${{ matrix.targets }}
+      - name: Install Zig for the Linux builds
+        if: runner.os == 'Linux'
+        run: pip install cargo-zigbuild
+      - name: Build and package
+        shell: bash
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          build=build
+          if [ "$RUNNER_OS" = Linux ]; then build=zigbuild; fi
+          mkdir dist
+          # The Windows build carries the C runtime, so it runs where the VC++ redistributable isn't installed.
+          if [ "$RUNNER_OS" = Windows ]; then export RUSTFLAGS="-C target-feature=+crt-static"; fi
+          for target in $TARGETS; do
+            cargo "$build" --release --locked --package kviqi-runtime --bin kviqi --target "$target"
+            if [ "$RUNNER_OS" = Windows ]; then
+              file="kviqi-$target.zip"
+              7z a -tzip "dist/$file" "./target/$target/release/kviqi.exe"
+              (cd dist && sha256sum "$file" > "$file.sha256")
+            else
+              file="kviqi-$target.tar.gz"
+              tar -czf "dist/$file" -C "target/$target/release" kviqi
+              (cd dist && shasum -a 256 "$file" > "$file.sha256")
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kviqi-${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag matches the version
+        run: |
+          version="${GITHUB_REF_NAME#runtime-v}"
+          crate=$(grep -m1 '^version' services/runtime/Cargo.toml | cut -d '"' -f 2)
+          if [ "$version" != "$crate" ]; then
+            echo "The tag says $version, but services/runtime/Cargo.toml says $crate." >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Update the releases repo's README
+        env:
+          GH_TOKEN: ${{ secrets.KVIQI_RELEASES_TOKEN }}
+        run: |
+          sha=$(gh api "repos/$RELEASES_REPO/contents/README.md" --jq .sha 2>/dev/null || true)
+          gh api -X PUT "repos/$RELEASES_REPO/contents/README.md" \
+            -f message="Update the README for kviqi $VERSION" \
+            -f content="$(base64 -w0 services/runtime/RELEASES_README.md)" \
+            ${sha:+-f sha="$sha"} > /dev/null
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.KVIQI_RELEASES_TOKEN }}
+        run: |
+          gh release create "v$VERSION" dist/* \
+            --repo "$RELEASES_REPO" \
+            --title "kviqi $VERSION" \
+            --notes "Install or update kviqi with the command on your kviqi server's Runtimes page." \
+            --latest

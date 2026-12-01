@@ -1,0 +1,13 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+// API machines never sync, so their agents' due routines and follow-ups are started here. Needs
+// the scheduler (`schedule:run` every minute); without it, nothing else changes.
+Schedule::command('kviqi:start-due-api-work')->everyMinute()->withoutOverlapping();

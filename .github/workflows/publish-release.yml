@@ -1,0 +1,43 @@
+# Publishes a release of kviqi to the public repo, kviqi/kviqi, when a version tag such as
+# `v0.2.0` is pushed, or by hand from the Actions tab. It runs `php artisan kviqi:publish-release`:
+# one clean commit of the files at the tag, without the paths in .publishignore, with the
+# changelog entry as the release notes. The same command runs on a laptop (the app-release skill).
+#
+# Needs the secret KVIQI_RELEASES_TOKEN: a fine-grained token owned by the kviqi org with
+# "Contents" and "Administration" read and write on kviqi/kviqi and kviqi/runtime.
+name: Publish kviqi
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to publish, such as 0.2.0. Its tag must already exist.
+        required: true
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Publish
+        env:
+          KVIQI_PUBLIC_TOKEN: ${{ secrets.KVIQI_RELEASES_TOKEN }}
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: php artisan kviqi:publish-release "${VERSION#v}"

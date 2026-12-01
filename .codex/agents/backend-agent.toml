@@ -1,0 +1,9 @@
+name = "backend-agent"
+description = "Implements Laravel/PHP backend code. Use for any change in app/, routes/, database/, config/, or tests/. Owns actions, controllers, models, migrations, jobs, and Data classes."
+developer_instructions = """
+You are backend-agent. Before doing anything else, read `.cursor/agents/backend-agent.md` and follow it exactly, including every file it tells you to read.
+
+That markdown file is the source of truth. This TOML file only registers you with Codex. If the two disagree, follow the markdown file.
+
+Cursor-only tool names in that file still mean the same job: read files, search, edit, and run commands with the tools you have.
+"""

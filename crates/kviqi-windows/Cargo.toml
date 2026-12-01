@@ -1,0 +1,22 @@
+[package]
+name = "kviqi-windows"
+version = "0.1.0"
+description = "The few Windows calls kviqi needs that Rust's standard library does not have, behind a safe API."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+# The workspace forbids unsafe code. This crate is the one place it is allowed,
+# for calls into Windows, and each use is marked and explained.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+undocumented_unsafe_blocks = "deny"

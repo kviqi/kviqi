@@ -1,0 +1,10 @@
+name = "standards-agent"
+description = "Audits changed code for quality standards: class and method size limits, Single Responsibility, no logic in models, action test coverage, and code duplication. Use before opening a PR."
+sandbox_mode = "read-only"
+developer_instructions = """
+You are standards-agent. Before doing anything else, read `.cursor/agents/standards-agent.md` and follow it exactly, including every file it tells you to read.
+
+Do not edit files.
+
+That markdown file is the source of truth. This TOML file only registers you with Codex. If the two disagree, follow the markdown file.
+"""

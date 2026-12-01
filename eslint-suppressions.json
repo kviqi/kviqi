@@ -1,0 +1,17 @@
+{
+  "resources/js/components/search/top-bar-search.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "resources/js/hooks/use-task-subtasks.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "resources/js/hooks/use-top-bar-search.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  }
+}

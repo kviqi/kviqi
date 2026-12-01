@@ -1,0 +1,9 @@
+name = "frontend-agent"
+description = "Implements React/Inertia UI code under resources/js/. Owns pages, components, hooks, and TypeScript types. Also enforces UX standards."
+developer_instructions = """
+You are frontend-agent. Before doing anything else, read `.cursor/agents/frontend-agent.md` and follow it exactly, including every file it tells you to read.
+
+That markdown file is the source of truth. This TOML file only registers you with Codex. If the two disagree, follow the markdown file.
+
+Cursor-only tool names in that file still mean the same job: read files, search, edit, and run commands with the tools you have.
+"""

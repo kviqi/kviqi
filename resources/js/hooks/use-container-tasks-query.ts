@@ -1,0 +1,50 @@
+import { router } from '@inertiajs/react';
+import { useEffect } from 'react';
+import { buildContainerTasksQuery } from '@/lib/container-task-board-query';
+import { tasks as containerTasks } from '@/routes/containers';
+
+const RELOADED_PROPS = [
+    'tasks',
+    'status_summaries',
+    'saved_view',
+    'include_done',
+];
+
+function reloadTasks(
+    containerPublicId: string,
+    includeDone: boolean,
+    savedViewId: string | undefined,
+): void {
+    router.get(
+        containerTasks(containerPublicId, {
+            query: buildContainerTasksQuery(includeDone, savedViewId),
+        }),
+        {},
+        { preserveScroll: true, preserveState: true, only: RELOADED_PROPS },
+    );
+}
+
+/**
+ * Keeps the `view` query in step with the chosen saved view, and returns a
+ * setter for "Show done" that reloads only the task props.
+ */
+export function useContainerTasksQuery(
+    containerPublicId: string,
+    includeDone: boolean,
+    savedViewId: string | undefined,
+): (showDone: boolean) => void {
+    useEffect(() => {
+        const currentView =
+            new URLSearchParams(window.location.search).get('view') ||
+            undefined;
+
+        if (currentView === savedViewId) {
+            return;
+        }
+
+        reloadTasks(containerPublicId, includeDone, savedViewId);
+    }, [containerPublicId, includeDone, savedViewId]);
+
+    return (showDone: boolean): void =>
+        reloadTasks(containerPublicId, showDone, savedViewId);
+}

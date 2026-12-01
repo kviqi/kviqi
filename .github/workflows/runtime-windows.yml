@@ -1,0 +1,71 @@
+# The Windows-only code in kviqi (starting at login, job objects, finding .cmd
+# tools) is not compiled on Linux, so this checks and tests it on Windows. It
+# only runs when the runtime or what it builds on changes.
+name: Runtime on Windows
+
+on:
+  push:
+    paths:
+      - 'services/runtime/**'
+      - 'crates/kviqi-api/**'
+      - 'crates/kviqi-windows/**'
+      - 'app/Actions/AgentRuntime/BuildWindowsInstallScript.php'
+      - 'Cargo.lock'
+      - '.github/workflows/runtime-windows.yml'
+
+concurrency:
+  group: runtime-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  check:
+    name: Clippy and tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --package kviqi-runtime --package kviqi-windows --all-targets --locked -- -D warnings
+      # Most runtime tests drive `sh` and symlinks, so only the Windows ones run
+      # here: tests named windows_*, the run-at-login tests and the PATH lookup.
+      # Dependencies aren't optimised, as in rust.yml, which keeps builds quick.
+      - run: cargo test --config 'profile.dev.package."*".opt-level=0' --package kviqi-runtime --lib --locked -- windows_ run_at_login finds_a_tool
+      - run: cargo build --config 'profile.dev.package."*".opt-level=0' --package kviqi-runtime --bin kviqi --locked
+      # install.ps1 is a PHP template. Fill it in, check it parses in Windows
+      # PowerShell 5.1, then install from a local copy of a release.
+      - name: Install with install.ps1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $php = Get-Content app/Actions/AgentRuntime/BuildWindowsInstallScript.php -Raw
+          $template = [regex]::Match($php, "(?s)<<<'PS1'\r?\n(.*?)\r?\n\s*PS1;").Groups[1].Value
+          if (-not $template) { throw 'Could not find the script in BuildWindowsInstallScript.php' }
+          $script = $template.Replace('{server_url}', 'https://kviqi.example').Replace('{releases_url}', 'http://127.0.0.1:8765')
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseInput($script, [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | Format-List; throw 'install.ps1 does not parse' }
+
+          $release = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\release"
+          $zip = "$release\kviqi-x86_64-pc-windows-msvc.zip"
+          Compress-Archive target\debug\kviqi.exe $zip
+          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()) *kviqi-x86_64-pc-windows-msvc.zip" | Set-Content "$zip.sha256"
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', $release -PassThru
+          Start-Sleep -Seconds 2
+          try {
+            $env:KVIQI_INSTALL_DIR = "$env:RUNNER_TEMP\kviqi-bin"
+            Invoke-Expression $script
+            & "$env:KVIQI_INSTALL_DIR\kviqi.exe" --version
+            if ($LASTEXITCODE -ne 0) { throw 'kviqi did not run after installing' }
+            # Again, as an update over the installed copy.
+            Invoke-Expression $script
+          } finally {
+            Stop-Process $server
+          }
+          # The last program run was `kviqi status`, which fails when not paired, as here.
+          exit 0
