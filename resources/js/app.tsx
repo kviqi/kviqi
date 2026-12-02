@@ -11,7 +11,9 @@ createInertiaApp({
     title: pageTitle,
     layout: (name) => {
         switch (true) {
+            // The public pages: the front page and the changelog, with no app sidebar.
             case name === 'welcome':
+            case name === 'changelog':
                 return null;
             case name.startsWith('auth/'):
             case name.startsWith('onboarding/'):

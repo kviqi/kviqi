@@ -41,7 +41,10 @@ export default function Changelog({ entries }: IChangelogPageProps) {
                 data-accent="blue"
                 className="min-h-screen bg-background text-foreground"
             >
-                <WelcomeHeader isAuthenticated={Boolean(auth.user)} />
+                <WelcomeHeader
+                    isAuthenticated={Boolean(auth.user)}
+                    page="changelog"
+                />
 
                 <section className="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-8 sm:pt-[72px] sm:pb-12">
                     <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 py-1 pr-3 pl-2.5 text-[12.5px] font-bold text-primary">

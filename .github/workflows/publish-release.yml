@@ -25,6 +25,8 @@ permissions:
 
 jobs:
   publish:
+    # Runs only in the private repo. Each release copies this file to kviqi/kviqi, which has no release secrets.
+    if: github.repository == 'morten-from/containers-and-tasks'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

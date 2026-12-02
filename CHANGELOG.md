@@ -2,6 +2,14 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.1.1 - 2026-12-02
+
+A small update to the changelog itself.
+
+### Improved
+
+- **The changelog** is now its own page, with a link next to GitHub at the top of the front page, so it's easy to find.
+
 ## 0.1.0 - 2026-12-01
 
 The first public release.

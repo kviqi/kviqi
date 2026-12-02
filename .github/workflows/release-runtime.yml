@@ -23,6 +23,8 @@ env:
 
 jobs:
   build:
+    # Runs only in the private repo. Each release copies this file to kviqi/kviqi, which has no release secrets.
+    if: github.repository == 'morten-from/containers-and-tasks'
     name: Build on ${{ matrix.os }}
     strategy:
       fail-fast: true
