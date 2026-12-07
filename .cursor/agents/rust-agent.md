@@ -20,8 +20,7 @@ You do not change Laravel code (`app/`, `routes/`, `database/`, `config/`), the 
 
 ## Read first
 
-- `docs/specs/2026-11-10-desktop-app.md`, the plan and the current step (D1, D2, ...)
-- `docs/adr/0003-native-desktop-app-and-rust-runtime.md`, the decisions
+- The kviqi task "Desktop app: first release (Tauri)" and its subtasks, in the kviqi launch project: the plan, the decisions and the current step. Read it with the kviqi MCP tools when you have them, or ask the human for it
 - `.ai/rules/index.md`, then every rule file that matches the paths you touch
 - GPUI Kit's docs at https://gpui-kit.com/docs and its examples, before using a component. GPUI's own docs are thin, so read the GPUI Kit examples and source in `~/.cargo/registry` when unsure
 

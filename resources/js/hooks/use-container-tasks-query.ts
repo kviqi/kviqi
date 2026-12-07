@@ -10,6 +10,10 @@ const RELOADED_PROPS = [
     'include_done',
 ];
 
+/**
+ * Reloads the task props for "Show done" and the saved view, keeping the rest
+ * of the URL's query, such as the chat open in the panel (`?chat=`).
+ */
 function reloadTasks(
     containerPublicId: string,
     includeDone: boolean,
@@ -17,7 +21,11 @@ function reloadTasks(
 ): void {
     router.get(
         containerTasks(containerPublicId, {
-            query: buildContainerTasksQuery(includeDone, savedViewId),
+            mergeQuery: {
+                include_done: null,
+                view: null,
+                ...buildContainerTasksQuery(includeDone, savedViewId),
+            },
         }),
         {},
         { preserveScroll: true, preserveState: true, only: RELOADED_PROPS },

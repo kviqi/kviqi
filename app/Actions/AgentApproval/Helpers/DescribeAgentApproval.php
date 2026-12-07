@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
 class DescribeAgentApproval
 {
     /**
-     * For example `Proposed 3 subtasks on "Task"`, `Proposed moving "Task" to Done` or
-     * `Proposed 3 tasks`.
+     * For example `Proposed 3 subtasks on "Task"`, `Proposed moving "Task" to Done`,
+     * `Proposed changing 3 tasks` or `Proposed 3 tasks`.
      */
     public function proposal(AiApproval $approval, bool $private = true): string
     {
@@ -42,10 +42,10 @@ class DescribeAgentApproval
     }
 
     /**
-     * The change, as proposed (`3 subtasks on "Task"`, `moving "Task" to Done`,
+     * The change, as proposed (`3 subtasks on "Task"`, `moving "Task" to Done`, `changing 3 tasks`,
      * `3 tasks`, `a comment on "Task"`, `a message to Name`) or as done (`created 3 subtasks
-     * on "Task"`, `moved "Task" to Done`, `created 3 tasks`, `posted a comment on "Task"`,
-     * `sent a message to Name`). Tasks created from an edited list are counted as created.
+     * on "Task"`, `moved "Task" to Done`, `changed 3 tasks`, `created 3 tasks`, `posted a comment
+     * on "Task"`, `sent a message to Name`). Tasks created from an edited list are counted as created.
      */
     private function describe(AiApproval $approval, bool $done, bool $private = true): string
     {
@@ -98,6 +98,16 @@ class DescribeAgentApproval
 
         if ($approval->kind === AgentApprovalKind::SendMessage) {
             return ($done ? 'sent ' : '').'a message to '.$this->escapeMarkdown((string) ($action['to']['name'] ?? ''));
+        }
+
+        if ($approval->kind === AgentApprovalKind::UpdateTasks) {
+            $changes = array_values((array) ($action['changes'] ?? []));
+            $count = count($changes);
+            $what = $count === 1
+                ? '"'.$this->escapeMarkdown((string) ($changes[0]['task']['title'] ?? '')).'"'
+                : $count.' '.Str::plural('task', $count);
+
+            return ($done ? 'changed ' : 'changing ').$what;
         }
 
         $taskTitle = '"'.$this->escapeMarkdown((string) $action['task']['title']).'"';

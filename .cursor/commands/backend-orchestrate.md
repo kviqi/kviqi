@@ -23,7 +23,7 @@ Use `/orchestrate` instead if: a full-stack spec exists and both domains should 
 
 ### Step 1 — Read the spec (or confirm alternate path)
 
-If a spec file path was provided, read it and validate:
+If a kviqi task id was provided, read its spec with `get_task` (and `list_subtasks`) and validate:
 
 - **Part 1** (requirements) is present and complete.
 - **Part 2** (execution plan) targets backend only.

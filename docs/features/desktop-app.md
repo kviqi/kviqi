@@ -2,7 +2,7 @@
 
 A native kviqi app, built in Rust with [GPUI Kit](https://gpui-kit.com/). It lives in `apps/desktop`.
 
-This is the proof of concept. It runs on Linux only, and it hasn't been tried by hand against a real server yet. The browser version stays complete. See the [plan](../specs/2026-11-10-desktop-app.md) and the roadmap.
+This is the proof of concept. It runs on Linux only, and it hasn't been tried by hand against a real server yet. The browser version stays complete.
 
 ## Install what it needs
 

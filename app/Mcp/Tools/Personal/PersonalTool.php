@@ -9,6 +9,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 
 /**
@@ -90,5 +91,36 @@ abstract class PersonalTool extends KviqiTool
         $this->authorize($ability, $agent);
 
         return $agent;
+    }
+
+    /**
+     * The agents' own users' emails. Which agents the person may newly assign is the
+     * action's rule, as in the task sheet. Used where agents are assigned by id.
+     *
+     * @param  list<string>  $agentIds
+     * @param  string  $argument  the argument that holds the ids, which names them in errors
+     * @return list<string>
+     *
+     * @throws ValidationException when one of them is not an agent in the stack
+     */
+    protected function agentEmails(array $agentIds, string $argument = 'agent_ids'): array
+    {
+        if ($agentIds === []) {
+            return [];
+        }
+
+        $emails = AiAgent::query()
+            ->whereIn('public_id', $agentIds)
+            ->with('user')
+            ->get()
+            ->map(fn (AiAgent $agent): ?string => $agent->user?->email)
+            ->filter()
+            ->values();
+
+        if ($emails->count() !== count(array_unique($agentIds))) {
+            throw ValidationException::withMessages([$argument => ['One or more agents were not found.']]);
+        }
+
+        return array_values($emails->all());
     }
 }

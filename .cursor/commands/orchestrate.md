@@ -6,7 +6,7 @@ Run an implementation task through the full agent pipeline with every agent sign
 
 ### Step 1 — Read the spec (or confirm alternate path)
 
-If a spec file path was provided, read it and validate that both **Part 1** and **Part 2** are present and complete. If either is missing or incomplete, stop and surface the gaps — do not proceed.
+If a kviqi task id was provided, read its spec with `get_task` (and `list_subtasks`) and validate that both **Part 1** and **Part 2** are present and complete. If either is missing or incomplete, stop and surface the gaps — do not proceed.
 
 If no spec was provided and the task is **medium complexity** (clear scope, no architectural trade-offs), recommend `/build` instead.
 
@@ -55,7 +55,7 @@ Invoke `/documentation-agent` only when:
 - User-facing behavior changed
 - A new feature was added
 - A public contract changed (API/DTO/event/message)
-- An architectural decision was made (including ADR flagged in spec)
+- A user guide in `docs/features/` or `CHANGELOG.md` needs the change
 
 Skip for refactors, small bug fixes, formatting, internal-only changes.
 

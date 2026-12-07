@@ -13,8 +13,11 @@ use App\Mcp\Tools\ListSubtasks;
 use App\Mcp\Tools\ListTaskComments;
 use App\Mcp\Tools\Personal\AddConnection;
 use App\Mcp\Tools\Personal\AddRepository;
+use App\Mcp\Tools\Personal\AskAgentAboutTasks;
 use App\Mcp\Tools\Personal\AssignTask;
 use App\Mcp\Tools\Personal\AttachProjectFile;
+use App\Mcp\Tools\Personal\BulkDeleteTasks;
+use App\Mcp\Tools\Personal\BulkUpdateTasks;
 use App\Mcp\Tools\Personal\CancelAgentRun;
 use App\Mcp\Tools\Personal\CancelInvite;
 use App\Mcp\Tools\Personal\ChangeMemberRole;
@@ -55,6 +58,7 @@ use App\Mcp\Tools\Personal\LinkRepository;
 use App\Mcp\Tools\Personal\ListAgentLanes;
 use App\Mcp\Tools\Personal\ListAgents;
 use App\Mcp\Tools\Personal\ListApprovals;
+use App\Mcp\Tools\Personal\ListChats;
 use App\Mcp\Tools\Personal\ListConnections;
 use App\Mcp\Tools\Personal\ListContainers;
 use App\Mcp\Tools\Personal\ListConversations;
@@ -92,7 +96,9 @@ use App\Mcp\Tools\Personal\SetConnectionToolMode;
 use App\Mcp\Tools\Personal\SetRoutinesEnabled;
 use App\Mcp\Tools\Personal\StartAgentRun;
 use App\Mcp\Tools\Personal\StartAgentWork;
+use App\Mcp\Tools\Personal\StartChat;
 use App\Mcp\Tools\Personal\UpdateAgent;
+use App\Mcp\Tools\Personal\UpdateChatTasks;
 use App\Mcp\Tools\Personal\UpdatePersonalityPreset;
 use App\Mcp\Tools\Personal\UpdateRoutine;
 use App\Mcp\Tools\Personal\UpdateSkill;
@@ -177,6 +183,8 @@ class PersonalServer extends Server
         AssignTask::class,
         MoveTask::class,
         DeleteTask::class,
+        BulkUpdateTasks::class,
+        BulkDeleteTasks::class,
         ListTaskComments::class,
         AddTaskComment::class,
         DeleteTaskComment::class,
@@ -189,6 +197,10 @@ class PersonalServer extends Server
         ListConversations::class,
         ReadConversation::class,
         PostMessage::class,
+        ListChats::class,
+        StartChat::class,
+        UpdateChatTasks::class,
+        AskAgentAboutTasks::class,
         ListAgents::class,
         GetAgent::class,
         CreateAgent::class,

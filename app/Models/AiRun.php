@@ -71,6 +71,11 @@ class AiRun extends Model
     ];
 
     /**
+     * @var list<int>|null `attachedTaskIds()`, once read
+     */
+    private ?array $attachedTaskIds = null;
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -195,25 +200,50 @@ class AiRun extends Model
     }
 
     /**
-     * The containers that are the run's own: its task's main container and its other placements
-     * (a deleted task gives none), the project its conversation belongs to, and its scope.
+     * The tasks the conversation it answers in was started about (`Conversation::attachedTasks()`),
+     * which it may reach and change, with their subtasks. Deleted tasks are left out. Read once
+     * per instance.
      *
      * @return list<int>
      */
-    public function ownContainerIds(): array
+    public function attachedTaskIds(): array
+    {
+        return $this->attachedTaskIds ??= array_values(array_map('intval', $this->conversation_id === null ? [] : Conversation::query()
+            ->withoutGlobalScope('stack')
+            ->find($this->conversation_id, ['id'])
+            ?->attachedTasks()
+            ->withoutGlobalScope('stack')
+            ->pluck('tasks.id')
+            ->all() ?? []));
+    }
+
+    /**
+     * The containers that are the run's own: its task's main container and its other placements
+     * (a deleted task gives none), the container its conversation belongs to (a channel's project,
+     * or a chat's project, sprint or list), the containers holding the tasks that conversation is
+     * about (`attachedTaskIds()`), and its scope.
+     *
+     * @param  bool  $withAttachedTasks  false to leave out the attached tasks' containers, which it
+     *                                   only reads and changes tasks in
+     * @return list<int>
+     */
+    public function ownContainerIds(bool $withAttachedTasks = true): array
     {
         $ids = [];
+        $conversation = $this->conversation_id === null ? null : Conversation::query()->withoutGlobalScope('stack')->find($this->conversation_id, ['id', 'container_id']);
+        $attachedTasks = $withAttachedTasks ? $conversation?->attachedTasks()->withoutGlobalScope('stack') : null;
 
-        if ($this->task_id !== null) {
-            array_push($ids, ...Task::query()->withoutGlobalScope('stack')->whereKey($this->task_id)->pluck('container_id'));
-            array_push($ids, ...TaskContainerPlacement::query()
-                ->where('task_id', $this->task_id)
-                ->whereHas('task', fn (Builder $task) => $task->withoutGlobalScope('stack'))
-                ->pluck('container_id'));
+        if ($this->task_id !== null || $attachedTasks !== null) {
+            $ownTasks = Task::query()->withoutGlobalScope('stack')->where(fn (Builder $own) => $own
+                ->when($this->task_id !== null, fn (Builder $task) => $task->whereKey($this->task_id))
+                ->when($attachedTasks !== null, fn (Builder $attached) => $attached->orWhereIn('tasks.id', $attachedTasks->select('tasks.id'))));
+
+            array_push($ids, ...(clone $ownTasks)->pluck('container_id'));
+            array_push($ids, ...TaskContainerPlacement::query()->whereIn('task_id', $ownTasks->select('tasks.id'))->pluck('container_id'));
         }
 
-        if ($this->conversation_id !== null) {
-            array_push($ids, ...Conversation::query()->withoutGlobalScope('stack')->whereKey($this->conversation_id)->whereNotNull('container_id')->pluck('container_id'));
+        if ($conversation?->container_id !== null) {
+            $ids[] = $conversation->container_id;
         }
 
         if ($this->scope_container_id !== null) {
@@ -225,8 +255,9 @@ class AiRun extends Model
 
     /**
      * Where the run may write files, not only read: a routine's run only in its scope, and any
-     * other run in its own containers (`ownContainerIds()`). Never a stack-wide container it
-     * reaches only because everyone may read it.
+     * other run in its own containers (`ownContainerIds()`), without those it reaches only for
+     * the tasks its conversation is about. Never a stack-wide container it reaches only because
+     * everyone may read it.
      *
      * @return list<int>
      */
@@ -236,7 +267,7 @@ class AiRun extends Model
             return $this->scope_container_id === null ? [] : [(int) $this->scope_container_id];
         }
 
-        return $this->ownContainerIds();
+        return $this->ownContainerIds(withAttachedTasks: false);
     }
 
     /**

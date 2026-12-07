@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Container\DeleteContainer;
 use App\Actions\Conversation\CountUnreadMessages;
 use App\Actions\Conversation\Data\ReplyToConversationData;
 use App\Actions\Conversation\GetConversation;
@@ -11,6 +12,7 @@ use App\Enums\AgentRunStatus;
 use App\Enums\ConversationKind;
 use App\Events\UserWorkspaceChanged;
 use App\Models\AiAgent;
+use App\Models\AiApproval;
 use App\Models\AiRun;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
@@ -60,6 +62,51 @@ describe('ListConversations action', function (): void {
 
         expect($participants[$agent->user->email]->agent_public_id)->toBe($agent->public_id);
         expect($participants[$colleague->email]->agent_public_id)->toBeNull();
+    });
+
+    it('leaves out chats that belong to a container, and keeps other chats and the project\'s channel', function (): void {
+        $fixture = containerChatFixture();
+        $plain = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create();
+        Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+        $channel = Conversation::factory()->channel($fixture['member'])->create(['container_id' => $fixture['container']->id]);
+
+        $listed = app(ListConversations::class)->handle($fixture['member'])->pluck('public_id')->all();
+
+        expect($listed)->toEqualCanonicalizing([$plain->public_id, $channel->public_id]);
+    });
+
+    it('lists a container\'s chat again once its container is deleted', function (): void {
+        $fixture = containerChatFixture();
+        $chat = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+        $fixture['task']->delete();
+
+        app(DeleteContainer::class)->handle($fixture['container']->fresh());
+
+        expect($chat->fresh()->container_id)->toBeNull();
+        expect(app(ListConversations::class)->handle($fixture['member'])->pluck('public_id')->all())->toBe([$chat->public_id]);
+    });
+
+    it('lists a chat whose container was deleted before deleting made its chats plain, once migrated', function (): void {
+        $fixture = containerChatFixture();
+        $orphaned = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+        $live = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['hiddenTask']->container_id]);
+        $fixture['container']->delete();
+
+        (require database_path('migrations/2026_12_07_085538_detach_chats_from_deleted_containers.php'))->up();
+
+        expect($orphaned->fresh()->container_id)->toBeNull();
+        expect($live->fresh()->container_id)->toBe($fixture['hiddenTask']->container_id);
+        expect(app(ListConversations::class)->handle($fixture['member'])->pluck('public_id')->all())->toBe([$orphaned->public_id]);
+    });
+
+    it('lists chats that belong to a container too when asked, for picking where a routine answers', function (): void {
+        $fixture = containerChatFixture();
+        $plain = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create();
+        $inContainer = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+
+        $listed = app(ListConversations::class)->handle($fixture['member'], withContainerChats: true)->pluck('public_id')->all();
+
+        expect($listed)->toEqualCanonicalizing([$plain->public_id, $inContainer->public_id]);
     });
 
     it('shows the agent\'s emoji picture and none for a person', function (): void {
@@ -272,5 +319,36 @@ describe('CountUnreadMessages action', function (): void {
         ConversationMessage::factory()->from($colleague, $colleagues)->create();
 
         expect(app(CountUnreadMessages::class)->handle($person))->toBe(3);
+    });
+
+    it('leaves out messages in chats that belong to a container, and counts those in other chats', function (): void {
+        $fixture = containerChatFixture();
+        $plain = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create();
+        $inContainer = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+        ConversationMessage::factory()->from($fixture['agent']->user, $plain)->create();
+        ConversationMessage::factory()->from($fixture['agent']->user, $inContainer)->count(3)->create();
+
+        expect(app(CountUnreadMessages::class)->handle($fixture['member']))->toBe(1);
+    });
+
+    it('leaves out approvals waiting in chats that belong to a container', function (): void {
+        $fixture = containerChatFixture();
+        $plain = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create();
+        $inContainer = Conversation::factory()->chat($fixture['member'], $fixture['agent']->user)->create(['container_id' => $fixture['container']->id]);
+        foreach ([$plain, $inContainer] as $chat) {
+            $run = AiRun::factory()->create([
+                'stack_id' => $fixture['stack']->id,
+                'agent_id' => $fixture['agent']->id,
+                'requested_by' => $fixture['member']->id,
+                'conversation_id' => $chat->id,
+                'status' => AgentRunStatus::Succeeded,
+            ]);
+            ConversationMessage::factory()->from($fixture['agent']->user, $chat)->create(['approval_id' => AiApproval::factory()->forRun($run)->create()->id]);
+        }
+        $this->travel(1)->minute();
+        app(MarkConversationRead::class)->handle($fixture['member'], $plain);
+        app(MarkConversationRead::class)->handle($fixture['member'], $inContainer);
+
+        expect(app(CountUnreadMessages::class)->handle($fixture['member']))->toBe(1);
     });
 });

@@ -243,9 +243,15 @@ Never add or change a dependency without approval. Flag it to the human before p
 
 ### Product direction
 
-What's next is planned as tasks in kviqi itself (the kviqi launch project), what each release changed is in `CHANGELOG.md`, and the direction is in `docs/adr/0002-agent-platform-and-deployment-model.md` and `docs/specs/2026-10-30-agent-platform.md`. Read them before working on agents, runtimes, deployment, or anything that assumes a single hosting environment. New code must not depend on a Laravel Cloud-only feature.
+Plans, specs and decisions live in kviqi itself, in the kviqi launch project, never in the repo. What each release changed is in `CHANGELOG.md`. Before working on agents, runtimes, deployment, or anything that assumes a single hosting environment, read the related tasks there. The same code runs hosted and self-hosted:
 
-`docs/README.md` is the map of the documentation.
+- New code must not depend on a Laravel Cloud-only feature, and has no `if hosted` branches. Differences are config values only.
+- No hostname or URL is fixed at build time. Files go through the `Storage` facade, and a local volume must work.
+- No telemetry or calls home.
+- The required services are Postgres, Reverb and the `ai` worker, plus the `agents` worker for API machines. The scheduler, Redis and S3 stay optional.
+- Laravel stays at the repo root. Other code lives in `services/runtime`, `apps/desktop` and `crates/`.
+
+`docs/` holds only what people using or self-hosting kviqi need: the user guides in `docs/features/`. Don't add plans, specs or decision records there.
 
 ### Releases
 

@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\Container\GetContainer;
 use App\Actions\Task\AttachTaskToContainer;
+use App\Actions\Task\BulkDeleteTasks;
+use App\Actions\Task\BulkUpdateTasks;
 use App\Actions\Task\ChangeTaskSecondaryStatus;
 use App\Actions\Task\ChangeTaskStatus;
 use App\Actions\Task\ChangeTaskType;
 use App\Actions\Task\CreateSubtask;
 use App\Actions\Task\CreateTask;
 use App\Actions\Task\Data\AttachTaskToContainerData;
+use App\Actions\Task\Data\BulkDeleteTasksData;
+use App\Actions\Task\Data\BulkUpdateTasksData;
 use App\Actions\Task\Data\ChangeTaskSecondaryStatusData;
 use App\Actions\Task\Data\ChangeTaskStatusData;
 use App\Actions\Task\Data\ChangeTaskTypeData;
@@ -74,6 +78,8 @@ class TaskController extends Controller
         private readonly PromoteBacklogTaskToSprint $promoteBacklogTaskToSprint,
         private readonly MoveTaskToContainer $moveTaskToContainer,
         private readonly MoveSubtaskToParent $moveSubtaskToParent,
+        private readonly BulkUpdateTasks $bulkUpdateTasks,
+        private readonly BulkDeleteTasks $bulkDeleteTasks,
     ) {}
 
     /** Render a single task page. */
@@ -131,6 +137,36 @@ class TaskController extends Controller
         return $container
             ? redirect()->route('containers.show', $container)
             : redirect()->back();
+    }
+
+    /**
+     * Make one change to several tasks of a container, all or none. The action checks that the
+     * person can see the container, that every task is in it, and that `TaskPolicy` allows the
+     * change on each (`changeStatus` for a status, otherwise `update`), as a single change does.
+     */
+    public function bulkUpdate(BulkUpdateTasksData $data, Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $this->bulkUpdateTasks->handle($data, $actor);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Delete several tasks of a container, all or none. The action checks that the person can
+     * see the container, that every task is in it, and that `TaskPolicy` allows deleting each,
+     * as a single delete does.
+     */
+    public function bulkDestroy(BulkDeleteTasksData $data, Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $this->bulkDeleteTasks->handle($data, $actor);
+
+        return redirect()->back();
     }
 
     /** A URL's path without a trailing slash, to compare two URLs whatever their query. */

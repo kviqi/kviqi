@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import InputError from '@/components/input-error';
 import {
     COMPOSER_TEXTAREA_CLASS,
@@ -15,20 +16,26 @@ import {
 } from '@/components/ui/select';
 import type { TAgentData } from '@/lib/agent-kinds';
 import { index as agentsIndex } from '@/routes/agents';
-import { store as storeProjectAsk } from '@/routes/containers/ask';
+import {
+    show as projectAsk,
+    store as storeProjectAsk,
+} from '@/routes/containers/ask';
 
 interface IProjectAskStartProps {
     containerPublicId: string;
     agents: TAgentData[];
+    /** Whether you have chats here already, to go back to. */
+    hasChats?: boolean;
 }
 
 /**
- * Asks one of your agents a question about the project, in a chat only you
- * and the agent are in.
+ * Starts a new chat with one of your agents about the project, with your
+ * question as its first message, in a chat only you and the agent are in.
  */
 export function ProjectAskStart({
     containerPublicId,
     agents,
+    hasChats = false,
 }: IProjectAskStartProps) {
     const form = useForm({
         agent_public_id: agents[0]?.public_id ?? '',
@@ -55,6 +62,15 @@ export function ProjectAskStart({
                 form.post(storeProjectAsk.url(containerPublicId));
             }}
         >
+            {hasChats ? (
+                <Link
+                    href={projectAsk.url(containerPublicId)}
+                    className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground hover:underline"
+                >
+                    <ArrowLeft className="size-3.5" aria-hidden />
+                    Your chats
+                </Link>
+            ) : null}
             <div>
                 <h2 className="text-base font-semibold">
                     Ask anything about this project

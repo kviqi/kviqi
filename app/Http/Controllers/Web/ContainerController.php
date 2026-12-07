@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Agent\ListUsableAgents;
 use App\Actions\AgentLane\ListAgentLaneRules;
 use App\Actions\Container\ChangeContainerDefaultView;
 use App\Actions\Container\CreateContainer;
@@ -19,6 +20,9 @@ use App\Actions\Container\ListProjectActivity;
 use App\Actions\Container\SyncContainerUsers;
 use App\Actions\Container\UpdateContainer;
 use App\Actions\ContainerBrief\GetContainerBrief;
+use App\Actions\Conversation\Helpers\ConversationPageProps;
+use App\Actions\Conversation\ListAttachedTasks;
+use App\Actions\Conversation\ListContainerAgentChats;
 use App\Actions\ProjectNote\ListProjectNotes;
 use App\Actions\Repository\GetContainerRepository;
 use App\Actions\Skill\ListSkills;
@@ -31,6 +35,7 @@ use App\Enums\ContainerType;
 use App\Http\Controllers\Controller;
 use App\Models\Container;
 use App\Models\ContainerSavedView;
+use App\Models\Conversation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +50,8 @@ class ContainerController extends Controller
 
     public function __construct(
         private readonly GetContainer $getContainer,
+        private readonly ListAttachedTasks $listAttachedTasks,
+        private readonly ListContainerAgentChats $listContainerAgentChats,
         private readonly ListContainerStatuses $listContainerStatuses,
         private readonly CreateContainer $createContainer,
         private readonly UpdateContainer $updateContainer,
@@ -58,6 +65,8 @@ class ContainerController extends Controller
         private readonly GetContainerBrief $getContainerBrief,
         private readonly GetContainerRepository $getContainerRepository,
         private readonly GetProjectOverview $getProjectOverview,
+        private readonly ListUsableAgents $listUsableAgents,
+        private readonly ConversationPageProps $conversationPageProps,
         private readonly ListProjectActivity $listProjectActivity,
         private readonly ListProjectNotes $listProjectNotes,
         private readonly ListAgentLaneRules $listAgentLaneRules,
@@ -139,7 +148,14 @@ class ContainerController extends Controller
         ]);
     }
 
-    /** Render task board rows for a container. */
+    /**
+     * Render task board rows for a container. The agents the person can ask about tasks
+     * (`agents`) and their chats with each agent here for the chat panel (`agent_chats`) load on
+     * a partial reload that asks for them; the unread messages in their chats here, for the dot
+     * on the panel's toggle (`chat_unread_count`), load after the page. With `?chat=` naming a
+     * conversation they are in, such as the chat open in the panel, the page also gets that
+     * conversation's thread, as the inbox does (`ConversationPageProps`), to show it beside the list.
+     */
     public function tasks(Container $container, Request $request): Response
     {
         Gate::authorize('view', $container);
@@ -172,7 +188,34 @@ class ContainerController extends Controller
             ...($container->type === ContainerType::Project ? [] : [
                 'container_brief' => fn () => $this->getContainerBrief->handle($request->user(), $container),
             ]),
+            'agents' => Inertia::optional(fn () => $this->listUsableAgents->handle($request->user())),
+            'agent_chats' => Inertia::optional(fn () => $this->listContainerAgentChats->handle($request->user(), $container)),
+            'chat_unread_count' => Inertia::defer(fn () => $this->listContainerAgentChats->unreadCount($request->user(), $container)),
+            ...$this->chatProps($request),
         ]);
+    }
+
+    /**
+     * The open chat's props, from `?chat=`, when the person is in that conversation, and the tasks
+     * it is about that they can see now (`attached_tasks`), for its context chips.
+     *
+     * @return array<string, mixed>
+     */
+    private function chatProps(Request $request): array
+    {
+        $publicId = $request->query('chat');
+        $chat = is_string($publicId) && $publicId !== ''
+            ? Conversation::query()->where('public_id', $publicId)->withParticipant($request->user())->first()
+            : null;
+
+        if ($chat === null || ! Gate::allows('view', $chat)) {
+            return [];
+        }
+
+        return [
+            ...$this->conversationPageProps->handle($request, $chat, 'containers/tasks'),
+            'attached_tasks' => fn () => $this->listAttachedTasks->handle($request->user(), $chat),
+        ];
     }
 
     private function savedViewFromQuery(Container $container, mixed $publicId): ?ContainerSavedView

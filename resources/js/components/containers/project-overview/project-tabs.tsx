@@ -54,7 +54,7 @@ export function ProjectTabs({ container }: IProjectTabsProps) {
                       label: 'Tasks',
                       href: tasksUrl,
                       icon: ListChecks,
-                      count: container.task_count,
+                      count: container.open_task_count,
                       isCurrent:
                           isCurrentUrl(showUrl) ||
                           isCurrentOrParentUrl(tasksUrl),
@@ -73,7 +73,7 @@ export function ProjectTabs({ container }: IProjectTabsProps) {
                       label: 'Tasks',
                       href: tasksUrl,
                       icon: ListChecks,
-                      count: container.task_count,
+                      count: container.open_task_count,
                   },
                   {
                       label: 'Notice board',

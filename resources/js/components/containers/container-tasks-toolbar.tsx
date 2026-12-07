@@ -9,14 +9,20 @@ export interface IContainerTasksToolbarProps {
     onIncludeDoneChange(includeDone: boolean): void;
     /** Opens the column picker; the list layout only. */
     onCustomize?(): void;
+    /** The agent chat panel's toggle, after the other controls. */
+    chatToggle?: ReactNode;
 }
 
-/** Views on the left; "Show done" and the column picker on the right. */
+/**
+ * Views on the left; "Show done", the column picker and the agent chat's
+ * toggle on the right.
+ */
 export function ContainerTasksToolbar({
     children,
     includeDone,
     onIncludeDoneChange,
     onCustomize,
+    chatToggle,
 }: IContainerTasksToolbarProps) {
     return (
         <div className="mt-3.5 flex flex-wrap items-center gap-2 border-b border-border pb-2.5">
@@ -43,6 +49,7 @@ export function ContainerTasksToolbar({
                         <SlidersHorizontal className="size-[15px]" />
                     </button>
                 ) : null}
+                {chatToggle}
             </div>
         </div>
     );

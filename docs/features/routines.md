@@ -1,6 +1,6 @@
 # Routines
 
-A routine is an agent that works on a schedule by itself: "every Friday at 8, write the status of the kviqi launch". The plan behind it is the [Routines spec](../specs/2026-11-23-routines.md).
+A routine is an agent that works on a schedule by itself: "every Friday at 8, write the status of the kviqi launch".
 
 ## Make one
 

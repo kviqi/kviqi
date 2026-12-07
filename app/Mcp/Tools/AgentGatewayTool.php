@@ -8,6 +8,7 @@ use App\Actions\Routine\Data\RoutineData;
 use App\Enums\GatewayTool;
 use App\Enums\RoutinePermission;
 use App\Models\AiRoutine;
+use App\Models\Task;
 use Illuminate\Auth\Access\AuthorizationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -31,6 +32,14 @@ abstract class AgentGatewayTool extends KviqiTool
     protected function mode(): RoutinePermission
     {
         return $this->gateway->mode(GatewayTool::from($this->name()));
+    }
+
+    /**
+     * What the run may do with this tool on this task now (`RunGatewayContext::modeOn()`).
+     */
+    protected function modeOn(Task $task): RoutinePermission
+    {
+        return $this->gateway->modeOn(GatewayTool::from($this->name()), $task);
     }
 
     /**

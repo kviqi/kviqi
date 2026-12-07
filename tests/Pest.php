@@ -72,6 +72,7 @@ use App\Actions\Task\Data\UpdateTaskData;
 use App\Enums\AgentKind;
 use App\Enums\AgentRunStatus;
 use App\Enums\AiProvider;
+use App\Enums\ContainerType;
 use App\Models\AiAgent;
 use App\Models\AiConnection;
 use App\Models\AiRepository;
@@ -371,6 +372,42 @@ function agentConversationFixture(): array
     $fixture['conversation'] = Conversation::factory()->between($fixture['user'], $fixture['agentUser'])->create();
 
     return $fixture;
+}
+
+/**
+ * A member, Mia, with her own agent Frank, invited to the fixture's container, which is the
+ * project "Website" holding the task "Pick a database". The stack also has a container she is
+ * not invited to, with a task in it (`hiddenTask`).
+ *
+ * @return array<string, mixed>
+ */
+function containerChatFixture(ContainerType $type = ContainerType::Project): array
+{
+    $fixture = agentTaskFixture(function (array $fixture): User {
+        $member = User::factory()->create(['stack_id' => $fixture['stack']->id, 'name' => 'Mia']);
+        $fixture['container']->users()->attach($member);
+
+        return $member;
+    });
+    $fixture['member'] = $fixture['owner'];
+    $fixture['container']->update(['type' => $type, 'name' => 'Website']);
+
+    $hidden = secondaryTaskContainerFixture($fixture['stack']);
+    $hidden['container']->update(['visibility' => ContainerVisibility::Invited]);
+    $fixture['hiddenTask'] = Task::factory()->for($hidden['container'])->for($hidden['open'], 'status')->create();
+
+    return $fixture;
+}
+
+/**
+ * Another task in the container of `containerChatFixture()`.
+ *
+ * @param  array<string, mixed>  $fixture
+ * @param  array<string, mixed>  $attributes
+ */
+function containerChatTask(array $fixture, array $attributes = []): Task
+{
+    return Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create($attributes);
 }
 
 /**

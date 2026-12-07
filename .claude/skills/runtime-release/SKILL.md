@@ -9,7 +9,7 @@ description: >-
 
 # Releasing the kviqi runtime
 
-Installs download the latest release from the releases repo, `kviqi/runtime`, that `KVIQI_RELEASES_URL` points at (`config/services.php`). A release is a version bump merged to `main`, then a `runtime-vX.Y.Z` tag on that merge commit. How installs work is in `docs/specs/2026-11-17-runtime-install.md`.
+Installs download the latest release from the releases repo, `kviqi/runtime`, that `KVIQI_RELEASES_URL` points at (`config/services.php`). A release is a version bump merged to `main`, then a `runtime-vX.Y.Z` tag on that merge commit. How people install and update it is in the `runtime-install` skill and `docs/features/agents.md`.
 
 ## 1. Pick the version
 

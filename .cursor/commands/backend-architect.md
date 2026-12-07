@@ -97,19 +97,18 @@ For each action:
 
 ### Step 3 — Write the spec
 
-- **Path**: `docs/specs/YYYY-MM-DD-<kebab-case-feature-name>-backend.md`
-- **Template**: follow `docs/templates/spec.md` exactly
-- Mark as **backend-only** in the title and scope section.
+- **Where**: in kviqi, as the description of the task it plans, in the format of the architect agent's "Output: Spec in kviqi" section. Never as a file in the repo.
+- Mark it **Backend-only** in the scope line.
 - List frontend dependencies at the bottom under **"Frontend dependencies (out of scope)"**.
 
 ### Step 4 — Surface the result
 
 ```
 ◼ [BACKEND ARCHITECT] — spec written
-  Path   : <spec file path>
+  Task   : <kviqi task id and title>
   Status : Draft (backend only)
 
   Frontend dependencies flagged: <list, or "none">
 
-Next step: /backend-orchestrate <spec file path>
+Next step: /backend-orchestrate <kviqi task id>
 ```

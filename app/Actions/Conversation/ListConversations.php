@@ -20,14 +20,19 @@ class ListConversations
     /**
      * The person's inbox: their direct conversations that have messages, and their chats and the
      * channels they are in, which show from the start even before the first message, latest
-     * activity first.
+     * activity first. Chats that belong to a container are left out (`outsideContainers()`): they
+     * show on its task page and Ask tab, and with their agent (`ListChats`).
      *
+     * @param  bool  $withContainerChats  keep chats that belong to a container in, for picking a chat
+     *                                    to send something to, such as where a routine answers
      * @return Collection<int, ConversationData>
      */
-    public function handle(User $user): Collection
+    public function handle(User $user, bool $withContainerChats = false): Collection
     {
         $conversations = $this->buildConversationData
-            ->withSummary(Conversation::query()->withParticipant($user), $user)
+            ->withSummary(Conversation::query()
+                ->withParticipant($user)
+                ->unless($withContainerChats, fn (Builder $outside) => $outside->outsideContainers()), $user)
             ->where(fn (Builder $listed) => $listed
                 ->groups()
                 ->orWhereHas('messages'))

@@ -1,32 +1,46 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { ProjectAskChatBanner } from '@/components/containers/project-ask/project-ask-chat-banner';
+import { ProjectAskChatList } from '@/components/containers/project-ask/project-ask-chat-list';
 import { ProjectAskStart } from '@/components/containers/project-ask/project-ask-start';
 import { ProjectThreadPage } from '@/components/containers/project-thread-page';
 import type { TContainerData } from '@/components/containers/types';
-import { Button } from '@/components/ui/button';
+import { usePageQuery } from '@/hooks/use-page-query';
 import type { TAgentData } from '@/lib/agent-kinds';
 import type {
     TConversationData,
     TConversationMessageData,
+    TConversationTaskData,
 } from '@/lib/conversation-helpers';
 import { show as showContainer } from '@/routes/containers';
-import { show as projectAsk } from '@/routes/containers/ask';
 
 interface IContainerAskPageProps {
     container: TContainerData;
+    /** Your chats with agents in the project, newest first. */
+    chats?: TConversationData[];
     agents?: TAgentData[];
-    /** Your latest chat about the project, when there is one. */
+    /** The chat `?chat=` opens, when it is one of yours here. */
     conversation?: TConversationData;
     messages?: TConversationMessageData[];
+    /** The tasks the open chat is about. */
+    attached_tasks?: TConversationTaskData[];
 }
 
-/** A project's Ask tab: your private chat with an agent about the project. */
+/**
+ * A project's Ask tab: your private chats with agents about the project.
+ * `?chat=` opens one, `?new=1` starts another, and otherwise it lists them
+ * (or starts the first when there is none).
+ */
 export default function ContainerAskPage({
     container,
+    chats = [],
     agents = [],
     conversation,
     messages,
+    attached_tasks: attachedTasks = [],
 }: IContainerAskPageProps) {
+    const query = usePageQuery();
+    const isStartingChat = query.has('new') || chats.length === 0;
+
     setLayoutProps({
         fullHeight: conversation !== undefined,
         breadcrumbs: [
@@ -42,25 +56,27 @@ export default function ContainerAskPage({
                 conversation={conversation}
                 messages={messages}
                 banner={
-                    <div className="flex items-center justify-between gap-3 border-b px-4 py-2 text-[13px] text-muted-foreground md:px-6">
-                        <span>Only you and the agent see this chat.</span>
-                        <Button asChild variant="ghost" size="sm">
-                            <Link
-                                href={projectAsk.url(container.public_id, {
-                                    query: { new: 1 },
-                                })}
-                            >
-                                <Plus aria-hidden />
-                                New question
-                            </Link>
-                        </Button>
-                    </div>
+                    conversation ? (
+                        <ProjectAskChatBanner
+                            containerPublicId={container.public_id}
+                            conversation={conversation}
+                            attachedTasks={attachedTasks}
+                        />
+                    ) : null
                 }
             >
-                <ProjectAskStart
-                    containerPublicId={container.public_id}
-                    agents={agents}
-                />
+                {isStartingChat ? (
+                    <ProjectAskStart
+                        containerPublicId={container.public_id}
+                        agents={agents}
+                        hasChats={chats.length > 0}
+                    />
+                ) : (
+                    <ProjectAskChatList
+                        containerPublicId={container.public_id}
+                        chats={chats}
+                    />
+                )}
             </ProjectThreadPage>
         </>
     );

@@ -1,4 +1,5 @@
 import { AgentAvatarMenu } from '@/components/agents/agent-avatar-menu';
+import { AgentChatsSection } from '@/components/inbox/agent-chats-section';
 import { AgentMemorySection } from '@/components/inbox/agent-memory-section';
 import { AgentRecentRunsSection } from '@/components/inbox/agent-recent-runs-section';
 import { AgentTag } from '@/components/inbox/agent-tag';
@@ -50,8 +51,8 @@ function AgentDescription({ agent, isYours }: IAgentDescriptionProps) {
 }
 
 /**
- * Who is in a direct conversation, an agent's recent runs, the tasks made
- * from it, and what the agent remembers. Chats and channels show their own details.
+ * Who is in a direct conversation, an agent's recent runs and your chats with
+ * it, the tasks made from it, and what the agent remembers. Chats and channels show their own details.
  */
 export function ConversationDetails({
     conversation,
@@ -113,7 +114,10 @@ export function ConversationDetails({
             </section>
 
             {agentPublicId ? (
-                <AgentRecentRunsSection agentPublicId={agentPublicId} />
+                <>
+                    <AgentRecentRunsSection agentPublicId={agentPublicId} />
+                    <AgentChatsSection />
+                </>
             ) : null}
 
             <ConversationTasksSection place="conversation" />

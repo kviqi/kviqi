@@ -20,10 +20,13 @@ use App\Actions\Conversation\Data\ConversationPersonData;
 use App\Actions\Conversation\Data\ConversationThreadData;
 use App\Actions\Conversation\Data\DirectMessageData;
 use App\Actions\Conversation\Data\EditConversationMessageData;
+use App\Actions\Conversation\Data\ListChatsData;
 use App\Actions\Conversation\Data\RenameChatData;
 use App\Actions\Conversation\Data\ReplyToConversationData;
 use App\Actions\Conversation\Data\StartChatData;
+use App\Actions\Conversation\Data\StartTasksChatData;
 use App\Actions\Conversation\Data\ToggleMessageReactionData;
+use App\Actions\Conversation\Data\UpdateChatTasksData;
 use App\Actions\Conversation\DeleteConversationMessage;
 use App\Actions\Conversation\EditConversationMessage;
 use App\Actions\Conversation\GetConversation;
@@ -32,6 +35,7 @@ use App\Actions\Conversation\JoinChannel;
 use App\Actions\Conversation\LeaveChat;
 use App\Actions\Conversation\ListChannelTools;
 use App\Actions\Conversation\ListChatAgents;
+use App\Actions\Conversation\ListChats;
 use App\Actions\Conversation\ListConversations;
 use App\Actions\Conversation\ListConversationTasks;
 use App\Actions\Conversation\ListPublicChannels;
@@ -43,8 +47,10 @@ use App\Actions\Conversation\ReplyToConversation;
 use App\Actions\Conversation\RevokeChannelTool;
 use App\Actions\Conversation\StartChat;
 use App\Actions\Conversation\StartDirectMessage;
+use App\Actions\Conversation\StartTasksChat;
 use App\Actions\Conversation\ToggleMessageReaction;
 use App\Actions\Conversation\UpdateChannel;
+use App\Actions\Conversation\UpdateChatTasks;
 use App\Actions\Task\CreateTaskFromMessage;
 use App\Actions\Task\Data\CreateTaskData;
 use App\Actions\Task\Data\TaskData;
@@ -71,6 +77,7 @@ class ConversationController extends Controller
         private readonly ReplyToConversation $replyToConversation,
         private readonly MarkConversationRead $markConversationRead,
         private readonly StartChat $startChat,
+        private readonly StartTasksChat $startTasksChat,
         private readonly RenameChat $renameChat,
         private readonly LeaveChat $leaveChat,
         private readonly BuildConversationData $buildConversationData,
@@ -92,6 +99,8 @@ class ConversationController extends Controller
         private readonly ListChannelTools $listChannelTools,
         private readonly ConnectChannelTool $connectChannelTool,
         private readonly RevokeChannelTool $revokeChannelTool,
+        private readonly ListChats $listChats,
+        private readonly UpdateChatTasks $updateChatTasks,
     ) {}
 
     /**
@@ -145,12 +154,36 @@ class ConversationController extends Controller
         return response()->noContent();
     }
 
-    /** Start a chat with one of your agents. A first message starts the agent. */
+    /**
+     * Your chats, in one container (`container_public_id`) and with one agent
+     * (`agent_public_id`) when given, latest activity first, those in containers too.
+     *
+     * @return Collection<int, ConversationData>
+     */
+    public function chats(ListChatsData $data, Request $request): Collection
+    {
+        Gate::authorize('viewAny', Conversation::class);
+
+        return $this->listChats->handleData($request->user(), $data);
+    }
+
+    /**
+     * Start a chat with one of your agents, in a container (`container_public_id`) and about
+     * tasks (`task_public_ids`) when given. A first message starts the agent.
+     */
     public function storeChat(StartChatData $data, Request $request): ConversationData
     {
         Gate::authorize('startChat', Conversation::class);
 
         return $this->buildConversationData->summaryOf($this->startChat->handle($request->user(), $data), $request->user());
+    }
+
+    /** Start a chat with one of your agents about tasks, and lists of tasks; the first message starts the agent. */
+    public function storeTasksChat(StartTasksChatData $data, Request $request): ConversationData
+    {
+        Gate::authorize('startChat', Conversation::class);
+
+        return $this->startTasksChat->handle($request->user(), $data);
     }
 
     /** Rename a chat. */
@@ -219,6 +252,19 @@ class ConversationController extends Controller
         Gate::authorize('createTask', $this->inConversation($message, $conversation));
 
         return $this->createTaskFromMessage->handle($request->user(), $message, $data);
+    }
+
+    /**
+     * Add tasks to the chat you started, or take them away. Returns the tasks it is about now
+     * that you can see.
+     *
+     * @return Collection<int, TaskSummaryData>
+     */
+    public function updateTasks(UpdateChatTasksData $data, Conversation $conversation, Request $request): Collection
+    {
+        Gate::authorize('updateTasks', $conversation);
+
+        return $this->updateChatTasks->handle($request->user(), $conversation, $data);
     }
 
     /**

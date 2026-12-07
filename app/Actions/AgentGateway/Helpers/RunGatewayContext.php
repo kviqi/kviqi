@@ -24,9 +24,10 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A run sees what the person who asked for it could see, but only in the run's
  * stack, and only in stack-wide containers plus the containers its own task is
- * placed in. Invited-only containers stay out unless the run's task is in them.
- * It writes only on its own task and that task's subtasks, and calls only the
- * tools granted on its token. A run with its own grant (a routine's run) also reaches its
+ * placed in, and those of the tasks its conversation is about. Invited-only
+ * containers stay out unless one of those tasks is in them. It writes only on its
+ * own task, the tasks its conversation is about, and their subtasks, and calls only
+ * the tools granted on its token. A run with its own grant (a routine's run) also reaches its
  * scope, writes only on tasks there, and does with each tool what its grant says. The agent's own user is
  * never a container member, so it is not used for visibility.
  *
@@ -122,8 +123,8 @@ class RunGatewayContext extends ToolAccess
 
     /**
      * The containers a run could reach: stack-wide ones, and its own (`AiRun::ownContainerIds()`):
-     * those holding its task as its main container or a secondary placement, the project whose
-     * channel it answers in, and its scope.
+     * those holding its task, or a task its conversation is about, as its main container or a
+     * secondary placement, the project whose channel it answers in, and its scope.
      *
      * @return Builder<Container>
      */
@@ -230,6 +231,27 @@ class RunGatewayContext extends ToolAccess
     }
 
     /**
+     * What the run may do with a tool that writes on this task: its mode for the tool
+     * (`mode()`), except that a run without its own grant asks first instead of doing it on a
+     * task it writes on only because its conversation is about it, or a subtask of one. Its own
+     * task and that task's subtasks keep the tool's mode, as a routine's run keeps its grant.
+     */
+    public function modeOn(GatewayTool $tool, Task $task): RoutinePermission
+    {
+        $mode = $this->mode($tool);
+        $run = $this->run();
+
+        if ($mode !== RoutinePermission::DoIt || $run->hasOwnGrant()) {
+            return $mode;
+        }
+
+        $isOwnTaskOrSubtask = $run->task_id !== null
+            && in_array((int) $run->task_id, [(int) $task->id, (int) $task->parent_task_id], true);
+
+        return $isOwnTaskOrSubtask ? $mode : RoutinePermission::AskFirst;
+    }
+
+    /**
      * The line a tool's description adds when the run's own grant changes what the tool does.
      */
     public function modeNote(GatewayTool $tool): string
@@ -246,8 +268,9 @@ class RunGatewayContext extends ToolAccess
     }
 
     /**
-     * A run writes only on its own task, or a subtask of it. A run with its own grant writes
-     * only on tasks in its scope, and on none without one.
+     * A run writes only on its own task, the tasks the conversation it answers in is about
+     * (`AiRun::attachedTaskIds()`), or a subtask of one. A run with its own grant writes only on
+     * tasks in its scope, and on none without one.
      */
     protected function canWriteOn(Task $task): bool
     {
@@ -257,7 +280,14 @@ class RunGatewayContext extends ToolAccess
             return $run->scope_container_id !== null && $task->isPlacedIn((int) $run->scope_container_id);
         }
 
-        return $run->task_id !== null && in_array((int) $run->task_id, [(int) $task->id, (int) $task->parent_task_id], true);
+        $writableTaskIds = $run->attachedTaskIds();
+
+        if ($run->task_id !== null) {
+            $writableTaskIds = [(int) $run->task_id, ...$writableTaskIds];
+        }
+
+        return in_array((int) $task->id, $writableTaskIds, true)
+            || ($task->parent_task_id !== null && in_array((int) $task->parent_task_id, $writableTaskIds, true));
     }
 
     protected function audience(): string

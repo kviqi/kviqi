@@ -2,6 +2,7 @@
 
 namespace App\Actions\Conversation\Data;
 
+use App\Actions\Container\Data\ContainerSummaryData;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationNotifications;
 use App\Enums\ConversationVisibility;
@@ -31,6 +32,10 @@ class ConversationData extends Data
      * @param  bool  $agent_working  whether an agent's run is answering in it right now
      * @param  array<int, ConversationWorkingAgentData>  $working_agents  the agents answering in it right now, oldest run first
      * @param  ConversationNotifications  $notifications  which new messages in it pop up for the viewer
+     * @param  ContainerSummaryData|null  $container  the container it belongs to: a project's channel, or a
+     *                                                chat's project, sprint or list; hidden when the viewer
+     *                                                can no longer see it
+     * @param  int  $attached_task_count  the tasks a chat is about (`Conversation::attachedTasks()`), 0 for anything else
      */
     public function __construct(
         public readonly string $public_id,
@@ -52,6 +57,8 @@ class ConversationData extends Data
         #[DataCollectionOf(ConversationWorkingAgentData::class)]
         public readonly array $working_agents,
         public readonly ConversationNotifications $notifications,
+        public readonly ?ContainerSummaryData $container,
+        public readonly int $attached_task_count,
         public readonly string $updated_at,
     ) {}
 }

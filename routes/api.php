@@ -213,6 +213,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('api.sprint-series.carry-over-tasks');
 
         Route::get('/tasks', [TaskController::class, 'index'])->name('api.tasks.index');
+        Route::patch('/tasks/bulk', [TaskController::class, 'bulkUpdate'])->name('api.tasks.bulk.update');
+        Route::delete('/tasks/bulk', [TaskController::class, 'bulkDestroy'])->name('api.tasks.bulk.destroy');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('api.tasks.show');
         Route::post('/tasks', [TaskController::class, 'store'])->name('api.tasks.store');
         Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('api.tasks.update');
@@ -249,7 +251,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
 
         Route::get('/conversations', [ConversationController::class, 'index'])->name('api.conversations.index');
         Route::get('/chat-agents', [ConversationController::class, 'chatAgents'])->name('api.chat-agents.index');
+        Route::get('/chats', [ConversationController::class, 'chats'])->name('api.chats.index');
         Route::post('/conversations/chats', [ConversationController::class, 'storeChat'])->name('api.conversations.chats.store');
+        Route::post('/conversations/task-chats', [ConversationController::class, 'storeTasksChat'])->name('api.conversations.task-chats.store');
         Route::post('/conversations/direct', [ConversationController::class, 'storeDirect'])->name('api.conversations.direct.store');
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])->name('api.conversations.show');
         Route::patch('/conversations/{conversation}', [ConversationController::class, 'update'])->name('api.conversations.update');
@@ -262,6 +266,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::post('/conversations/{conversation}/messages/{message}/todo', [ConversationController::class, 'storeMessageTodo'])->scopeBindings()->name('api.conversations.messages.todo.store');
         Route::post('/conversations/{conversation}/messages/{message}/task', [ConversationController::class, 'storeMessageTask'])->scopeBindings()->name('api.conversations.messages.task.store');
         Route::get('/conversations/{conversation}/tasks', [ConversationController::class, 'tasks'])->name('api.conversations.tasks.index');
+        Route::patch('/conversations/{conversation}/tasks', [ConversationController::class, 'updateTasks'])->name('api.conversations.tasks.update');
         Route::post('/conversations/{conversation}/members', [ConversationController::class, 'storeMembers'])->name('api.conversations.members.store');
         Route::delete('/conversations/{conversation}/members', [ConversationController::class, 'destroyMember'])->name('api.conversations.members.destroy');
         Route::post('/conversations/{conversation}/agents', [ConversationController::class, 'storeAgent'])->name('api.conversations.agents.store');

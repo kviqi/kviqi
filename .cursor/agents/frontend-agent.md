@@ -186,6 +186,11 @@ Before declaring the task complete, verify:
 
 ---
 
+## Standing decisions
+
+- **Inertia stays.** No standalone React frontend until there is a need Inertia can't meet.
+- **Live updates.** Clients react to a broadcast hint with `router.reload({ only })`, skip their own socket (`toOthers()` / `X-Socket-Id`), and wait to reload while an input has focus. No client store or CRDT; the last write wins.
+
 ## Completion
 
 Emit a summary of:

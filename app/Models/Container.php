@@ -7,9 +7,11 @@ use App\Enums\ContainerType;
 use App\Enums\ContainerView;
 use App\Enums\ContainerVisibility;
 use App\Enums\ConversationKind;
+use App\Enums\StatusType;
 use App\Models\Concerns\BelongsToStack;
 use Database\Factories\ContainerFactory;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -191,6 +193,28 @@ class Container extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * Counts for `withCount()` / `loadCount()` that make up the container's
+     * active tasks, as its list shows them by default: top-level tasks whose
+     * main container this is (`open_tasks_count`) plus tasks placed here as
+     * well (`open_placements_count`), each not in a done status here.
+     *
+     * @return array<string, \Closure(Builder<covariant Model>): Builder<covariant Model>>
+     */
+    public static function openTaskCounts(): array
+    {
+        $notDone = fn (Builder $status): Builder => $status->where('type', '!=', StatusType::Done->value);
+
+        return [
+            'tasks as open_tasks_count' => fn (Builder $tasks): Builder => $tasks
+                ->whereNull('parent_task_id')
+                ->whereHas('status', $notDone),
+            'taskContainerPlacements as open_placements_count' => fn (Builder $placements): Builder => $placements
+                ->whereHas('task')
+                ->whereHas('status', $notDone),
+        ];
     }
 
     /**

@@ -10,7 +10,7 @@ description: >-
 
 # kviqi MCP tools
 
-kviqi has two MCP servers built on laravel/mcp. Use `search-docs` (package `laravel/mcp`) for the framework API. The reasons behind the rules below are in `docs/specs/2026-11-17-personal-mcp.md`.
+kviqi has two MCP servers built on laravel/mcp. Use `search-docs` (package `laravel/mcp`) for the framework API.
 
 | Server | Path | Who calls it | Registered in |
 | --- | --- | --- | --- |

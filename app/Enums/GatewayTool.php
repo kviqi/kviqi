@@ -21,6 +21,7 @@ enum GatewayTool: string
     case ProposeSubtasks = 'propose_subtasks';
     case ProposeTasks = 'propose_tasks';
     case ChangeTaskStatus = 'change_task_status';
+    case ProposeTaskChanges = 'propose_task_changes';
     case SendEmail = 'send_email';
     case ListRoutineTemplates = 'list_routine_templates';
     case ListRoutines = 'list_routines';
@@ -36,14 +37,14 @@ enum GatewayTool: string
 
     /**
      * What the tool does for a run that has no grant of its own (`AiRun::$tool_modes`): tools
-     * that change a task's status, add tasks or save files propose, sending email is off (only a
+     * that change tasks, add tasks or save files propose, sending email is off (only a
      * routine's grant turns it on), and the rest act. Those that always ask first are capped in
      * `AiRun::toolMode()`.
      */
     public function defaultMode(): RoutinePermission
     {
         return match ($this) {
-            self::ProposeSubtasks, self::ProposeTasks, self::ChangeTaskStatus, self::SaveProjectFile => RoutinePermission::AskFirst,
+            self::ProposeSubtasks, self::ProposeTasks, self::ChangeTaskStatus, self::ProposeTaskChanges, self::SaveProjectFile => RoutinePermission::AskFirst,
             self::SendEmail => RoutinePermission::Off,
             default => RoutinePermission::DoIt,
         };
@@ -73,11 +74,12 @@ enum GatewayTool: string
 
     /**
      * Whether the tool always needs approval, whatever a grant says: routines are never made or
-     * changed by an agent on its own.
+     * changed by an agent on its own, and neither are several tasks' priority, due date,
+     * assignee or type at once, which a routine's "Do it" for statuses never covered.
      */
     public function alwaysAsksFirst(): bool
     {
-        return $this === self::ProposeRoutine || $this === self::ProposeRoutineChange;
+        return in_array($this, [self::ProposeRoutine, self::ProposeRoutineChange, self::ProposeTaskChanges], true);
     }
 
     /**

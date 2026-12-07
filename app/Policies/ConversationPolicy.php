@@ -81,6 +81,17 @@ class ConversationPolicy
     }
 
     /**
+     * Only the person who started a chat can change the tasks it is about. `UpdateChatTasks`
+     * checks each task added is one they can see.
+     */
+    public function updateTasks(User $user, Conversation $conversation): bool
+    {
+        return $conversation->isChat()
+            && $this->isPersonInGroup($user, $conversation)
+            && (int) $conversation->created_by === (int) $user->id;
+    }
+
+    /**
      * A person in a chat or channel can leave it. A direct conversation is where an agent reaches
      * them, so it stays.
      */

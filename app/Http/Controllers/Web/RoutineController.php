@@ -173,8 +173,8 @@ class RoutineController extends Controller
 
     /**
      * What the routine form picks from: the agents you may run, the containers you can see
-     * for its scope, and your conversations for where its answer goes. Loaded only by the
-     * partial reload the sheet makes when it opens.
+     * for its scope, and your conversations for where its answer goes, chats that belong to a
+     * container included. Loaded only by the partial reload the sheet makes when it opens.
      *
      * @return array<string, OptionalProp>
      */
@@ -183,7 +183,7 @@ class RoutineController extends Controller
         return [
             'agents' => Inertia::optional(fn () => $this->listUsableAgents->handle($request->user())),
             'containers' => Inertia::optional(fn () => $this->listContainers->handle($request->user())),
-            'conversations' => Inertia::optional(fn () => $this->listConversations->handle($request->user())),
+            'conversations' => Inertia::optional(fn () => $this->listConversations->handle($request->user(), withContainerChats: true)),
         ];
     }
 }

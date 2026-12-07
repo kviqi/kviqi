@@ -3,8 +3,10 @@
 namespace App\Actions\Container;
 
 use App\Actions\Realtime\BroadcastStackChange;
+use App\Enums\ConversationKind;
 use App\Models\Bookmark;
 use App\Models\Container;
+use App\Models\Conversation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +18,8 @@ class DeleteContainer
 
     /**
      * Soft-delete a container. Deleted tasks and placements stay with it, since it is only soft-deleted.
-     * Bookmarks of it are removed, since nobody can open it any more.
+     * Bookmarks of it are removed, since nobody can open it any more, and its chats become plain
+     * chats again, so they show in the Chat sidebar.
      *
      * @throws ValidationException when the container still has live tasks or secondary placements
      */
@@ -43,6 +46,13 @@ class DeleteContainer
             $container->delete();
 
             Bookmark::query()->withoutGlobalScope('stack')->whereMorphedTo('bookmarkable', $container)->delete();
+
+            Conversation::query()
+                ->withoutGlobalScope('stack')
+                ->where('container_id', $container->id)
+                ->where('kind', ConversationKind::Chat->value)
+                ->toBase()
+                ->update(['container_id' => null]);
         });
 
         $this->broadcastStackChange->forStackId($stackId, 'container', $publicId);

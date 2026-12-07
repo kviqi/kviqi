@@ -194,8 +194,9 @@ During a run, an agent can use kviqi itself:
 | `propose_subtasks` | Proposes 1 to 10 subtasks under its task. Nothing is created until you [approve](#approvals) |
 | `propose_tasks` | Proposes 1 to 10 new tasks in a container, for example to turn a chat into tasks. Nothing is created until you [approve](#approvals), and you can edit them first |
 | `change_task_status` | Proposes moving its task, or one of its subtasks, to another status. Nothing changes until you [approve](#approvals) |
+| `propose_task_changes` | Proposes changing the status, priority, due date, assignee or type of up to 20 tasks at once, in one card: the tasks a chat is about, its own task, or their subtasks. It always asks first, even for a routine set to Do it. Nothing changes until you [approve](#approvals) |
 
-It only sees what you can see, the person who started it, and only in your stack. Asked in a project's channel or on its Ask tab, it can also reach that project. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
+It only sees what you can see, the person who started it, and only in your stack. Asked in a project's channel or on its Ask tab, it can also reach that project. In a chat about selected tasks, it can also reach those tasks and their projects; a comment it wants to add to one of them comes to you as an approval first. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
 
 Anything else it wants to change, it has to propose, and you decide. It can't edit fields, assign or delete anything.
 

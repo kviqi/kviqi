@@ -16,7 +16,8 @@ export interface IApprovalProposedChangeProps {
 }
 
 /**
- * What an approval would do, for every kind but `create_tasks`: the task or
+ * What an approval would do, for every kind but `create_tasks` and
+ * `update_tasks` (`ApprovalTaskChanges`): the task or
  * person it is about, then the subtasks, the status change, or the text of
  * the comment, message or email (with its subject).
  */

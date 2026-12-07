@@ -4,7 +4,9 @@ namespace App\Actions\AgentApproval;
 
 use App\Actions\AgentApproval\Data\AgentActionResultData;
 use App\Actions\AgentApproval\Data\ProposedSubtaskData;
+use App\Actions\AgentApproval\Data\ProposedTaskChangeData;
 use App\Actions\AgentApproval\Data\ProposeSubtasksData;
+use App\Actions\AgentApproval\Data\ProposeTaskChangesData;
 use App\Actions\AgentApproval\Data\ProposeTasksData;
 use App\Actions\AgentApproval\Data\ProposeTaskStatusChangeData;
 use App\Actions\AgentApproval\Data\SaveProjectFileData;
@@ -19,6 +21,7 @@ use App\Actions\Conversation\Helpers\ResolveMessageRecipient;
 use App\Actions\Routine\Data\CreateRoutineData;
 use App\Actions\Routine\Helpers\RoutineMail;
 use App\Actions\Routine\Helpers\RoutineProposal;
+use App\Actions\Task\Helpers\ResolveTaskViewContainer;
 use App\Actions\Task\Helpers\TaskSubtaskHelper;
 use App\Actions\TaskComment\Data\CreateTaskCommentData;
 use App\Enums\AgentActionOutcome;
@@ -27,6 +30,8 @@ use App\Enums\AgentApprovalStatus;
 use App\Enums\ConversationMessageKind;
 use App\Enums\RoutineChangeProposal;
 use App\Enums\RoutinePermission;
+use App\Enums\TaskChangeField;
+use App\Enums\UserKind;
 use App\Models\AiApproval;
 use App\Models\AiConnection;
 use App\Models\AiRoutine;
@@ -38,6 +43,7 @@ use App\Models\Status;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +74,7 @@ class ProposeAgentAction
         private readonly ResolveMessageRecipient $resolveMessageRecipient,
         private readonly RoutineMail $routineMail,
         private readonly RoutineProposal $routineProposal,
+        private readonly ResolveTaskViewContainer $resolveTaskViewContainer,
     ) {}
 
     /**
@@ -140,18 +147,7 @@ class ProposeAgentAction
     public function statusChange(AiRun $run, User $requester, User $agentUser, Task $task, ProposeTaskStatusChangeData $data, RoutinePermission $mode = RoutinePermission::AskFirst): AgentActionResultData
     {
         $task->loadMissing(['status', 'container.statusSet.statuses']);
-
-        $statuses = $task->container->statusSet->statuses;
-        $wanted = Str::lower(trim($data->status));
-
-        $toStatus = $statuses->first(fn (Status $status): bool => $status->key === $data->status)
-            ?? $statuses->first(fn (Status $status): bool => Str::lower($status->name) === $wanted);
-
-        if ($toStatus === null) {
-            throw ValidationException::withMessages([
-                'status' => ["There is no status \"{$data->status}\" for this task. Use one of: ".$statuses->pluck('name')->implode(', ').'.'],
-            ]);
-        }
+        $toStatus = $this->statusOf($task, $data->status, 'status');
 
         if ((int) $toStatus->id === (int) $task->status_id) {
             throw ValidationException::withMessages([
@@ -164,6 +160,199 @@ class ProposeAgentAction
             'from_status' => ['id' => $task->status->id, 'name' => $task->status->name],
             'to_status' => ['id' => $toStatus->id, 'name' => $toStatus->name],
         ], $task);
+    }
+
+    /**
+     * Changes to several tasks the run may write on, in one approval: each task's status,
+     * priority, due date, assignee or type, stored as before and after per field (the before is
+     * for the card; approving applies the after). Fields that would not change are left out.
+     *
+     * @param  User  $requester  the person who started the run, as `RunGatewayContext::viewer()` checked them
+     * @param  Collection<string, Task>  $tasks  the tasks the changes name, by public id, each one the run may write on
+     *
+     * @throws ValidationException when a task is named twice, a change doesn't fit its task, a task
+     *                             would not change, or the run proposed its share
+     * @throws AuthorizationException when the mode is off
+     */
+    public function taskChanges(AiRun $run, User $requester, User $agentUser, Collection $tasks, ProposeTaskChangesData $data, RoutinePermission $mode = RoutinePermission::AskFirst): AgentActionResultData
+    {
+        $named = array_map(fn (ProposedTaskChangeData $change): string => $change->task, $data->changes);
+
+        if (count($named) !== count(array_unique($named))) {
+            throw ValidationException::withMessages(['changes' => ['Name each task once, with all its changes.']]);
+        }
+
+        $tasks->loadMissing(['status', 'container.statusSet.statuses', 'assignees:id,name']);
+        $assignees = $this->assigneesNamed($requester, $data);
+
+        $entries = array_map(
+            fn (ProposedTaskChangeData $change): array => $this->taskChangeEntry($requester, $tasks->get($change->task), $change, $assignees),
+            $data->changes,
+        );
+
+        return $this->actOrPropose($mode, $run, $requester, $agentUser, AgentApprovalKind::UpdateTasks, [
+            'changes' => array_values($entries),
+        ]);
+    }
+
+    /**
+     * One task's entry in an `update_tasks` action: the task, and each field that changes in
+     * `TaskChangeField` order, with its before and after in words and the value approving sets.
+     *
+     * @param  array<string, User>  $assignees  from `assigneesNamed()`
+     * @return array{task: array{id: int, public_id: string, title: string}, fields: list<array{field: string, from: string|null, to: string|null, value: int|string|null}>}
+     *
+     * @throws ValidationException
+     */
+    private function taskChangeEntry(User $requester, Task $task, ProposedTaskChangeData $change, array $assignees): array
+    {
+        $fields = [];
+
+        if ($change->type !== null && $change->type !== $task->type->value) {
+            $fields[] = $this->fieldChange(TaskChangeField::Type, Str::ucfirst($task->type->value), Str::ucfirst($change->type), $change->type);
+        }
+
+        if ($change->priority !== null) {
+            $priority = $change->priority === ProposedTaskChangeData::NONE ? null : $change->priority;
+
+            if ($priority !== $task->priority?->value) {
+                $fields[] = $this->fieldChange(TaskChangeField::Priority, $task->priority === null ? null : Str::ucfirst($task->priority->value), $priority === null ? null : Str::ucfirst($priority), $priority);
+            }
+        }
+
+        if ($change->due_date !== null) {
+            $dueDate = $change->due_date === ProposedTaskChangeData::NONE ? null : $change->due_date;
+
+            if ($dueDate !== $task->due_date?->toDateString()) {
+                $fields[] = $this->fieldChange(TaskChangeField::DueDate, $task->due_date?->toDateString(), $dueDate, $dueDate);
+            }
+        }
+
+        if ($change->assignee !== null) {
+            $assignee = $assignees[$this->nameKey($change->assignee)] ?? null;
+
+            if ($assignee !== null) {
+                $this->ensureMayWorkOn($requester, $task, $assignee);
+            }
+
+            $current = array_map('intval', $task->assignees->modelKeys());
+
+            if ($current !== ($assignee === null ? [] : [(int) $assignee->id])) {
+                $fields[] = $this->fieldChange(
+                    TaskChangeField::Assignee,
+                    $task->assignees->isEmpty() ? null : $task->assignees->pluck('name')->implode(', '),
+                    $assignee?->name,
+                    $assignee === null ? null : (int) $assignee->id,
+                );
+            }
+        }
+
+        if ($change->status !== null) {
+            $toStatus = $this->statusOf($task, $change->status, 'changes');
+
+            if ((int) $toStatus->id !== (int) $task->status_id) {
+                $fields[] = $this->fieldChange(TaskChangeField::Status, $task->status->name, $toStatus->name, (int) $toStatus->id);
+            }
+        }
+
+        if ($fields === []) {
+            throw ValidationException::withMessages(['changes' => ["Nothing would change on \"{$task->title}\": it already is as proposed."]]);
+        }
+
+        return ['task' => $this->taskSnapshot($task), 'fields' => $fields];
+    }
+
+    /**
+     * @return array{field: string, from: string|null, to: string|null, value: int|string|null}
+     */
+    private function fieldChange(TaskChangeField $field, ?string $from, ?string $to, int|string|null $value): array
+    {
+        return ['field' => $field->value, 'from' => $from, 'to' => $to, 'value' => $value];
+    }
+
+    /**
+     * The person or agent each assignee the changes name is, looked up once per name
+     * (`nameKey()`). `none` names no one.
+     *
+     * @return array<string, User>
+     *
+     * @throws ValidationException when a name is no one, or more than one person, in the requester's stack
+     */
+    private function assigneesNamed(User $requester, ProposeTaskChangesData $data): array
+    {
+        $assignees = [];
+
+        foreach ($data->changes as $change) {
+            $key = $change->assignee === null ? ProposedTaskChangeData::NONE : $this->nameKey($change->assignee);
+
+            if ($key !== ProposedTaskChangeData::NONE) {
+                $assignees[$key] ??= $this->assignee($requester, $change->assignee);
+            }
+        }
+
+        return $assignees;
+    }
+
+    /**
+     * An assignee's name or email as it is compared: trimmed and lower case.
+     */
+    private function nameKey(string $nameOrEmail): string
+    {
+        return Str::lower(trim($nameOrEmail));
+    }
+
+    /**
+     * The person or agent in the requester's stack with this email or name.
+     *
+     * @throws ValidationException when there is no one, or more than one
+     */
+    private function assignee(User $requester, string $nameOrEmail): User
+    {
+        $wanted = $this->nameKey($nameOrEmail);
+        $matches = User::query()
+            ->where('stack_id', $requester->stack_id)
+            ->withoutIntegrations()
+            ->where(fn ($users) => $users->whereRaw('lower(email) = ?', [$wanted])->orWhereRaw('lower(name) = ?', [$wanted]))
+            ->get(['id', 'name', 'email', 'kind']);
+
+        if ($matches->count() !== 1) {
+            throw ValidationException::withMessages(['changes' => [$matches->isEmpty()
+                ? "No one called \"{$nameOrEmail}\" is in this workspace."
+                : "More than one person is called \"{$nameOrEmail}\": use their email."]]);
+        }
+
+        return $matches->first();
+    }
+
+    /**
+     * An agent may work on any task; a person must be a member of the container the requester
+     * sees the task in, which approving assigns it in (`ResolveTaskViewContainer`). The error
+     * doesn't name the container, which the run may reach only through a placement.
+     *
+     * @throws ValidationException when a person is not a member there
+     */
+    private function ensureMayWorkOn(User $requester, Task $task, User $assignee): void
+    {
+        if ($assignee->kind === UserKind::Human && $this->resolveTaskViewContainer->find($task, $requester)?->users()->whereKey($assignee->id)->exists() !== true) {
+            throw ValidationException::withMessages(['changes' => ["{$assignee->name} is not a member of the project or list \"{$task->title}\" is in, so they can't be assigned it."]]);
+        }
+    }
+
+    /**
+     * A status of the task's status set, by key or name.
+     *
+     * @throws ValidationException under `$errorKey` when there is none
+     */
+    private function statusOf(Task $task, string $wanted, string $errorKey): Status
+    {
+        $statuses = $task->container->statusSet->statuses;
+        $name = Str::lower(trim($wanted));
+
+        return $statuses->first(fn (Status $status): bool => $status->key === $wanted)
+            ?? $statuses->first(fn (Status $status): bool => Str::lower($status->name) === $name)
+            ?? throw ValidationException::withMessages([
+                $errorKey => ["There is no status \"{$wanted}\" for \"{$task->title}\". Use one of: ".$statuses->pluck('name')->implode(', ').'.'],
+            ]);
     }
 
     /**

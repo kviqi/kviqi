@@ -13,18 +13,26 @@ use App\Actions\ProjectFile\UploadProjectFileVersion;
 use App\Actions\Routine\Helpers\CarryOutRoutineProposal;
 use App\Actions\Routine\Helpers\RecordRoutineEmail;
 use App\Actions\Task\ChangeTaskStatus;
+use App\Actions\Task\ChangeTaskType;
 use App\Actions\Task\CreateSubtask;
 use App\Actions\Task\CreateTask;
 use App\Actions\Task\Data\ChangeTaskStatusData;
+use App\Actions\Task\Data\ChangeTaskTypeData;
 use App\Actions\Task\Data\CreateSubtaskData;
 use App\Actions\Task\Data\CreateTaskData;
+use App\Actions\Task\Data\SyncTaskAssigneesData;
+use App\Actions\Task\Data\UpdateTaskData;
 use App\Actions\Task\Helpers\ResolveAccessibleContainer;
+use App\Actions\Task\Helpers\ResolveTaskViewContainer;
+use App\Actions\Task\SyncTaskAssignees;
+use App\Actions\Task\UpdateTask;
 use App\Actions\TaskComment\CreateTaskComment;
 use App\Actions\TaskComment\Data\CreateTaskCommentData;
 use App\Enums\AgentApprovalKind;
 use App\Enums\ConversationMessageKind;
 use App\Enums\RoutineEmailSource;
 use App\Enums\RoutinePermission;
+use App\Enums\TaskChangeField;
 use App\Enums\TaskType;
 use App\Models\AiApproval;
 use App\Models\AiRun;
@@ -63,6 +71,10 @@ class CarryOutAgentAction
         private readonly UploadProjectFileVersion $uploadProjectFileVersion,
         private readonly Gate $gate,
         private readonly CallOutsideTool $callOutsideTool,
+        private readonly UpdateTask $updateTask,
+        private readonly ChangeTaskType $changeTaskType,
+        private readonly SyncTaskAssignees $syncTaskAssignees,
+        private readonly ResolveTaskViewContainer $resolveTaskViewContainer,
     ) {}
 
     /**
@@ -90,6 +102,7 @@ class CarryOutAgentAction
         return match ($kind) {
             AgentApprovalKind::CreateSubtasks => $this->createSubtasks($actor, $this->existingTask($task), $action['subtasks']),
             AgentApprovalKind::ChangeTaskStatus => $this->changeStatus($actor, $this->existingTask($task), (int) $action['to_status']['id']),
+            AgentApprovalKind::UpdateTasks => $this->updateTasks($actor, $action['changes']),
             AgentApprovalKind::CreateTasks => $this->createTasks($actor, (string) $action['container']['public_id'], $action['tasks'], $approval),
             AgentApprovalKind::AddTaskComment => $this->addComment($actor, $agentUser, $this->existingTask($task), $action),
             AgentApprovalKind::SendMessage => $this->sendMessage($actor, $agentUser, $run, $action),
@@ -215,6 +228,81 @@ class CarryOutAgentAction
         }
 
         return "Moved \"{$task->title}\" to {$status->name}";
+    }
+
+    /**
+     * Apply each task's changes through the actions people use: the type (`ChangeTaskType`), the
+     * priority and due date (`UpdateTask`), the assignee (`SyncTaskAssignees`, as the only one, or
+     * nobody) and the status last (`ChangeTaskStatus`), each checked against what the actor may do
+     * now. The caller's transaction makes it all or nothing.
+     *
+     * @param  list<array{task: array{id: int, title: string}, fields: list<array{field: string, value: int|string|null}>}>  $changes
+     *
+     * @throws AuthorizationException when the actor may no longer change one of the tasks
+     * @throws ValidationException when a task is gone, or a change no longer fits it
+     */
+    private function updateTasks(User $actor, array $changes): string
+    {
+        $tasks = Task::query()
+            ->whereKey(array_map(fn (array $entry): int => (int) $entry['task']['id'], $changes))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($changes as $entry) {
+            $task = $tasks->get((int) $entry['task']['id'])
+                ?? throw ValidationException::withMessages(['approval' => ["\"{$entry['task']['title']}\" no longer exists."]]);
+            $values = collect($entry['fields'])->mapWithKeys(fn (array $field): array => [$field['field'] => $field['value']]);
+            $updatesDetails = $values->keys()->contains(fn (string $field): bool => $field !== TaskChangeField::Status->value);
+
+            if ($updatesDetails && ! $this->gate->forUser($actor)->allows('update', $task)) {
+                throw new AuthorizationException("You can no longer change \"{$task->title}\".");
+            }
+
+            if ($values->has(TaskChangeField::Type->value)) {
+                $this->changeTaskType->handle($task, ChangeTaskTypeData::validateAndCreate(['type' => $values[TaskChangeField::Type->value]]), $actor);
+            }
+
+            $details = $values->only([TaskChangeField::Priority->value, TaskChangeField::DueDate->value]);
+
+            if ($details->isNotEmpty()) {
+                $this->updateTask->handle($task, UpdateTaskData::validateAndCreate($details->all()), $actor);
+            }
+
+            if ($values->has(TaskChangeField::Assignee->value)) {
+                $this->assign($actor, $task, $values[TaskChangeField::Assignee->value]);
+            }
+
+            if ($values->has(TaskChangeField::Status->value)) {
+                $this->changeStatus($actor, $task->refresh(), (int) $values[TaskChangeField::Status->value]);
+            }
+        }
+
+        $count = count($changes);
+
+        return $count === 1 ? "Changed \"{$changes[0]['task']['title']}\"" : "Changed {$count} tasks";
+    }
+
+    /**
+     * Make the person or agent the task's only assignee, or leave it with nobody, in the
+     * container the actor sees the task in: its main one, or else a placement (`ResolveTaskViewContainer`).
+     *
+     * @throws ValidationException when they left the workspace, or may not be assigned it
+     */
+    private function assign(User $actor, Task $task, mixed $userId): void
+    {
+        $emails = [];
+
+        if ($userId !== null) {
+            $email = User::query()->whereKey((int) $userId)->value('email')
+                ?? throw ValidationException::withMessages(['approval' => ["The person to assign \"{$task->title}\" to is no longer in this workspace."]]);
+            $emails[] = (string) $email;
+        }
+
+        $this->syncTaskAssignees->handle($task, SyncTaskAssigneesData::validateAndCreate([
+            'container_public_id' => $this->resolveTaskViewContainer->find($task, $actor)->public_id
+                ?? throw new AuthorizationException("You can no longer change \"{$task->title}\"."),
+            'assignee_emails' => $emails,
+        ]), $actor);
     }
 
     /**

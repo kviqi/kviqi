@@ -112,6 +112,9 @@ declare namespace App {
                     readonly created_tasks:
                         | App.Actions.AgentApproval.Data.AgentApprovalTaskData[]
                         | null;
+                    readonly task_changes:
+                        | App.Actions.AgentApproval.Data.AgentApprovalTaskChangeData[]
+                        | null;
                     readonly from_status: string | null;
                     readonly to_status: string | null;
                     readonly body: string | null;
@@ -132,6 +135,11 @@ declare namespace App {
                     readonly title: string;
                     readonly description: string | null;
                 };
+                export type AgentApprovalTaskChangeData = {
+                    readonly task: App.Actions.AgentApproval.Data.AgentApprovalTaskData | null;
+                    readonly task_title: string;
+                    readonly changes: App.Actions.AgentApproval.Data.ProposedTaskFieldChangeData[];
+                };
                 export type AgentApprovalTaskData = {
                     readonly public_id: string;
                     readonly title: string;
@@ -143,6 +151,9 @@ declare namespace App {
                 };
                 export type ProposeSubtasksData = {
                     readonly subtasks: App.Actions.AgentApproval.Data.ProposedSubtaskData[];
+                };
+                export type ProposeTaskChangesData = {
+                    readonly changes: App.Actions.AgentApproval.Data.ProposedTaskChangeData[];
                 };
                 export type ProposeTaskStatusChangeData = {
                     readonly task: string;
@@ -198,6 +209,19 @@ declare namespace App {
                 export type ProposedSubtaskData = {
                     readonly title: string;
                     readonly description: string | null;
+                };
+                export type ProposedTaskChangeData = {
+                    readonly task: string;
+                    readonly status: string | null;
+                    readonly priority: string | null;
+                    readonly due_date: string | null;
+                    readonly assignee: string | null;
+                    readonly type: string | null;
+                };
+                export type ProposedTaskFieldChangeData = {
+                    readonly field: App.Enums.TaskChangeField;
+                    readonly from: string | null;
+                    readonly to: string | null;
                 };
                 export type SaveProjectFileData = {
                     readonly name: string;
@@ -602,6 +626,7 @@ declare namespace App {
                     readonly status_set: App.Actions.StatusSet.Data.StatusSetData;
                     readonly users: App.Actions.Container.Data.ContainerMemberData[];
                     readonly task_count: number;
+                    readonly open_task_count: number;
                     readonly saved_views: App.Actions.Container.Data.ContainerSavedViewData[];
                     readonly sprint_series: App.Actions.SprintSeries.Data.SprintSeriesSummaryData | null;
                 };
@@ -778,6 +803,13 @@ declare namespace App {
                     readonly hook_url: string;
                     readonly webhook_url: string;
                 };
+                export type ContainerAgentChatData = {
+                    readonly agent: App.Actions.Agent.Data.AgentData;
+                    readonly conversation_public_id: string | null;
+                    readonly unread_count: number;
+                    readonly is_working: boolean;
+                    readonly last_activity_at: string | null;
+                };
                 export type ConversationData = {
                     readonly public_id: string;
                     readonly kind: App.Enums.ConversationKind;
@@ -796,6 +828,8 @@ declare namespace App {
                     readonly agent_working: boolean;
                     readonly working_agents: App.Actions.Conversation.Data.ConversationWorkingAgentData[];
                     readonly notifications: App.Enums.ConversationNotifications;
+                    readonly container: App.Actions.Container.Data.ContainerSummaryData | null;
+                    readonly attached_task_count: number;
                     readonly updated_at: string;
                 };
                 export type ConversationHistoryData = {
@@ -861,6 +895,10 @@ declare namespace App {
                 export type EditConversationMessageData = {
                     readonly body: string;
                 };
+                export type ListChatsData = {
+                    readonly container_public_id: string | null;
+                    readonly agent_public_id: string | null;
+                };
                 export type PostChannelHookMessageData = {
                     readonly text: string;
                 };
@@ -882,9 +920,22 @@ declare namespace App {
                     readonly agent_public_id: string;
                     readonly title: string | null;
                     readonly body: string | null;
+                    readonly task_public_ids: string[];
+                    readonly container_public_id: string | null;
+                };
+                export type StartTasksChatData = {
+                    readonly agent_public_id: string;
+                    readonly body: string;
+                    readonly title: string | null;
+                    readonly task_public_ids: string[];
+                    readonly container_public_ids: string[];
                 };
                 export type ToggleMessageReactionData = {
                     readonly emoji: string;
+                };
+                export type UpdateChatTasksData = {
+                    readonly add: string[];
+                    readonly remove: string[];
                 };
             }
         }
@@ -1700,6 +1751,28 @@ declare namespace App {
                     readonly container_public_id: string;
                     readonly status_key: string | null;
                 };
+                export type BulkDeleteTasksData = {
+                    readonly container_public_id: string;
+                    readonly task_public_ids: string[];
+                };
+                export type BulkTasksResultData = {
+                    readonly changed: number;
+                };
+                export type BulkUpdateTasksData = {
+                    readonly container_public_id: string;
+                    readonly task_public_ids: string[];
+                    readonly change: App.Enums.BulkTaskChange;
+                    readonly status_key?: string;
+                    readonly type?: App.Enums.TaskType;
+                    readonly add_assignee_emails?: string[];
+                    readonly remove_assignee_emails?: string[];
+                    readonly due_date?: string | null;
+                    readonly priority?: App.Enums.TaskPriority | null;
+                    readonly add_tag_public_ids?: string[];
+                    readonly remove_tag_public_ids?: string[];
+                    readonly points?: number | null;
+                    readonly target_container_public_id?: string;
+                };
                 export type ChangeTaskSecondaryStatusData = {
                     readonly status_key: string;
                 };
@@ -2065,6 +2138,7 @@ declare namespace App {
         export type AgentApprovalKind =
             | 'create_subtasks'
             | 'change_task_status'
+            | 'update_tasks'
             | 'create_tasks'
             | 'add_task_comment'
             | 'send_message'
@@ -2098,6 +2172,16 @@ declare namespace App {
             | 'conversation'
             | 'sprint_series';
         export type BookmarkTab = 'tasks' | 'notes' | 'chat' | 'ask' | 'files';
+        export type BulkTaskChange =
+            | 'status'
+            | 'type'
+            | 'assignees'
+            | 'due_date'
+            | 'priority'
+            | 'tags'
+            | 'points'
+            | 'move'
+            | 'add_to_container';
         export type ConnectionAuth = 'token' | 'oauth';
         export type ContainerBriefStatus =
             | 'queued'
@@ -2140,6 +2224,7 @@ declare namespace App {
             | 'propose_subtasks'
             | 'propose_tasks'
             | 'change_task_status'
+            | 'propose_task_changes'
             | 'send_email'
             | 'list_routine_templates'
             | 'list_routines'
@@ -2266,6 +2351,12 @@ declare namespace App {
             | 'subtask_reparented'
             | 'subtasks_status_synced';
         export type TaskAgentState = 'waiting_for_answer' | 'planning';
+        export type TaskChangeField =
+            | 'type'
+            | 'priority'
+            | 'due_date'
+            | 'assignee'
+            | 'status';
         export type TaskCommentAgentKind = 'question' | 'plan';
         export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
         export type TaskRoi = 'low' | 'medium' | 'high';

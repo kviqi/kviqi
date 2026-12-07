@@ -122,5 +122,7 @@ export function ContainerPageHeader({
 function summaryLine(container: TContainerData): string {
     const people = container.users.length;
 
-    return `${container.task_count} ${container.task_count === 1 ? 'task' : 'tasks'} · ${people} ${people === 1 ? 'person' : 'people'}`;
+    const activeTasks = container.open_task_count;
+
+    return `${activeTasks} active ${activeTasks === 1 ? 'task' : 'tasks'} · ${people} ${people === 1 ? 'person' : 'people'}`;
 }

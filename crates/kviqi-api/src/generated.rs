@@ -174,6 +174,8 @@ pub mod agent_approval {
         #[serde(default)]
         pub created_tasks: Option<Vec<AgentApprovalTaskData>>,
         #[serde(default)]
+        pub task_changes: Option<Vec<AgentApprovalTaskChangeData>>,
+        #[serde(default)]
         pub from_status: Option<String>,
         #[serde(default)]
         pub to_status: Option<String>,
@@ -211,6 +213,15 @@ pub mod agent_approval {
         pub description: Option<String>,
     }
 
+    /// `App\Actions\AgentApproval\Data\AgentApprovalTaskChangeData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct AgentApprovalTaskChangeData {
+        #[serde(default)]
+        pub task: Option<AgentApprovalTaskData>,
+        pub task_title: String,
+        pub changes: Vec<ProposedTaskFieldChangeData>,
+    }
+
     /// `App\Actions\AgentApproval\Data\AgentApprovalTaskData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct AgentApprovalTaskData {
@@ -229,6 +240,12 @@ pub mod agent_approval {
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ProposeSubtasksData {
         pub subtasks: Vec<ProposedSubtaskData>,
+    }
+
+    /// `App\Actions\AgentApproval\Data\ProposeTaskChangesData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ProposeTaskChangesData {
+        pub changes: Vec<ProposedTaskChangeData>,
     }
 
     /// `App\Actions\AgentApproval\Data\ProposeTaskStatusChangeData`
@@ -317,6 +334,32 @@ pub mod agent_approval {
         pub title: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub description: Option<String>,
+    }
+
+    /// `App\Actions\AgentApproval\Data\ProposedTaskChangeData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ProposedTaskChangeData {
+        pub task: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub status: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub priority: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub due_date: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub assignee: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub r#type: Option<String>,
+    }
+
+    /// `App\Actions\AgentApproval\Data\ProposedTaskFieldChangeData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ProposedTaskFieldChangeData {
+        pub field: super::enums::TaskChangeField,
+        #[serde(default)]
+        pub from: Option<String>,
+        #[serde(default)]
+        pub to: Option<String>,
     }
 
     /// `App\Actions\AgentApproval\Data\SaveProjectFileData`
@@ -1115,6 +1158,7 @@ pub mod container {
         pub status_set: super::status_set::StatusSetData,
         pub users: Vec<ContainerMemberData>,
         pub task_count: i64,
+        pub open_task_count: i64,
         pub saved_views: Vec<ContainerSavedViewData>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub sprint_series: Option<super::sprint_series::SprintSeriesSummaryData>,
@@ -1401,6 +1445,18 @@ pub mod conversation {
         pub webhook_url: String,
     }
 
+    /// `App\Actions\Conversation\Data\ContainerAgentChatData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ContainerAgentChatData {
+        pub agent: super::agent::AgentData,
+        #[serde(default)]
+        pub conversation_public_id: Option<String>,
+        pub unread_count: i64,
+        pub is_working: bool,
+        #[serde(default)]
+        pub last_activity_at: Option<String>,
+    }
+
     /// `App\Actions\Conversation\Data\ConversationData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ConversationData {
@@ -1425,6 +1481,9 @@ pub mod conversation {
         pub agent_working: bool,
         pub working_agents: Vec<ConversationWorkingAgentData>,
         pub notifications: super::enums::ConversationNotifications,
+        #[serde(default)]
+        pub container: Option<super::container::ContainerSummaryData>,
+        pub attached_task_count: i64,
         pub updated_at: String,
     }
 
@@ -1531,6 +1590,15 @@ pub mod conversation {
         pub body: String,
     }
 
+    /// `App\Actions\Conversation\Data\ListChatsData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ListChatsData {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub container_public_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub agent_public_id: Option<String>,
+    }
+
     /// `App\Actions\Conversation\Data\PostChannelHookMessageData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct PostChannelHookMessageData {
@@ -1573,12 +1641,38 @@ pub mod conversation {
         pub title: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub body: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub task_public_ids: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub container_public_id: Option<String>,
+    }
+
+    /// `App\Actions\Conversation\Data\StartTasksChatData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct StartTasksChatData {
+        pub agent_public_id: String,
+        pub body: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub task_public_ids: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub container_public_ids: Option<Vec<String>>,
     }
 
     /// `App\Actions\Conversation\Data\ToggleMessageReactionData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ToggleMessageReactionData {
         pub emoji: String,
+    }
+
+    /// `App\Actions\Conversation\Data\UpdateChatTasksData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateChatTasksData {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub add: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub remove: Option<Vec<String>>,
     }
 }
 
@@ -1767,6 +1861,8 @@ pub mod enums {
         CreateSubtasks,
         #[serde(rename = "change_task_status")]
         ChangeTaskStatus,
+        #[serde(rename = "update_tasks")]
+        UpdateTasks,
         #[serde(rename = "create_tasks")]
         CreateTasks,
         #[serde(rename = "add_task_comment")]
@@ -1907,6 +2003,32 @@ pub mod enums {
         Ask,
         #[serde(rename = "files")]
         Files,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\BulkTaskChange`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum BulkTaskChange {
+        #[serde(rename = "status")]
+        Status,
+        #[serde(rename = "type")]
+        Type,
+        #[serde(rename = "assignees")]
+        Assignees,
+        #[serde(rename = "due_date")]
+        DueDate,
+        #[serde(rename = "priority")]
+        Priority,
+        #[serde(rename = "tags")]
+        Tags,
+        #[serde(rename = "points")]
+        Points,
+        #[serde(rename = "move")]
+        Move,
+        #[serde(rename = "add_to_container")]
+        AddToContainer,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -2091,6 +2213,8 @@ pub mod enums {
         ProposeTasks,
         #[serde(rename = "change_task_status")]
         ChangeTaskStatus,
+        #[serde(rename = "propose_task_changes")]
+        ProposeTaskChanges,
         #[serde(rename = "send_email")]
         SendEmail,
         #[serde(rename = "list_routine_templates")]
@@ -2623,6 +2747,24 @@ pub mod enums {
         WaitingForAnswer,
         #[serde(rename = "planning")]
         Planning,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\TaskChangeField`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum TaskChangeField {
+        #[serde(rename = "type")]
+        Type,
+        #[serde(rename = "priority")]
+        Priority,
+        #[serde(rename = "due_date")]
+        DueDate,
+        #[serde(rename = "assignee")]
+        Assignee,
+        #[serde(rename = "status")]
+        Status,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -4009,6 +4151,47 @@ pub mod task {
         pub container_public_id: String,
         #[serde(default)]
         pub status_key: Option<String>,
+    }
+
+    /// `App\Actions\Task\Data\BulkDeleteTasksData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct BulkDeleteTasksData {
+        pub container_public_id: String,
+        pub task_public_ids: Vec<String>,
+    }
+
+    /// `App\Actions\Task\Data\BulkTasksResultData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct BulkTasksResultData {
+        pub changed: i64,
+    }
+
+    /// `App\Actions\Task\Data\BulkUpdateTasksData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct BulkUpdateTasksData {
+        pub container_public_id: String,
+        pub task_public_ids: Vec<String>,
+        pub change: super::enums::BulkTaskChange,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub status_key: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub r#type: Option<super::enums::TaskType>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub add_assignee_emails: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub remove_assignee_emails: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub due_date: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub priority: Option<super::enums::TaskPriority>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub add_tag_public_ids: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub remove_tag_public_ids: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub points: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub target_container_public_id: Option<String>,
     }
 
     /// `App\Actions\Task\Data\ChangeTaskSecondaryStatusData`

@@ -8,6 +8,7 @@ import { AddStatusTaskButton } from '@/components/containers/add-status-task-but
 import { useTaskListContext } from '@/components/containers/task-list-context';
 import { TaskStatusSectionHeader } from '@/components/containers/task-status-section-header';
 import { TaskStatusSectionRows } from '@/components/containers/task-status-section-rows';
+import { TaskStatusSectionSelectBox } from '@/components/containers/task-status-section-select-box';
 import type {
     TContainerTaskData,
     TStatusData,
@@ -72,17 +73,23 @@ export function TaskStatusSection({
             )}
         >
             <Collapsible open={isExpanded} onOpenChange={setIsOpen}>
-                <CollapsibleTrigger
+                <div
                     ref={setHeaderRef}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-1 pt-3.5 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex items-center gap-1.5 pt-3.5 pb-2 pl-1"
                 >
-                    <TaskStatusSectionHeader
-                        status={status}
-                        count={tasks.length}
-                        summary={summary}
-                        isOpen={isExpanded}
+                    <TaskStatusSectionSelectBox
+                        statusName={status.name}
+                        tasks={tasks}
                     />
-                </CollapsibleTrigger>
+                    <CollapsibleTrigger className="flex h-7 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <TaskStatusSectionHeader
+                            status={status}
+                            count={tasks.length}
+                            summary={summary}
+                            isOpen={isExpanded}
+                        />
+                    </CollapsibleTrigger>
+                </div>
                 <CollapsibleContent>
                     <SortableContext
                         items={sortableTaskIds(tasks)}

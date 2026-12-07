@@ -4,6 +4,7 @@ import {
     hasHiddenParts,
 } from '@/components/inbox/approval-file-text';
 import { HIDDEN_PARTS_WARNING } from '@/components/inbox/approval-proposed-file';
+import { ApprovalTaskChanges } from '@/components/inbox/approval-task-changes';
 import { ProposedSubtaskList } from '@/components/inbox/proposed-subtask-list';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,14 @@ function confirmQuestion(approval: TAgentApprovalData): string {
         return count === 1
             ? 'Create this subtask with the description shown?'
             : `Create these ${count} subtasks with the descriptions shown?`;
+    }
+
+    if (approval.kind === 'update_tasks') {
+        const count = approval.task_changes?.length ?? 0;
+
+        return count === 1
+            ? `Change “${approval.task_changes?.[0]?.task_title ?? 'this task'}” as shown?`
+            : `Change these ${count} tasks as shown?`;
     }
 
     if (approval.kind === 'add_task_comment') {
@@ -156,6 +165,13 @@ export function ApprovalConfirmDialog({
                             />
                         </div>
                     )
+                ) : null}
+                {approval.task_changes ? (
+                    <div className="max-h-80 overflow-y-auto pr-1">
+                        <ApprovalTaskChanges
+                            taskChanges={approval.task_changes}
+                        />
+                    </div>
                 ) : null}
                 {approval.kind === 'create_subtasks' ? (
                     <ProposedSubtaskList

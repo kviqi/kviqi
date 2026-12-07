@@ -51,6 +51,8 @@ export function useApprovalDecision(
             data ? { ...data } : {},
             {
                 preserveScroll: true,
+                // Keeps the page's state, such as a task list's selection, when deciding.
+                preserveState: true,
                 onStart: () => setPending(decision),
                 onSuccess: () => callbacks?.onSuccess?.(),
                 onError: (errors) => {

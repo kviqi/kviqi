@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
@@ -26,7 +27,10 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $public_id
  * @property int $stack_id
- * @property int|null $container_id the project a channel belongs to, shown on its Chat tab
+ * @property int|null $container_id the container it belongs to: for a channel, the project whose Chat tab
+ *                                  shows it; for a chat, the project, sprint or list whose task page and
+ *                                  chat panel show it (a project's also on its Ask tab), which keeps it out
+ *                                  of the Chat sidebar
  * @property ConversationKind $kind
  * @property string|null $pair_key
  * @property string|null $title a chat's title or a channel's name, null for a direct conversation
@@ -38,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $unread_count new messages, loaded by `BuildConversationData::withSummary()`
  * @property int|null $tool_count connected tools, loaded by `BuildConversationData::withSummary()`
  * @property int|null $awaiting_decision_count approvals already read but still waiting for a decision, loaded with it
+ * @property int|null $attached_task_count the tasks a chat is about, loaded by `BuildConversationData::withSummary()`
  */
 #[Unguarded]
 class Conversation extends Model
@@ -144,6 +149,20 @@ class Conversation extends Model
     }
 
     /**
+     * What the Chat sidebar lists: everything but chats that belong to a container, which its task
+     * page, its Ask tab and the person's chats with each agent show instead.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeOutsideContainers(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $outside) => $outside
+            ->where($query->qualifyColumn('kind'), '!=', ConversationKind::Chat->value)
+            ->orWhereNull($query->qualifyColumn('container_id')));
+    }
+
+    /**
      * Chats and channels.
      *
      * @param  Builder<static>  $query
@@ -219,13 +238,24 @@ class Conversation extends Model
     }
 
     /**
-     * The project this channel belongs to.
+     * The container it belongs to: a channel's project, or a chat's project, sprint or list.
      *
      * @return BelongsTo<Container, $this>
      */
     public function container(): BelongsTo
     {
         return $this->belongsTo(Container::class);
+    }
+
+    /**
+     * The tasks a chat is about (`StartChat`, `StartTasksChat`, `UpdateChatTasks`). A run answering
+     * in the chat sees them and may reach and change them (`AiRun::attachedTaskIds()`).
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function attachedTasks(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class, 'conversation_attached_tasks');
     }
 
     /**

@@ -91,7 +91,7 @@ describe('SyncRuntime action', function (): void {
         $gateway = app(SyncRuntime::class)->handle($fixture['runtime'], runtimeSyncData())->claims[0]->gateway;
 
         expect($gateway->path)->toBe('/mcp/agents');
-        expect($gateway->tools)->toBe(['get_task', 'list_subtasks', 'list_task_comments', 'get_container', 'get_project', 'read_project_chat', 'search_workspace', 'add_task_comment', 'send_message', 'read_conversation', 'schedule_follow_up', 'propose_subtasks', 'propose_tasks', 'change_task_status', 'list_project_files', 'get_project_file', 'search_project_files', 'read_project_file', 'save_project_file']);
+        expect($gateway->tools)->toBe(['get_task', 'list_subtasks', 'list_task_comments', 'get_container', 'get_project', 'read_project_chat', 'search_workspace', 'add_task_comment', 'send_message', 'read_conversation', 'schedule_follow_up', 'propose_subtasks', 'propose_tasks', 'change_task_status', 'propose_task_changes', 'list_project_files', 'get_project_file', 'search_project_files', 'read_project_file', 'save_project_file']);
         $stored = AiRunToken::query()->whereRelation('attempt', 'run_id', $fixture['run']->id)->sole();
         expect($stored->token_hash)->toBe(hash('sha256', $gateway->token));
         expect($stored->tools)->toBe($gateway->tools);

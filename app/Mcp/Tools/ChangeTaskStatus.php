@@ -42,6 +42,6 @@ class ChangeTaskStatus extends AgentGatewayTool
             'status' => $request->get('status'),
         ]);
 
-        return $this->respond($proposeAgentAction->statusChange($this->gateway->run(), $this->gateway->viewer(), $this->gateway->author(), $task, $data, $this->mode()));
+        return $this->respond($proposeAgentAction->statusChange($this->gateway->run(), $this->gateway->viewer(), $this->gateway->author(), $task, $data, $this->modeOn($task)));
     }
 }

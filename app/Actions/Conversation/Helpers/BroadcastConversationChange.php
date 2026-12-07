@@ -30,12 +30,18 @@ class BroadcastConversationChange
      */
     public const string TASKS = 'conversation_tasks';
 
+    /**
+     * The tasks a chat is about changed (`UpdateChatTasks`). It reloads the chat's context tasks
+     * and the lists that count them, and marks nothing read.
+     */
+    public const string ATTACHED_TASKS = 'conversation_attached_tasks';
+
     public function __construct(
         private readonly BroadcastUserChange $broadcastUserChange,
     ) {}
 
     /**
-     * @param  self::CONVERSATION|self::MESSAGES|self::TASKS  $subject
+     * @param  self::CONVERSATION|self::MESSAGES|self::TASKS|self::ATTACHED_TASKS  $subject
      */
     public function handle(Conversation $conversation, string $subject = self::CONVERSATION): void
     {
@@ -59,7 +65,7 @@ class BroadcastConversationChange
 
     /**
      * @param  list<int>  $userIds
-     * @param  self::CONVERSATION|self::MESSAGES|self::TASKS  $subject
+     * @param  self::CONVERSATION|self::MESSAGES|self::TASKS|self::ATTACHED_TASKS  $subject
      */
     public function toPeople(Conversation $conversation, array $userIds, string $subject = self::CONVERSATION): void
     {

@@ -4,9 +4,7 @@ namespace App\Mcp\Tools\Personal;
 
 use App\Actions\Task\Data\SyncTaskAssigneesData;
 use App\Actions\Task\SyncTaskAssignees;
-use App\Models\AiAgent;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -58,35 +56,5 @@ class AssignTask extends PersonalTool
         ]);
 
         return Response::structured($syncTaskAssignees->handle($task, $data, $this->person())->toArray());
-    }
-
-    /**
-     * The agents' own users' emails. Which agents the person may newly assign is the
-     * action's rule, as in the task sheet.
-     *
-     * @param  list<string>  $agentIds
-     * @return list<string>
-     *
-     * @throws ValidationException when one of them is not an agent in the stack
-     */
-    private function agentEmails(array $agentIds): array
-    {
-        if ($agentIds === []) {
-            return [];
-        }
-
-        $emails = AiAgent::query()
-            ->whereIn('public_id', $agentIds)
-            ->with('user')
-            ->get()
-            ->map(fn (AiAgent $agent): ?string => $agent->user?->email)
-            ->filter()
-            ->values();
-
-        if ($emails->count() !== count(array_unique($agentIds))) {
-            throw ValidationException::withMessages(['agent_ids' => ['One or more agents were not found.']]);
-        }
-
-        return array_values($emails->all());
     }
 }

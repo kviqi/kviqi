@@ -129,6 +129,29 @@ abstract class ToolAccess
     }
 
     /**
+     * Tasks this call may write on, by public id, read in one query.
+     *
+     * @param  list<string>  $publicIds
+     * @return Collection<string, Task>
+     *
+     * @throws AuthorizationException naming the first one it may not write on, as `writableTask()` does
+     */
+    public function writableTasks(array $publicIds): Collection
+    {
+        $tasks = $this->reachableTasks()->whereIn('public_id', $publicIds)->get()->keyBy('public_id');
+
+        foreach ($publicIds as $publicId) {
+            $task = $tasks->get($publicId);
+
+            if ($task === null || ! $this->canWriteOn($task)) {
+                throw $this->notVisible('task', $publicId);
+            }
+        }
+
+        return $tasks;
+    }
+
+    /**
      * A container this call may reach.
      *
      * @throws AuthorizationException when there is none, so its existence is not revealed

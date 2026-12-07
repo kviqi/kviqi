@@ -943,7 +943,7 @@ describe('change_task_status', function (): void {
         $fixture['done']->update(['name' => 'Done']);
 
         AgentGatewayServer::tool(ChangeTaskStatus::class, ['task' => $fixture['task']->public_id, 'status' => 'Shipped'])
-            ->assertHasErrors(['There is no status "Shipped" for this task. Use one of: Todo, Done.']);
+            ->assertHasErrors(["There is no status \"Shipped\" for \"{$fixture['task']->title}\". Use one of: Todo, Done."]);
 
         expect(AiApproval::query()->where('run_id', $fixture['run']->id)->exists())->toBeFalse();
     });

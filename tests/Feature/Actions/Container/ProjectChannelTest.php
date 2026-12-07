@@ -8,6 +8,7 @@ use App\Actions\Container\LinkProjectChannel;
 use App\Actions\Container\ListLinkableChannels;
 use App\Actions\Container\UnlinkProjectChannel;
 use App\Actions\Conversation\Data\ChannelData;
+use App\Enums\ContainerType;
 use App\Models\Container;
 use App\Models\Conversation;
 use App\Models\User;
@@ -92,6 +93,7 @@ describe('a project\'s channel', function (): void {
 
     it('names its project to an agent that answers in it', function (): void {
         $fixture = agentConversationFixture();
+        $fixture['container']->update(['type' => ContainerType::Project]);
         $channel = Conversation::factory()->channel($fixture['user'])->create(['container_id' => $fixture['container']->id]);
 
         $run = app(QueueAgentRun::class)->inConversation($fixture['user'], $fixture['agent'], $channel, 'What is late?');

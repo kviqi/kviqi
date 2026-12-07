@@ -13,7 +13,7 @@ class GetContainer
     public function handle(Container $container): ContainerData
     {
         $container->loadMissing(['statusSet.statuses', 'users', 'sprintSeries', 'savedViews']);
-        $container->loadCount('tasks as tasks_count');
+        $container->loadCount(['tasks as tasks_count', ...Container::openTaskCounts()]);
 
         return ContainerData::fromModel($container);
     }

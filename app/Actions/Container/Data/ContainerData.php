@@ -34,6 +34,8 @@ class ContainerData extends Data
         #[DataCollectionOf(ContainerMemberData::class)]
         public readonly DataCollection $users,
         public readonly int $task_count,
+        /** Top-level tasks shown here that aren't done, as the list shows them by default. */
+        public readonly int $open_task_count,
         #[DataCollectionOf(ContainerSavedViewData::class)]
         public readonly DataCollection $saved_views,
         public readonly ?SprintSeriesSummaryData $sprint_series = null,
@@ -54,6 +56,7 @@ class ContainerData extends Data
             status_set: StatusSetData::fromModel($container->statusSet),
             users: ContainerMemberData::collect($container->users, DataCollection::class),
             task_count: $container->tasks_count ?? $container->tasks()->count(),
+            open_task_count: self::openTaskCount($container),
             sprint_series: $container->sprint_series_id !== null && $container->relationLoaded('sprintSeries') && $container->sprintSeries !== null
                 ? SprintSeriesSummaryData::fromModel($container->sprintSeries)
                 : null,
@@ -61,5 +64,18 @@ class ContainerData extends Data
                 ? ContainerSavedViewData::collect($container->savedViews, DataCollection::class)
                 : new DataCollection(ContainerSavedViewData::class, []),
         );
+    }
+
+    /**
+     * Uses the counts from `Container::openTaskCounts()` when the query
+     * loaded them, and loads them otherwise.
+     */
+    private static function openTaskCount(Container $container): int
+    {
+        if ($container->getAttribute('open_tasks_count') === null) {
+            $container->loadCount(Container::openTaskCounts());
+        }
+
+        return (int) $container->getAttribute('open_tasks_count') + (int) $container->getAttribute('open_placements_count');
     }
 }

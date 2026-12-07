@@ -104,6 +104,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
         Route::get('/containers/{container}/tasks', [ContainerController::class, 'tasks'])->name('containers.tasks');
         Route::get('/containers/{container}/notes', [ProjectNoteController::class, 'index'])->name('containers.notes.index');
+        Route::post('/containers/{container}/chats', [ConversationController::class, 'storeContainerChat'])->name('containers.chats.store');
         Route::get('/containers/{container}/ask', [ProjectAskController::class, 'show'])->name('containers.ask.show');
         Route::post('/containers/{container}/ask', [ProjectAskController::class, 'store'])->name('containers.ask.store');
         Route::get('/containers/{container}/chat', [ProjectChannelController::class, 'show'])->name('containers.channel.show');
@@ -161,6 +162,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/sprint-series/{sprintSeries}/next-sprint', [SprintSeriesController::class, 'storeNextSprint'])->name('sprint-series.next-sprint.store');
         Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('sprint-series.carry-over-tasks');
 
+        Route::patch('/tasks/bulk', [TaskController::class, 'bulkUpdate'])->name('tasks.bulk.update');
+        Route::delete('/tasks/bulk', [TaskController::class, 'bulkDestroy'])->name('tasks.bulk.destroy');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
         Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
         Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
@@ -235,6 +238,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/inbox', [ConversationController::class, 'index'])->name('inbox.index');
         Route::post('/inbox/chats', [ConversationController::class, 'storeChat'])->name('inbox.chats.store');
+        Route::post('/inbox/task-chats', [ConversationController::class, 'storeTasksChat'])->name('inbox.task-chats.store');
         Route::post('/inbox/direct', [ConversationController::class, 'storeDirect'])->name('inbox.direct.store');
         Route::post('/inbox/channels', [ConversationController::class, 'storeChannel'])->name('inbox.channels.store');
         Route::post('/inbox/channels/{channel}/join', [ConversationController::class, 'joinChannel'])->name('inbox.channels.join');
@@ -243,6 +247,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/inbox/{conversation}', [ConversationController::class, 'destroy'])->name('inbox.destroy');
         Route::post('/inbox/{conversation}/messages', [ConversationController::class, 'storeMessage'])->name('inbox.messages.store');
         Route::patch('/inbox/{conversation}/notifications', [ConversationController::class, 'updateNotifications'])->name('inbox.notifications.update');
+        Route::patch('/inbox/{conversation}/tasks', [ConversationController::class, 'updateTasks'])->name('inbox.tasks.update');
         Route::post('/inbox/{conversation}/read', [ConversationController::class, 'markRead'])->name('inbox.read');
         Route::patch('/inbox/{conversation}/channel', [ConversationController::class, 'updateChannel'])->name('inbox.channel.update');
         Route::post('/inbox/{conversation}/members', [ConversationController::class, 'storeMembers'])->name('inbox.members.store');

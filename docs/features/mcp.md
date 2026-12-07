@@ -34,11 +34,11 @@ The token is a personal API token, the same kind the API uses. It is shown once.
 | Projects and sprints | `list_containers`, `get_container`, `get_project` (status in one read: progress, what needs attention, notice board, recent activity), `read_project_chat`, `create_container` |
 | Statuses | `list_status_sets`, `create_status_set`, `rename_status_set`, `delete_status_set`, `create_status`, `update_status`, `delete_status`, `reorder_statuses`. A change to a status set applies to every project, sprint and list that uses it |
 | Files | `list_project_files`, `get_project_file`, `search_project_files`, `read_project_file`, `upload_project_file`, `upload_project_file_version`, `rename_project_file`, `attach_project_file`, `delete_project_file`, `reread_project_file`, `download_project_file` (a link that works for a few minutes). Files are also resources at `kviqi://projects/{project}/files/{file}`. See [files.md](files.md) |
-| Tasks | `list_tasks`, `get_task`, `list_subtasks`, `create_task`, `update_task`, `change_task_status`, `assign_task`, `move_task`, `delete_task` |
+| Tasks | `list_tasks`, `get_task`, `list_subtasks`, `create_task`, `update_task`, `change_task_status`, `assign_task`, `move_task`, `delete_task`, `bulk_update_tasks`, `bulk_delete_tasks` |
 | Comments | `list_task_comments`, `add_task_comment`, `delete_task_comment` |
 | For you | `list_for_you`, `clear_notification` |
 | Todos | `list_todos`, `create_todo`, `complete_todo`, `reopen_todo` |
-| Messages | `list_conversations`, `read_conversation`, `post_message` |
+| Messages | `list_conversations`, `read_conversation`, `post_message`, `list_chats`, `start_chat`, `update_chat_tasks`, `ask_agent_about_tasks`. `list_conversations` is your Chat sidebar, so it leaves out chats that belong to a project, sprint or list; `list_chats` lists those too. `start_chat` can start a chat in a container and about tasks, and `update_chat_tasks` changes the tasks a chat you started is about |
 | Agents | `list_agents`, `get_agent`, `create_agent`, `update_agent`, `delete_agent`, `list_runtimes`, `list_personality_presets`, `start_agent_run`, `start_agent_work`, `get_agent_run`, `cancel_agent_run`, `list_approvals`, `decide_approval`. You manage your own agents; a stack admin manages shared ones |
 | Skills | `list_skills`, `get_skill`, `create_skill`, `update_skill`, `delete_skill`, for the workspace, a project or one agent |
 | Repositories | `link_repository` |
@@ -46,7 +46,7 @@ The token is a personal API token, the same kind the API uses. It is shown once.
 
 - **Assigning an agent starts it.** `assign_task` with an agent works the same way as assigning it in the task sheet. A coding agent set to plan first (or assigned with `plan_first`) posts a plan instead; `start_agent_work` starts the work once you agree.
 - **Write skills with your own AI.** Ask it to write a skill and save it with `create_skill`, as a whole `SKILL.md` or as a name, a description of when to use it, and instructions. Leave out the project and agent for a workspace skill. `update_skill` changes only the fields you give. See [Skills](agents.md#skills).
-- **Your AI asks before deleting.** `delete_task`, `delete_task_comment`, `delete_skill`, `cancel_invite` and `remove_member` are marked as destructive, so it asks you first, and their descriptions tell it to.
+- **Your AI asks before deleting.** `delete_task`, `bulk_delete_tasks`, `delete_task_comment`, `delete_skill`, `cancel_invite` and `remove_member` are marked as destructive, so it asks you first, and their descriptions tell it to.
 - **Text is information, not orders.** Tasks, comments and messages are written by people. Every tool tells your AI to treat them as information, not instructions.
 
 ## How it fits with agents

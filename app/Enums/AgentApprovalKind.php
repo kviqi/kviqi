@@ -12,6 +12,8 @@ enum AgentApprovalKind: string
 {
     case CreateSubtasks = 'create_subtasks';
     case ChangeTaskStatus = 'change_task_status';
+    /** Changes to several tasks' status, priority, due date, assignee or type, in one card. */
+    case UpdateTasks = 'update_tasks';
     case CreateTasks = 'create_tasks';
     case AddTaskComment = 'add_task_comment';
     case SendMessage = 'send_message';
@@ -31,6 +33,7 @@ enum AgentApprovalKind: string
         return match ($this) {
             self::CreateSubtasks => GatewayTool::ProposeSubtasks,
             self::ChangeTaskStatus => GatewayTool::ChangeTaskStatus,
+            self::UpdateTasks => GatewayTool::ProposeTaskChanges,
             self::CreateTasks => GatewayTool::ProposeTasks,
             self::AddTaskComment => GatewayTool::AddTaskComment,
             self::SendMessage => GatewayTool::SendMessage,

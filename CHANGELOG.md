@@ -2,6 +2,24 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.0 - 2026-12-07
+
+Work on many tasks at once, and chat with an agent right beside your task list.
+
+### New
+
+- **Select many tasks** in a list and change their status, type, assignees, due date, priority, tags or list together, or delete them. Shift-click selects a range, and on a phone you long-press a row.
+- **Agent chat beside every task list.** Open it with the button or Ctrl/⌘+J. Pick an agent, and each agent keeps its own chat in that project, sprint or list, so you can pick up where you left off.
+- **Tasks you select join the chat**, so the agent knows what you're talking about. Add or remove them any time, or leave none and the agent works from the whole project. Type `/clear` or press New chat to start over.
+- **The agent can suggest changes to several tasks at once**, in one card you approve.
+- **All your chats in a project** are on its Ask tab. An agent's details in Chat list every chat you've had with it.
+- Your own AI can do all of this through kviqi's MCP server too.
+
+### Improved
+
+- A project shows how many **active** tasks it has, instead of every task ever made.
+- Project chats with agents stay in the project, so they no longer crowd the Chat sidebar or its unread count.
+
 ## 0.1.1 - 2026-12-02
 
 A small update to the changelog itself.

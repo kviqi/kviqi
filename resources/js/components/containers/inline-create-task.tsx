@@ -132,10 +132,11 @@ export function InlineCreateTask({
             )}
             style={getTaskListGridStyle(visibleColumns)}
         >
+            <span />
             <span className="flex justify-center text-muted-foreground">
                 <Plus aria-hidden className="size-4" />
             </span>
-            <div className="col-[2/-1] flex min-w-0 items-center">{input}</div>
+            <div className="col-[3/-1] flex min-w-0 items-center">{input}</div>
         </li>
     );
 }

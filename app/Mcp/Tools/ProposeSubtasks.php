@@ -53,6 +53,6 @@ class ProposeSubtasks extends AgentGatewayTool
         $task = $request->get('task') !== null ? $this->requestedWritableTask($request) : $this->gateway->runTask();
         $data = ProposeSubtasksData::validateAndCreate(['subtasks' => $request->get('subtasks')]);
 
-        return $this->respond($proposeAgentAction->subtasks($run, $this->gateway->viewer(), $this->gateway->author(), $task, $data, $this->mode()));
+        return $this->respond($proposeAgentAction->subtasks($run, $this->gateway->viewer(), $this->gateway->author(), $task, $data, $this->modeOn($task)));
     }
 }

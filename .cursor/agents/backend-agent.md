@@ -301,6 +301,14 @@ Any AI capability **must** use `laravel/ai` — never raw provider SDKs or HTTP 
 
 ---
 
+## Standing decisions
+
+- **Live updates.** After a write commits, broadcast only a `{subject, public_id}` hint on the private `stacks.{publicId}` or `users.{id}` channel. Never send records, secrets or keys, and the socket is never a write path. Every change the realtime sync covers must broadcast after commit.
+- **Runtimes.** A runtime only connects outward and never touches the database. Run state on the server is the only truth: a stale or cancelled attempt can't change a run. Nothing with side effects is retried automatically.
+- **Tokens.** Runtime and run tokens are separate from Sanctum. A run token reaches only the agent gateway, never `/api/v1`, and a runtime token can't read the general API.
+- **Agents** are non-login `users` rows, so assignees, comments and activity reuse them. They are not container members. They are personal and run their owner's own tools. Anything shared runs only on a stack's shared machine, never on one person's machine or login. Running on your own machine is at your own risk: kviqi warns but never blocks.
+- **The API changes additively.** No removed or renamed fields in `/api/v1`, because the desktop app, runtimes and self-hosted servers run different versions. When something must break, bump `api_version` / `min_desktop_version` in `GetInstance`. The browser version stays complete.
+
 ## Completion
 
 Emit a summary of:

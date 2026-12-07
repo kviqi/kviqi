@@ -130,6 +130,23 @@ class AiApproval extends Model
     }
 
     /**
+     * The public ids of the tasks an `update_tasks` approval changes, in its order.
+     *
+     * @return list<string>
+     */
+    public function changedTaskPublicIds(): array
+    {
+        if ($this->kind !== AgentApprovalKind::UpdateTasks) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn (mixed $entry): string => (string) (((array) $entry)['task']['public_id'] ?? ''),
+            (array) ($this->action['changes'] ?? []),
+        )));
+    }
+
+    /**
      * The ids of the approvals waiting for this person's decision, a handful at most, read once
      * so unread counts can skip their approval part when there are none.
      *

@@ -23,7 +23,7 @@ You do not design solutions, write specs, implement code, or write documentation
 
 ### Full-path (spec provided)
 
-If a spec file path was provided, read and validate that both **Part 1** and **Part 2** are present. If either is missing, stop and surface gaps — do not proceed.
+If a kviqi task id was provided, read its spec with `get_task` and validate that both **Part 1** and **Part 2** are present. If either is missing, stop and surface gaps — do not proceed.
 
 ### Medium-path (/build — no spec)
 

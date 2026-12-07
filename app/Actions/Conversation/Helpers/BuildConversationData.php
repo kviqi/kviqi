@@ -3,6 +3,8 @@
 namespace App\Actions\Conversation\Helpers;
 
 use App\Actions\AgentApproval\Helpers\BuildAgentApprovalData;
+use App\Actions\Container\Data\ContainerSummaryData;
+use App\Actions\Container\Helpers\ApplyVisibleContainersScope;
 use App\Actions\Conversation\Data\ConversationData;
 use App\Actions\Conversation\Data\ConversationMessageData;
 use App\Actions\Conversation\Data\ConversationMessageReactionData;
@@ -14,6 +16,7 @@ use App\Enums\ConversationNotifications;
 use App\Models\AiAgent;
 use App\Models\AiApproval;
 use App\Models\AiRun;
+use App\Models\Container;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationMessageReaction;
@@ -43,11 +46,13 @@ class BuildConversationData
     public function __construct(
         private readonly VisibleTask $visibleTask,
         private readonly BuildAgentApprovalData $buildAgentApprovalData,
+        private readonly ApplyVisibleContainersScope $applyVisibleContainersScope,
     ) {}
 
     /**
      * Load what a conversation summary needs onto a query of the viewer's conversations, with
-     * its unread count from `withUnreadCount()`, and its live runs for the agents working in it.
+     * its unread count from `withUnreadCount()`, its container, how many tasks it is about, and
+     * its live runs for the agents working in it.
      *
      * @param  Builder<Conversation>  $query
      * @return Builder<Conversation>
@@ -62,7 +67,8 @@ class BuildConversationData
                 'latestMessage.task.status',
                 'latestMessage.approval',
             ])
-            ->withCount('integrations as tool_count')
+            ->with(['container' => fn ($container) => $container->withoutGlobalScope('stack')])
+            ->withCount(['integrations as tool_count', 'attachedTasks as attached_task_count'])
             ->with(['runs' => fn ($runs) => $runs
                 ->withoutGlobalScope('stack')
                 ->active()
@@ -118,6 +124,7 @@ class BuildConversationData
     public function summaries(Collection $conversations, User $viewer): Collection
     {
         $usableAgentUserIds = $this->usableAgentUserIds($viewer);
+        $visibleContainerIds = $this->visibleContainerIds($conversations, $viewer);
 
         $latestMessages = collect($this->messages(
             $conversations
@@ -133,6 +140,7 @@ class BuildConversationData
             $latestMessages->get($conversation->public_id),
             $this->unreadCountOf($conversation),
             $usableAgentUserIds,
+            $visibleContainerIds,
         ));
     }
 
@@ -321,6 +329,7 @@ class BuildConversationData
 
     /**
      * @param  list<int>  $usableAgentUserIds
+     * @param  list<int>  $visibleContainerIds  the conversations' containers the viewer can see
      */
     private function conversation(
         Conversation $conversation,
@@ -328,6 +337,7 @@ class BuildConversationData
         ?ConversationMessageData $lastMessage,
         int $unreadCount,
         array $usableAgentUserIds,
+        array $visibleContainerIds,
     ): ConversationData {
         $others = $this->otherParticipants($conversation, $viewer);
         $peopleCount = $conversation->peopleCount();
@@ -362,8 +372,38 @@ class BuildConversationData
             notifications: $conversation->participants
                 ->first(fn (ConversationParticipant $participant): bool => (int) $participant->user_id === (int) $viewer->id)
                 ->notifications ?? ConversationNotifications::All,
+            container: $conversation->container !== null
+                ? ContainerSummaryData::forViewer($conversation->container, $visibleContainerIds)
+                : null,
+            attached_task_count: (int) ($conversation->attached_task_count ?? 0),
             updated_at: $conversation->updated_at->toIso8601String(),
         );
+    }
+
+    /**
+     * The containers of these conversations that the viewer can see, read in one query.
+     *
+     * @param  Collection<int, Conversation>  $conversations  with their `container` loaded
+     * @return list<int>
+     */
+    private function visibleContainerIds(Collection $conversations, User $viewer): array
+    {
+        $containerIds = $conversations
+            ->map(fn (Conversation $conversation): ?int => $conversation->container?->id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($containerIds === []) {
+            return [];
+        }
+
+        return array_values(array_map('intval', $this->applyVisibleContainersScope
+            ->handle(Container::query()->withoutGlobalScope('stack'), $viewer)
+            ->whereKey($containerIds)
+            ->pluck('id')
+            ->all()));
     }
 
     /**

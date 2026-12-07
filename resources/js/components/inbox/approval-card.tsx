@@ -5,6 +5,7 @@ import { ApprovalProposedFile } from '@/components/inbox/approval-proposed-file'
 import { ApprovalProposedRoutine } from '@/components/inbox/approval-proposed-routine';
 import { ApprovalRoutineChange } from '@/components/inbox/approval-routine-change';
 import { ApprovalStatus } from '@/components/inbox/approval-status';
+import { ApprovalTaskChanges } from '@/components/inbox/approval-task-changes';
 import { ApprovalTasksCard } from '@/components/inbox/approval-tasks-card';
 import { ApprovalWaitingNote } from '@/components/inbox/approval-waiting-note';
 import type { TAgentApprovalData } from '@/lib/conversation-helpers';
@@ -46,7 +47,9 @@ export function ApprovalCard({
                 <p className="text-xs text-muted-foreground">{summary}</p>
             ) : null}
 
-            {approval.routine ? (
+            {approval.task_changes ? (
+                <ApprovalTaskChanges taskChanges={approval.task_changes} />
+            ) : approval.routine ? (
                 <ApprovalProposedRoutine
                     routine={approval.routine}
                     isPending={approval.status === 'pending'}

@@ -16,20 +16,16 @@ Follow the interrogation checklist in `/architect-agent` directly. Work through 
 
 ### Step 3 — Write the spec
 
-Once interrogation is complete, write the spec:
-
-- **Path**: `docs/specs/YYYY-MM-DD-<kebab-case-feature-name>.md`
-- **Template**: follow `docs/templates/spec.md` exactly
+Once interrogation is complete, write the spec into kviqi as the architect agent's "Output: Spec in kviqi" section describes: the description of the task it plans, in the kviqi launch project, in that section's format. Never as a file in the repo.
 
 ### Step 4 — Surface the result
 
 ```
 ◼ [SOLUTION ARCHITECT] — spec written
-  Path   : <spec file path>
-  Author : <author initials>
+  Task   : <kviqi task id and title>
   Status : Draft
 
-Next step: /orchestrate <spec file path>
+Next step: /orchestrate <kviqi task id>
 ```
 
 If the human needs to resolve a blocker before the spec can be completed, surface it clearly and wait.

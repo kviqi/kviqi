@@ -11,6 +11,7 @@ use App\Actions\Conversation\Data\AddConversationAgentData;
 use App\Actions\Conversation\Data\AddConversationMembersData;
 use App\Actions\Conversation\Data\ChannelData;
 use App\Actions\Conversation\Data\ConnectChannelToolData;
+use App\Actions\Conversation\Data\ConversationData;
 use App\Actions\Conversation\Data\ConversationPersonData;
 use App\Actions\Conversation\Data\DirectMessageData;
 use App\Actions\Conversation\Data\EditConversationMessageData;
@@ -18,13 +19,17 @@ use App\Actions\Conversation\Data\RenameChatData;
 use App\Actions\Conversation\Data\ReplyToConversationData;
 use App\Actions\Conversation\Data\SetConversationNotificationsData;
 use App\Actions\Conversation\Data\StartChatData;
+use App\Actions\Conversation\Data\StartTasksChatData;
 use App\Actions\Conversation\Data\ToggleMessageReactionData;
+use App\Actions\Conversation\Data\UpdateChatTasksData;
 use App\Actions\Conversation\DeleteConversationMessage;
 use App\Actions\Conversation\EditConversationMessage;
+use App\Actions\Conversation\Helpers\BuildConversationData;
 use App\Actions\Conversation\Helpers\ConversationPageProps;
 use App\Actions\Conversation\JoinChannel;
 use App\Actions\Conversation\LeaveChat;
 use App\Actions\Conversation\ListChatAgents;
+use App\Actions\Conversation\ListChats;
 use App\Actions\Conversation\ListConversationAgentRuns;
 use App\Actions\Conversation\ListConversations;
 use App\Actions\Conversation\ListMessageablePeople;
@@ -38,14 +43,18 @@ use App\Actions\Conversation\RevokeChannelTool;
 use App\Actions\Conversation\SetConversationNotifications;
 use App\Actions\Conversation\StartChat;
 use App\Actions\Conversation\StartDirectMessage;
+use App\Actions\Conversation\StartTasksChat;
 use App\Actions\Conversation\ToggleMessageReaction;
 use App\Actions\Conversation\UpdateChannel;
+use App\Actions\Conversation\UpdateChatTasks;
 use App\Actions\Task\CreateTaskFromMessage;
 use App\Actions\Task\Data\CreateTaskData;
+use App\Actions\Task\Data\TaskSummaryData;
 use App\Actions\Todo\CreateTodoFromMessage;
 use App\Actions\Todo\Data\CreateTodoFromMessageData;
 use App\Enums\ConversationKind;
 use App\Http\Controllers\Controller;
+use App\Models\Container;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\Task;
@@ -53,6 +62,7 @@ use App\Models\Todo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -65,6 +75,7 @@ class ConversationController extends Controller
         private readonly MarkConversationRead $markConversationRead,
         private readonly SetConversationNotifications $setConversationNotifications,
         private readonly StartChat $startChat,
+        private readonly StartTasksChat $startTasksChat,
         private readonly RenameChat $renameChat,
         private readonly LeaveChat $leaveChat,
         private readonly ListUsableAgents $listUsableAgents,
@@ -88,6 +99,9 @@ class ConversationController extends Controller
         private readonly ConversationPageProps $conversationPageProps,
         private readonly ListChatAgents $listChatAgents,
         private readonly ListConversationAgentRuns $listConversationAgentRuns,
+        private readonly ListChats $listChats,
+        private readonly UpdateChatTasks $updateChatTasks,
+        private readonly BuildConversationData $buildConversationData,
     ) {}
 
     /**
@@ -113,8 +127,9 @@ class ConversationController extends Controller
      * Render one conversation beside the inbox (see `ConversationPageProps`). A link to one message
      * adds `?message={public_id}`, and the page scrolls to it when it is among the latest
      * `GetConversation::MESSAGE_LIMIT` messages it shows. In a direct conversation with an agent,
-     * `agent_runs` is that agent's latest runs, loaded after the page. `browse_channels` loads only
-     * on a partial reload that asks for it.
+     * `agent_runs` is that agent's latest runs, and `agent_chats` the person's chats with it,
+     * those in containers too, both loaded after the page. `browse_channels` loads only on a
+     * partial reload that asks for it.
      */
     public function show(Conversation $conversation, Request $request): Response
     {
@@ -126,6 +141,9 @@ class ConversationController extends Controller
             'chat_agents' => fn () => $this->listChatAgents->handle($request->user()),
             'agent_runs' => $conversation->kind === ConversationKind::Direct
                 ? Inertia::defer(fn () => $this->listConversationAgentRuns->handle($request->user(), $conversation))
+                : [],
+            'agent_chats' => $conversation->kind === ConversationKind::Direct
+                ? Inertia::defer(fn () => $this->listChats->withAgentOf($request->user(), $conversation))
                 : [],
             'browse_channels' => Inertia::optional(fn () => $this->listPublicChannels->handle($request->user())),
         ]);
@@ -247,6 +265,43 @@ class ConversationController extends Controller
         $chat = $this->startChat->handle($request->user(), $data);
 
         return redirect()->route('inbox.show', $chat->public_id);
+    }
+
+    /**
+     * Start a chat with one of your agents in a container (a project, sprint or list), optionally
+     * about tasks and with a first message, which starts the agent, and return it, so the
+     * container's chat panel can open it.
+     */
+    public function storeContainerChat(StartChatData $data, Container $container, Request $request): ConversationData
+    {
+        Gate::authorize('view', $container);
+        Gate::authorize('startChat', Conversation::class);
+
+        return $this->buildConversationData->summaryOf($this->startChat->handle($request->user(), $data, $container), $request->user());
+    }
+
+    /**
+     * Add tasks to the chat you started, or take them away, and return the tasks it is about now.
+     *
+     * @return Collection<int, TaskSummaryData>
+     */
+    public function updateTasks(UpdateChatTasksData $data, Conversation $conversation, Request $request): Collection
+    {
+        Gate::authorize('updateTasks', $conversation);
+
+        return $this->updateChatTasks->handle($request->user(), $conversation, $data);
+    }
+
+    /**
+     * Start a chat with one of your agents about tasks (and lists of tasks) you picked, such as
+     * from a task list's selection, and return it, so the page can open it beside the list.
+     * The first message starts the agent.
+     */
+    public function storeTasksChat(StartTasksChatData $data, Request $request): ConversationData
+    {
+        Gate::authorize('startChat', Conversation::class);
+
+        return $this->startTasksChat->handle($request->user(), $data);
     }
 
     /** Rename a chat. */

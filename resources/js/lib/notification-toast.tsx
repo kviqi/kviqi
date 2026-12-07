@@ -23,11 +23,27 @@ const ICONS = {
 };
 
 /**
+ * True when the page `url` opens is the one on screen: the same path, and
+ * every query it names (such as a chat's `?chat=`) set the same way.
+ */
+function isOpenPage(url: string): boolean {
+    const target = new URL(url, window.location.origin);
+    const current = new URLSearchParams(window.location.search);
+
+    return (
+        target.pathname === window.location.pathname &&
+        [...target.searchParams].every(
+            ([key, value]) => current.get(key) === value,
+        )
+    );
+}
+
+/**
  * Pops something up in a toast that opens its page when clicked. Nothing
  * shows while that page is already open.
  */
 export function showNotificationToast(event: INotifiedEvent): void {
-    if (window.location.pathname === event.url) {
+    if (isOpenPage(event.url)) {
         return;
     }
 

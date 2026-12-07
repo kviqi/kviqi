@@ -1,3 +1,4 @@
+import type { FormComponentOptions } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -22,6 +23,11 @@ export interface IConversationReplyFormProps {
     mentionCandidates: IConversationMentionCandidate[];
     /** Who the reply goes to, for the placeholder: "#errors", "Anna Holm". */
     recipientName: string;
+    /**
+     * Extra options for the send's visit, such as `preserveState` where the
+     * reply box sits on another page that must keep its state.
+     */
+    visitOptions?: FormComponentOptions;
 }
 
 /**
@@ -36,6 +42,7 @@ export function ConversationReplyForm({
     hint,
     mentionCandidates,
     recipientName,
+    visitOptions,
 }: IConversationReplyFormProps) {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const mention = useMentionAtCursor({
@@ -66,7 +73,7 @@ export function ConversationReplyForm({
     return (
         <Form
             {...storeMessage.form(conversationPublicId)}
-            options={{ preserveScroll: true }}
+            options={{ preserveScroll: true, ...visitOptions }}
             resetOnSuccess
             onError={() => toast.error('Your reply was not sent')}
             className="relative px-3 pt-1 pb-3 sm:px-5 sm:pb-4"

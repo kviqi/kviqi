@@ -4,9 +4,14 @@ use App\Actions\Conversation\CreateChannel;
 use App\Actions\Conversation\Data\ChannelData;
 use App\Actions\Conversation\Data\ReplyToConversationData;
 use App\Actions\Conversation\Data\SetConversationNotificationsData;
+use App\Actions\Conversation\Data\StartChatData;
+use App\Actions\Conversation\Helpers\PostConversationMessage;
 use App\Actions\Conversation\JoinChannel;
 use App\Actions\Conversation\ReplyToConversation;
 use App\Actions\Conversation\SetConversationNotifications;
+use App\Actions\Conversation\StartChat;
+use App\Enums\ContainerType;
+use App\Enums\ContainerVisibility;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationNotifications;
 use App\Events\UserNotified;
@@ -136,6 +141,42 @@ describe('message notifications', function (): void {
         postInChannel($author, $channel, '@everyones mail is ops@channel.dev');
 
         expect(notifiedUserIds())->toBe([]);
+    });
+
+    it('links an agent\'s reply to where its chat is listed: a project\'s Ask tab, a sprint\'s or list\'s task page, else the inbox', function (?ContainerType $type, string $page): void {
+        $fixture = containerChatFixture($type ?? ContainerType::Project);
+        $chat = app(StartChat::class)->handle($fixture['member'], StartChatData::from([
+            'agent_public_id' => $fixture['agent']->public_id,
+            'container_public_id' => $type === null ? null : $fixture['container']->public_id,
+        ]));
+
+        app(PostConversationMessage::class)->handle($chat, $fixture['agent']->user, 'Here is the plan');
+
+        $url = $type === null
+            ? '/inbox/'.$chat->public_id
+            : "/containers/{$fixture['container']->public_id}/{$page}?chat={$chat->public_id}";
+        expect(notifiedUserIds())->toBe([$fixture['member']->id]);
+        Event::assertDispatched(UserNotified::class, fn (UserNotified $event): bool => $event->url === $url);
+    })->with([
+        'a project' => [ContainerType::Project, 'ask'],
+        'a sprint' => [ContainerType::Sprint, 'tasks'],
+        'a list' => [ContainerType::List, 'tasks'],
+        'no container' => [null, ''],
+    ]);
+
+    it('links a reply in a container\'s chat to the inbox for a person who can no longer see the container', function (): void {
+        $fixture = containerChatFixture();
+        $chat = app(StartChat::class)->handle($fixture['member'], StartChatData::from([
+            'agent_public_id' => $fixture['agent']->public_id,
+            'container_public_id' => $fixture['container']->public_id,
+        ]));
+        $fixture['container']->update(['visibility' => ContainerVisibility::Invited]);
+        $fixture['container']->users()->detach($fixture['member']);
+
+        app(PostConversationMessage::class)->handle($chat, $fixture['agent']->user, 'Here is the plan');
+
+        Event::assertDispatched(UserNotified::class, fn (UserNotified $event): bool => $event->userId === $fixture['member']->id
+            && $event->url === '/inbox/'.$chat->public_id);
     });
 
     it('keeps the setting per person', function (): void {

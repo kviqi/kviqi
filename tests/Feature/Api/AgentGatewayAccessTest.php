@@ -68,7 +68,7 @@ describe('tool gateway credentials', function (): void {
                 'propose_subtasks',
                 'propose_tasks',
                 'change_task_status',
-                'send_email',
+                'propose_task_changes',
             ]);
     });
 

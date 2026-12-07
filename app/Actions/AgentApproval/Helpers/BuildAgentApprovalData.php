@@ -13,8 +13,9 @@ use App\Models\User;
 
 /**
  * Builds approvals as one viewer sees them. A `create_tasks` approval links to its container and
- * to the tasks it created only while the viewer can see them, which takes two queries for any
- * number of approvals: one for containers and one for tasks.
+ * to the tasks it created, and an `update_tasks` one to the tasks it changes, only while the viewer
+ * can see them, which takes two queries for any number of approvals: one for containers and one
+ * for tasks.
  */
 class BuildAgentApprovalData
 {
@@ -35,8 +36,8 @@ class BuildAgentApprovalData
     }
 
     /**
-     * The containers and created tasks of these approvals that the viewer can see, keyed by
-     * container id and by task public id.
+     * The containers, and created or changed tasks, of these approvals that the viewer can see,
+     * keyed by container id and by task public id.
      *
      * @param  iterable<AiApproval>  $approvals
      * @return array{containers: array<int, Container>, tasks: array<string, Task>}
@@ -47,6 +48,12 @@ class BuildAgentApprovalData
         $taskPublicIds = [];
 
         foreach ($approvals as $approval) {
+            if ($approval->kind === AgentApprovalKind::UpdateTasks) {
+                array_push($taskPublicIds, ...$approval->changedTaskPublicIds());
+
+                continue;
+            }
+
             if ($approval->kind !== AgentApprovalKind::CreateTasks) {
                 continue;
             }
@@ -94,6 +101,7 @@ class BuildAgentApprovalData
             $approval->kind->isPrivateToRequester() && (int) $approval->requested_by !== (int) $viewer->id
                 ? 'Proposed '.$this->describeAgentApproval->inNeutralWords($approval)
                 : null,
+            $approval->kind === AgentApprovalKind::UpdateTasks ? $links['tasks'] : [],
         );
     }
 }

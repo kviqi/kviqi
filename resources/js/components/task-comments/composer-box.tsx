@@ -1,4 +1,5 @@
 import { SendHorizontal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -55,6 +56,8 @@ export interface IComposerSendButtonProps {
     label: string;
     processing: boolean;
     disabled: boolean;
+    /** The arrow on the button; a sideways one by default. */
+    icon?: LucideIcon;
 }
 
 /** The primary send button at the end of a composer's toolbar. */
@@ -62,6 +65,7 @@ export function ComposerSendButton({
     label,
     processing,
     disabled,
+    icon: Icon = SendHorizontal,
 }: IComposerSendButtonProps) {
     return (
         <button
@@ -74,7 +78,7 @@ export function ComposerSendButton({
             {processing ? (
                 <Spinner className="size-4" />
             ) : (
-                <SendHorizontal className="size-4" aria-hidden />
+                <Icon className="size-4" aria-hidden />
             )}
         </button>
     );

@@ -2,12 +2,15 @@
 
 namespace App\Actions\Conversation\Helpers;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Shared\Helpers\FindGroupMentions;
 use App\Actions\Shared\Helpers\FindTypedMentions;
+use App\Enums\ContainerType;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationNotifications;
 use App\Enums\GroupMention;
 use App\Events\UserNotified;
+use App\Models\Container;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationParticipant;
@@ -17,7 +20,10 @@ use Illuminate\Support\Str;
 /**
  * Pops a new message up for the people in the conversation, as each of them chose: every
  * message, only ones that tag them, or none. A group tag (`@everyone`, or `@channel` in a
- * channel) tags each of them. The author and agents get nothing.
+ * channel) tags each of them. The author and agents get nothing. A chat that belongs to a
+ * container opens where it is listed: a project's on its Ask tab, a sprint's or list's in the chat
+ * panel beside its tasks, for each person who can still see the container; anything else, and such
+ * a chat for someone who can't, opens in the inbox.
  */
 class NotifyConversationMessage
 {
@@ -26,6 +32,7 @@ class NotifyConversationMessage
     public function __construct(
         private readonly FindTypedMentions $findTypedMentions,
         private readonly FindGroupMentions $findGroupMentions,
+        private readonly ContainerViewer $containerViewer,
     ) {}
 
     public function handle(Conversation $conversation, ConversationMessage $message, User $author): void
@@ -35,7 +42,7 @@ class NotifyConversationMessage
             ->where('user_id', '!=', $author->id)
             ->where('notifications', '!=', ConversationNotifications::Muted)
             ->people()
-            ->with('user:id,name,kind')
+            ->with('user:id,name,kind,stack_id,stack_role,is_admin')
             ->get();
 
         if ($recipients->isEmpty()) {
@@ -56,7 +63,7 @@ class NotifyConversationMessage
             ConversationKind::Direct => $author->name,
         };
         $body = Str::limit($message->body, self::EXCERPT_LENGTH);
-        $url = route('inbox.show', $conversation->public_id, absolute: false);
+        $container = $this->containerOf($conversation);
 
         foreach ($recipients as $recipient) {
             $isMention = $tagsEveryone || in_array($recipient->user_id, $mentionedIds, true);
@@ -70,7 +77,7 @@ class NotifyConversationMessage
                 key: 'conversation-'.$conversation->public_id,
                 title: $title,
                 body: $body,
-                url: $url,
+                url: $this->urlFor($conversation, $container, $recipient->user),
                 icon: $isMention ? 'mention' : 'message',
             ));
         }
@@ -85,5 +92,32 @@ class NotifyConversationMessage
 
         return in_array(GroupMention::Everyone, $groups, true)
             || ($conversation->kind === ConversationKind::Channel && in_array(GroupMention::Channel, $groups, true));
+    }
+
+    /**
+     * The container a chat belongs to, when it does.
+     */
+    private function containerOf(Conversation $conversation): ?Container
+    {
+        if (! $conversation->isChat() || $conversation->container_id === null) {
+            return null;
+        }
+
+        return $conversation->container()->withoutGlobalScope('stack')->first(['id', 'public_id', 'type', 'stack_id', 'visibility']);
+    }
+
+    /**
+     * Where the recipient opens the conversation: its container's page when they can see it,
+     * else the inbox, which opens any conversation they are in.
+     */
+    private function urlFor(Conversation $conversation, ?Container $container, User $recipient): string
+    {
+        if ($container === null || ! $this->containerViewer->allows($recipient, $container)) {
+            return route('inbox.show', $conversation->public_id, absolute: false);
+        }
+
+        return $container->type === ContainerType::Project
+            ? route('containers.ask.show', ['container' => $container->public_id, 'chat' => $conversation->public_id], absolute: false)
+            : route('containers.tasks', ['container' => $container->public_id, 'chat' => $conversation->public_id], absolute: false);
     }
 }

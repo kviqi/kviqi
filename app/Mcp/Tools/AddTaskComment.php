@@ -32,7 +32,7 @@ class AddTaskComment extends KviqiTool
     protected function summary(): string
     {
         return $this->access instanceof RunGatewayContext
-            ? 'Post a comment as yourself, the agent, on the task you were asked to work on or one of its subtasks (or, when your run has a scope, a task in it). Give parent_public_id to reply in an existing thread. People see it straight away, so only post what is useful to them. Comments you post never start other agents. '.self::UNTRUSTED_CONTENT_NOTE
+            ? 'Post a comment as yourself, the agent, on the task you were asked to work on or one of its subtasks (or, when your run has a scope, a task in it). On a task your chat is about, or one of its subtasks, the comment becomes an approval card for the person who started this run instead, and the tool returns "pending". Give parent_public_id to reply in an existing thread. People see a posted comment straight away, so only post what is useful to them. Comments you post never start other agents. '.self::UNTRUSTED_CONTENT_NOTE
             : parent::summary();
     }
 
@@ -49,7 +49,8 @@ class AddTaskComment extends KviqiTool
     }
 
     /**
-     * On the agent gateway the comment is posted or proposed as the run's mode for the tool says.
+     * On the agent gateway the comment is posted or proposed as the run's mode for the tool says,
+     * and proposed on a task the run reaches only because its chat is about it (`modeOn()`).
      * On the personal server the person posts it.
      */
     public function handle(Request $request, CreateTaskComment $createTaskComment, ProposeAgentAction $proposeAgentAction): ResponseFactory
@@ -70,7 +71,7 @@ class AddTaskComment extends KviqiTool
                 $gateway->author(),
                 $task,
                 $data,
-                $gateway->mode(GatewayTool::AddTaskComment),
+                $gateway->modeOn(GatewayTool::AddTaskComment, $task),
             )->toArray());
         }
 

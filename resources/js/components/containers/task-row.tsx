@@ -10,6 +10,7 @@ import {
     TASK_LIST_GRID_CLASS_NAME,
 } from '@/components/containers/task-list-grid';
 import { TaskRowMetaCells } from '@/components/containers/task-row-meta-cells';
+import { TaskRowSelectCell } from '@/components/containers/task-row-select-cell';
 import { TaskRowTitleCell } from '@/components/containers/task-row-title-cell';
 import { TaskStatusMenu } from '@/components/containers/task-status-menu';
 import type {
@@ -17,6 +18,7 @@ import type {
     TContainerTaskData,
     TStatusData,
 } from '@/components/containers/types';
+import { useTaskRowSelection } from '@/hooks/use-task-row-selection';
 import { cn } from '@/lib/utils';
 import type { Auth } from '@/types';
 
@@ -52,12 +54,16 @@ export function TaskRow({
     isDragging = false,
 }: ITaskRowProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
+    const isSubtaskRow = variant === 'subtask';
+    const selection = useTaskRowSelection(
+        task.public_id,
+        !isSubtaskRow && !task.is_subtask,
+        isDragging,
+    );
 
     if (!auth.user) {
         return null;
     }
-
-    const isSubtaskRow = variant === 'subtask';
 
     /** Enter opens the task; Space opens it too unless it starts a drag. */
     const handleRowKeyDown = (event: KeyboardEvent<HTMLLIElement>): void => {
@@ -86,12 +92,25 @@ export function TaskRow({
             role="button"
             tabIndex={0}
             aria-label={`Open ${task.title}`}
-            onClick={() => onOpen(task)}
+            onClick={(event) => {
+                if (!selection.handlesClick(event)) {
+                    onOpen(task);
+                }
+            }}
             onKeyDown={handleRowKeyDown}
+            onPointerDown={(event) => {
+                dragListeners?.onPointerDown?.(event);
+                selection.onPointerDown(event);
+            }}
+            onPointerMove={selection.onPointerMove}
+            onPointerUp={selection.onPointerEnd}
+            onPointerCancel={selection.onPointerEnd}
+            onContextMenu={selection.onContextMenu}
             className={cn(
                 TASK_LIST_GRID_CLASS_NAME,
-                'h-11 cursor-pointer rounded-lg transition-colors outline-none select-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                'group h-11 cursor-pointer rounded-lg transition-colors outline-none select-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                 isSubtaskRow && 'bg-muted/25',
+                selection.isSelected && 'bg-primary/8 hover:bg-primary/12',
                 isDragging &&
                     'border border-dashed border-primary/40 bg-primary/5 *:invisible hover:bg-primary/5',
             )}
@@ -100,6 +119,7 @@ export function TaskRow({
                 ...sortableStyle,
             }}
         >
+            <TaskRowSelectCell taskTitle={task.title} selection={selection} />
             <div className="flex justify-center" onClick={stopRowClick}>
                 <TaskStatusMenu
                     task={task}

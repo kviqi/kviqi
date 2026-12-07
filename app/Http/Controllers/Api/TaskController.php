@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Task\AttachTaskToContainer;
+use App\Actions\Task\BulkDeleteTasks;
+use App\Actions\Task\BulkUpdateTasks;
 use App\Actions\Task\ChangeTaskSecondaryStatus;
 use App\Actions\Task\ChangeTaskStatus;
 use App\Actions\Task\ChangeTaskType;
 use App\Actions\Task\CreateSubtask;
 use App\Actions\Task\CreateTask;
 use App\Actions\Task\Data\AttachTaskToContainerData;
+use App\Actions\Task\Data\BulkDeleteTasksData;
+use App\Actions\Task\Data\BulkTasksResultData;
+use App\Actions\Task\Data\BulkUpdateTasksData;
 use App\Actions\Task\Data\ChangeTaskSecondaryStatusData;
 use App\Actions\Task\Data\ChangeTaskStatusData;
 use App\Actions\Task\Data\ChangeTaskTypeData;
@@ -76,6 +81,8 @@ class TaskController extends Controller
         private readonly PromoteBacklogTaskToSprint $promoteBacklogTaskToSprint,
         private readonly MoveTaskToContainer $moveTaskToContainer,
         private readonly MoveSubtaskToParent $moveSubtaskToParent,
+        private readonly BulkUpdateTasks $bulkUpdateTasks,
+        private readonly BulkDeleteTasks $bulkDeleteTasks,
     ) {}
 
     /**
@@ -131,6 +138,32 @@ class TaskController extends Controller
         $this->deleteTask->handle($task);
 
         return response()->noContent();
+    }
+
+    /**
+     * Make one change to several tasks of a container, all or none. The action checks that the
+     * person can see the container, that every task is in it, and that `TaskPolicy` allows the
+     * change on each (`changeStatus` for a status, otherwise `update`), as a single change does.
+     */
+    public function bulkUpdate(BulkUpdateTasksData $data, Request $request): BulkTasksResultData
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $this->bulkUpdateTasks->handle($data, $actor);
+    }
+
+    /**
+     * Delete several tasks of a container, all or none. The action checks that the person can
+     * see the container, that every task is in it, and that `TaskPolicy` allows deleting each,
+     * as a single delete does.
+     */
+    public function bulkDestroy(BulkDeleteTasksData $data, Request $request): BulkTasksResultData
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $this->bulkDeleteTasks->handle($data, $actor);
     }
 
     /** Change a task's status. */

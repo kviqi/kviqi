@@ -6,11 +6,15 @@ use App\Enums\AgentApprovalStatus;
 use App\Enums\AgentKind;
 use App\Enums\ContainerType;
 use App\Enums\ContainerVisibility;
+use App\Enums\TaskPriority;
 use App\Mcp\Servers\PersonalServer;
 use App\Mcp\Tools\AddTaskComment;
 use App\Mcp\Tools\GetProject;
 use App\Mcp\Tools\GetTask;
+use App\Mcp\Tools\Personal\AskAgentAboutTasks;
 use App\Mcp\Tools\Personal\AssignTask;
+use App\Mcp\Tools\Personal\BulkDeleteTasks;
+use App\Mcp\Tools\Personal\BulkUpdateTasks;
 use App\Mcp\Tools\Personal\ChangeTaskStatus;
 use App\Mcp\Tools\Personal\ClearNotification;
 use App\Mcp\Tools\Personal\CompleteTodo;
@@ -181,6 +185,64 @@ describe('changing tasks', function (): void {
 
         expect(TaskComment::query()->where('task_id', $fixture['task']->id)->value('user_id'))->toBe($fixture['member']->id);
     });
+
+    it('assigns the person\'s agent to several tasks at once by its id', function (): void {
+        $fixture = personalServerFixture();
+        $second = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+        $agent = AiAgent::factory()->ownedBy($fixture['member'])->create();
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(BulkUpdateTasks::class, [
+                'container' => $fixture['container']->public_id,
+                'tasks' => [$fixture['task']->public_id, $second->public_id],
+                'change' => 'assignees',
+                'add_agent_ids' => [$agent->public_id],
+            ])
+            ->assertOk()
+            ->assertSee('"changed":2');
+
+        expect($fixture['task']->fresh()->assignees()->pluck('users.id')->all())->toBe([$agent->user_id])
+            ->and($second->fresh()->assignees()->pluck('users.id')->all())->toBe([$agent->user_id]);
+    });
+
+    it('clears a field on several tasks when it is given as null', function (): void {
+        $fixture = personalServerFixture();
+        $second = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->withPriority(TaskPriority::High)->create();
+        $fixture['task']->update(['priority' => TaskPriority::Low]);
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(BulkUpdateTasks::class, [
+                'container' => $fixture['container']->public_id,
+                'tasks' => [$fixture['task']->public_id, $second->public_id],
+                'change' => 'priority',
+                'priority' => null,
+            ])
+            ->assertOk();
+
+        expect($fixture['task']->fresh()->priority)->toBeNull()
+            ->and($second->fresh()->priority)->toBeNull();
+    });
+
+    it('deletes several tasks at once, none when one cannot be seen, and says the tool is destructive', function (): void {
+        $fixture = personalServerFixture();
+        $second = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+        $server = PersonalServer::actingAs($fixture['member']);
+
+        $server->tool(BulkDeleteTasks::class, [
+            'container' => $fixture['container']->public_id,
+            'tasks' => [$fixture['task']->public_id, $fixture['hiddenTask']->public_id],
+        ])->assertHasErrors();
+
+        expect(Task::query()->whereKey([$fixture['task']->id, $fixture['hiddenTask']->id])->count())->toBe(2);
+
+        $server->tool(BulkDeleteTasks::class, [
+            'container' => $fixture['container']->public_id,
+            'tasks' => [$fixture['task']->public_id, $second->public_id],
+        ])->assertOk();
+
+        expect(Task::query()->whereKey([$fixture['task']->id, $second->id])->exists())->toBeFalse()
+            ->and(app(BulkDeleteTasks::class)->toArray()['annotations'])->toMatchArray(['destructiveHint' => true]);
+    });
 });
 
 describe('assigning agents', function (): void {
@@ -238,6 +300,42 @@ describe('messages, todos and approvals', function (): void {
             ->assertHasErrors(['You can message only your own agents and shared agents.']);
 
         expect(Conversation::query()->where('pair_key', Conversation::pairKey($fixture['member'], $othersAgent->user))->exists())->toBeFalse();
+    });
+
+    it('asks one of the person\'s agents about tasks and a container in a new chat', function (): void {
+        $fixture = personalServerFixture();
+        $second = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+        $agent = AiAgent::factory()->ownedBy($fixture['member'])->create();
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(AskAgentAboutTasks::class, [
+                'agent' => $agent->public_id,
+                'tasks' => [$fixture['task']->public_id],
+                'containers' => [$fixture['container']->public_id],
+                'body' => 'Which of these first?',
+            ])
+            ->assertOk()
+            ->assertStructuredContentPath('kind', 'chat')
+            ->assertStructuredContentPath('title', '2 tasks in '.$fixture['container']->name);
+
+        $chat = Conversation::query()->where('created_by', $fixture['member']->id)->sole();
+        expect($chat->attachedTasks()->pluck('tasks.id')->all())->toEqualCanonicalizing([$fixture['task']->id, $second->id]);
+        expect($chat->messages()->sole()->body)->toBe('Which of these first?');
+    });
+
+    it('does not ask about a task the person cannot see, nor through someone else\'s agent', function (): void {
+        $fixture = personalServerFixture();
+        $ownAgent = AiAgent::factory()->ownedBy($fixture['member'])->create();
+        $othersAgent = AiAgent::factory()->ownedBy($fixture['user'])->create();
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(AskAgentAboutTasks::class, ['agent' => $ownAgent->public_id, 'tasks' => [$fixture['hiddenTask']->public_id], 'body' => 'Hi'])
+            ->assertHasErrors(['One or more tasks are not visible to you.']);
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(AskAgentAboutTasks::class, ['agent' => $othersAgent->public_id, 'tasks' => [$fixture['task']->public_id], 'body' => 'Hi'])
+            ->assertHasErrors(['The selected agent is not available.']);
+
+        expect(Conversation::query()->where('created_by', $fixture['member']->id)->exists())->toBeFalse();
     });
 
     it('does not complete someone else\'s todo', function (): void {

@@ -37,4 +37,4 @@ CHANGE_REQUEST:
 - Keep changes minimal and localized to the one file.
 - If `BEHAVIOR_CHANGE: yes` and a test harness exists, run the `TEST` command.
 - Run the **Code Review gate** (`/code-review-agent`) for anything beyond formatting/typo-level changes.
-- Do not create specs, ADRs, or docs for fast-path unless explicitly requested.
+- Do not create specs or docs for fast-path unless explicitly requested.

@@ -29,12 +29,14 @@ it('points robots.txt at the sitemap, without a session cookie', function (): vo
 });
 
 it('shows the changelog to anyone, newest release first', function (): void {
+    preg_match('/^## (\S+) - (\d{4}-\d{2}-\d{2})$/m', (string) file_get_contents(base_path('CHANGELOG.md')), $newest);
+
     $this->get(route('changelog'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('changelog')
-            ->where('entries.0.version', '0.1.0')
-            ->where('entries.0.date', '2026-12-01'));
+            ->where('entries.0.version', $newest[1])
+            ->where('entries.0.date', $newest[2]));
 });
 
 it('lists the front page in the sitemap', function (): void {

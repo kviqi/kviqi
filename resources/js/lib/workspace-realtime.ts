@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { isEditableFocused } from '@/lib/editable-focus';
 
 export type TWorkspaceChangePayload = {
     subject: string;
@@ -92,8 +93,19 @@ const SUBJECT_PAGE_PROPS: Record<string, string[]> = {
     standup: ['standup'],
     container_brief: ['container_brief'],
     // Reloading inbox/show marks the open conversation read on the server, so
-    // the unread badge clears in the same request.
-    conversation: ['conversations', 'conversation', 'messages'],
+    // the unread badge clears in the same request. A task page's chat panel
+    // (`agent_chats`, `chat_unread_count`), the Ask tab's list (`chats`) and an
+    // agent's chats in Details (`agent_chats`) show unread dots too.
+    conversation: [
+        'conversations',
+        'conversation',
+        'messages',
+        'chats',
+        'agent_chats',
+        'chat_unread_count',
+    ],
+    // The tasks a chat is about changed: its chips, and the lists that count them.
+    conversation_attached_tasks: ['attached_tasks', 'chats', 'agent_chats'],
     // A reaction, or an edit or delete of a message that is not the latest:
     // only the open conversation's messages change. It marks nothing read.
     conversation_messages: ['messages'],
@@ -105,7 +117,14 @@ const SUBJECT_PAGE_PROPS: Record<string, string[]> = {
     agent: ['agents', 'agent', 'assignable_agents', 'chat_agents'],
     // An agent started or stopped working, which moves its teal dot in the
     // panel, on `/agents` and on its own page, and its run there.
-    agent_working: ['agents', 'agent', 'runs', 'chat_agents', 'agent_runs'],
+    agent_working: [
+        'agents',
+        'agent',
+        'runs',
+        'chat_agents',
+        'agent_runs',
+        'agent_chats',
+    ],
     // Something new, read, cleared or restored in the person's activity lines,
     // which the For you page lists beside their todos.
     activity: ['for_you', 'for_you_counts'],
@@ -134,6 +153,7 @@ const IMMEDIATE_SUBJECTS = new Set([
     'conversation',
     'conversation_messages',
     'conversation_tasks',
+    'conversation_attached_tasks',
     'task_pull_requests',
     'activity',
 ]);
@@ -170,6 +190,12 @@ let currentPageProps: Record<string, unknown> = {};
 let focusOutListening = false;
 let editingHolds = 0;
 
+/**
+ * Props a page loads only on demand (the task page's `agent_chats`, while its
+ * chat panel is open), so a change reloads them only once the page has them.
+ */
+const LOADED_ONLY_PROPS = new Set(['agent_chats', 'attached_tasks']);
+
 function uniqueProps(props: string[]): string[] {
     return [...new Set(props)];
 }
@@ -196,7 +222,9 @@ function listsConversationTask(taskPublicId: string | null): boolean {
 }
 
 function propsForWorkspaceChange(payload: TWorkspaceChangePayload): string[] {
-    const props = propsForWorkspaceSubject(payload.subject);
+    const props = propsForWorkspaceSubject(payload.subject).filter(
+        (prop) => !LOADED_ONLY_PROPS.has(prop) || prop in currentPageProps,
+    );
 
     return payload.subject === 'task' &&
         listsConversationTask(payload.public_id)
@@ -243,23 +271,6 @@ export function workspaceReloadProps(
 ): string[] {
     return propsForWorkspaceSubject(subject).filter(
         (prop) => prop.split('.')[0] in pageProps,
-    );
-}
-
-function isEditableFocused(): boolean {
-    const el = document.activeElement;
-
-    if (!(el instanceof HTMLElement)) {
-        return false;
-    }
-
-    const tag = el.tagName;
-
-    return (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        el.isContentEditable
     );
 }
 

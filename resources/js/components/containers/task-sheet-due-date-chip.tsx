@@ -1,13 +1,11 @@
 import { CalendarDays, X } from 'lucide-react';
-import { useId } from 'react';
+import { TaskDueDateMenuField } from '@/components/containers/task-due-date-menu-field';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { useNow } from '@/hooks/use-now';
 import {
     daysFromToday,
@@ -57,7 +55,6 @@ export function TaskSheetDueDateChip({
     onDueDateChange,
 }: ITaskSheetDueDateChipProps) {
     const now = useNow();
-    const inputId = useId();
     const isOverdue =
         dueDate !== '' && !isFinished && isDueDatePast(dueDate, now);
 
@@ -84,27 +81,10 @@ export function TaskSheetDueDateChip({
                 )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="z-[60] w-60">
-                <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
-                    <label htmlFor={inputId}>Due date</label>
-                </DropdownMenuLabel>
-                <div className="px-2 pb-1.5">
-                    <Input
-                        id={inputId}
-                        type="date"
-                        autoFocus
-                        value={dueDate}
-                        onChange={(event) =>
-                            onDueDateChange(event.target.value)
-                        }
-                        onKeyDown={(event) => {
-                            // Keys type into the field instead of moving through the menu.
-                            if (event.key !== 'Escape') {
-                                event.stopPropagation();
-                            }
-                        }}
-                        className="h-9"
-                    />
-                </div>
+                <TaskDueDateMenuField
+                    value={dueDate}
+                    onChange={onDueDateChange}
+                />
                 {dueDate !== '' ? (
                     <DropdownMenuItem onSelect={() => onDueDateChange('')}>
                         <X aria-hidden />

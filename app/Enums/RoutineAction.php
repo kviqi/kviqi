@@ -27,7 +27,7 @@ enum RoutineAction: string
         return match ($this) {
             self::Comment => [GatewayTool::AddTaskComment],
             self::Tasks => [GatewayTool::ProposeTasks, GatewayTool::ProposeSubtasks],
-            self::Statuses => [GatewayTool::ChangeTaskStatus],
+            self::Statuses => [GatewayTool::ChangeTaskStatus, GatewayTool::ProposeTaskChanges],
             self::Chat => [GatewayTool::SendMessage],
             self::Email => [GatewayTool::SendEmail],
             self::Files => [GatewayTool::SaveProjectFile],
@@ -64,7 +64,7 @@ enum RoutineAction: string
         return match ($this) {
             self::Comment => 'comment on tasks in the scope',
             self::Tasks => 'create tasks and subtasks in the scope',
-            self::Statuses => 'change the status of tasks in the scope',
+            self::Statuses => 'change the status of tasks in the scope (proposing changes to their priority, due date, assignee or type with propose_task_changes always becomes an approval card)',
             self::Chat => 'post in channels the owner is in, or message a person in the stack',
             self::Email => 'send emails you write yourself, with send_email',
             self::Files => 'save Markdown and text files to the scope with save_project_file, such as a report you wrote',

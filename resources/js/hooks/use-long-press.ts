@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import type { TouchEvent } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import type { PointerEvent, TouchEvent } from 'react';
 
 /** How long a finger rests before it counts as a long press. */
 const LONG_PRESS_MS = 500;
@@ -14,36 +14,81 @@ export interface ILongPressHandlers {
     onTouchCancel(): void;
 }
 
+export interface ILongPressPointerHandlers {
+    onPointerDown(event: PointerEvent): void;
+    onPointerMove(event: PointerEvent): void;
+    onPointerUp(): void;
+    onPointerCancel(): void;
+}
+
+export interface ILongPressOptions {
+    /** How far the finger may drift before the press is off; 10px by default. */
+    tolerancePx?: number;
+}
+
 export interface ILongPress {
     /** Spread on the element that listens for the press. */
     handlers: ILongPressHandlers;
+    /**
+     * The same, as pointer events, for an element that already listens to
+     * them (such as a drag handle). Only touch pointers press.
+     */
+    pointerHandlers: ILongPressPointerHandlers;
     /**
      * Call from the element's `contextmenu` handler. Android also fires
      * `contextmenu` for a long press: this stops the pending press so the
      * menu opens once, and returns true when the press already opened it.
      */
     claimContextMenu(): boolean;
+    /** Call from the click that ends the press: true, once, when it fired. */
+    consumePress(): boolean;
+    /** Calls off a pending press, such as when a drag starts; stable across renders. */
+    cancel(): void;
 }
+
+type TPoint = { x: number; y: number };
 
 /**
  * Calls `onLongPress` with the touch point when a finger rests on an element,
  * for the menus phones have no right-click for. Scrolling cancels it.
  */
 export function useLongPress(
-    onLongPress: (point: { x: number; y: number }) => void,
+    onLongPress: (point: TPoint) => void,
+    { tolerancePx = MOVE_TOLERANCE_PX }: ILongPressOptions = {},
 ): ILongPress {
     const timerRef = useRef<number | null>(null);
-    const startRef = useRef<{ x: number; y: number } | null>(null);
+    const startRef = useRef<TPoint | null>(null);
     const firedRef = useRef(false);
 
-    const cancel = (): void => {
+    const cancel = useCallback((): void => {
         if (timerRef.current !== null) {
             window.clearTimeout(timerRef.current);
             timerRef.current = null;
         }
+    }, []);
+
+    useEffect(() => cancel, [cancel]);
+
+    const start = (point: TPoint): void => {
+        startRef.current = point;
+        cancel();
+        timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            firedRef.current = true;
+            onLongPress(point);
+        }, LONG_PRESS_MS);
     };
 
-    useEffect(() => cancel, []);
+    const move = (point: TPoint): void => {
+        const from = startRef.current;
+
+        if (
+            from === null ||
+            Math.hypot(point.x - from.x, point.y - from.y) > tolerancePx
+        ) {
+            cancel();
+        }
+    };
 
     return {
         handlers: {
@@ -57,37 +102,51 @@ export function useLongPress(
                     return;
                 }
 
-                const point = { x: touch.clientX, y: touch.clientY };
-                startRef.current = point;
-                cancel();
-                timerRef.current = window.setTimeout(() => {
-                    timerRef.current = null;
-                    firedRef.current = true;
-                    onLongPress(point);
-                }, LONG_PRESS_MS);
+                start({ x: touch.clientX, y: touch.clientY });
             },
             onTouchMove: (event) => {
                 const touch = event.touches[0];
-                const start = startRef.current;
 
-                if (
-                    touch === undefined ||
-                    start === null ||
-                    Math.hypot(
-                        touch.clientX - start.x,
-                        touch.clientY - start.y,
-                    ) > MOVE_TOLERANCE_PX
-                ) {
+                if (touch === undefined) {
                     cancel();
+
+                    return;
                 }
+
+                move({ x: touch.clientX, y: touch.clientY });
             },
             onTouchEnd: cancel,
             onTouchCancel: cancel,
+        },
+        pointerHandlers: {
+            onPointerDown: (event) => {
+                firedRef.current = false;
+                cancel();
+
+                if (event.pointerType === 'touch' && event.isPrimary) {
+                    start({ x: event.clientX, y: event.clientY });
+                }
+            },
+            onPointerMove: (event) => {
+                if (timerRef.current !== null) {
+                    move({ x: event.clientX, y: event.clientY });
+                }
+            },
+            onPointerUp: cancel,
+            onPointerCancel: cancel,
         },
         claimContextMenu: () => {
             cancel();
 
             return firedRef.current;
         },
+        consumePress: () => {
+            cancel();
+            const fired = firedRef.current;
+            firedRef.current = false;
+
+            return fired;
+        },
+        cancel,
     };
 }

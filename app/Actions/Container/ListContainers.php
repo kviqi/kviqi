@@ -27,7 +27,7 @@ class ListContainers
     public function handle(User $user, ?ContainerType $type = null): Collection
     {
         $query = Container::with(['statusSet.statuses', 'users'])
-            ->withCount('tasks as tasks_count');
+            ->withCount(['tasks as tasks_count', ...Container::openTaskCounts()]);
 
         $this->applyVisibleContainersScope->handle($query, $user);
 

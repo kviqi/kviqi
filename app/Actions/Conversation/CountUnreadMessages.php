@@ -2,18 +2,21 @@
 
 namespace App\Actions\Conversation;
 
+use App\Enums\ConversationKind;
 use App\Models\AiApproval;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationParticipant;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 class CountUnreadMessages
 {
     /**
      * How many messages in this person's inbox are unread, for the sidebar badge, as the
-     * definition on `ConversationMessage` gives it, in their stack's conversations. Two counts:
+     * definition on `ConversationMessage` gives it, in their stack's conversations that the Chat
+     * sidebar lists, so not in chats that belong to a container (`Conversation::outsideContainers()`). Two counts:
      * new messages, starting from their own participant rows (indexed on user and conversation)
      * and counting others' messages after the last one they read on the (conversation, id) index;
      * plus approvals still waiting for their decision that they already read. Their awaiting
@@ -28,6 +31,9 @@ class CountUnreadMessages
             ->where('conversation_participants.user_id', $user->id)
             ->join('conversations', 'conversations.id', '=', 'conversation_participants.conversation_id')
             ->where('conversations.stack_id', $user->stack_id)
+            ->where(fn (Builder $outside) => $outside
+                ->where('conversations.kind', '!=', ConversationKind::Chat->value)
+                ->orWhereNull('conversations.container_id'))
             ->join('conversation_messages', function (JoinClause $messages): void {
                 $messages->on('conversation_messages.conversation_id', '=', 'conversation_participants.conversation_id');
             })
@@ -45,6 +51,7 @@ class CountUnreadMessages
             ->whereIn('conversation_messages.conversation_id', Conversation::query()
                 ->withoutGlobalScope('stack')
                 ->where('stack_id', $user->stack_id)
+                ->outsideContainers()
                 ->select('id'))
             ->count();
     }
