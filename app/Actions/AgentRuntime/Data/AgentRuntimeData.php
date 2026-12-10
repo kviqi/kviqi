@@ -16,6 +16,7 @@ class AgentRuntimeData extends Data
     /**
      * @param  list<AgentKind>|null  $agent_kinds  the kinds of agent it can run, or null for any
      * @param  array<int, RuntimeToolData>  $tools
+     * @param  list<string>  $unavailable_tools  tools found here that it can't run, such as a personal tool on a shared machine
      */
     public function __construct(
         public readonly string $public_id,
@@ -30,6 +31,7 @@ class AgentRuntimeData extends Data
         public readonly ?string $revoked_at,
         #[DataCollectionOf(RuntimeToolData::class)]
         public readonly array $tools,
+        public readonly array $unavailable_tools,
         /** The model an API runtime's agents use when they don't name one; null for other runtimes. */
         public readonly ?string $default_model = null,
     ) {}
@@ -51,6 +53,7 @@ class AgentRuntimeData extends Data
             last_seen_at: $runtime->last_seen_at?->toIso8601String(),
             revoked_at: $runtime->revoked_at?->toIso8601String(),
             tools: RuntimeToolData::collect($runtime->tools()),
+            unavailable_tools: $runtime->unavailableTools(),
             default_model: $runtime->defaultModel(),
         );
     }

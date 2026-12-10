@@ -8,6 +8,7 @@ mod tests;
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -19,8 +20,9 @@ use kviqi_api::generated::agent_runtime::{
 use serde_json::json;
 
 use self::attempt::{ActiveAttempt, lock};
-pub use self::startup::from_config;
+pub use self::startup::{Connection, connect, from_config};
 use crate::api::SyncApi;
+use crate::cancel::CancelToken;
 use crate::types::{AgentAdapter, DAEMON_VERSION, PROTOCOL_VERSION, as_text, run_secrets};
 
 /// The request for one sync.
@@ -40,6 +42,19 @@ pub fn sync_request(
     }
 }
 
+/// What a running daemon is doing, for an app to show. Clones share it.
+#[derive(Clone, Debug, Default)]
+pub struct Activity {
+    running: Arc<AtomicUsize>,
+}
+
+impl Activity {
+    /// How many agent runs are going on, as of the last exchange with the server.
+    pub fn running(&self) -> usize {
+        self.running.load(Ordering::Relaxed)
+    }
+}
+
 pub struct Daemon {
     api: Arc<dyn SyncApi>,
     /// The server's address, for messages.
@@ -53,6 +68,10 @@ pub struct Daemon {
     /// attempt's reports, as the attempt's own are.
     runtime_secrets: Vec<String>,
     is_fresh_start: bool,
+    activity: Activity,
+    /// Set when the daemon must stop: cancels every attempt at once, even
+    /// while a sync is still waiting on the server.
+    stopping: CancelToken,
 }
 
 impl Daemon {
@@ -72,6 +91,8 @@ impl Daemon {
             attempts: Vec::new(),
             runtime_secrets: Vec::new(),
             is_fresh_start: true,
+            activity: Activity::default(),
+            stopping: CancelToken::new(),
         }
     }
 
@@ -81,6 +102,16 @@ impl Daemon {
             runtime_secrets: secrets,
             ..self
         }
+    }
+
+    /// What this daemon is doing, to read from another thread while it runs.
+    pub fn activity(&self) -> Activity {
+        self.activity.clone()
+    }
+
+    /// The tools found on this machine.
+    pub fn tools(&self) -> &[RuntimeToolData] {
+        &self.tools
     }
 
     #[cfg(test)]
@@ -111,6 +142,13 @@ impl Daemon {
         for manifest in result.claims {
             self.start_attempt(manifest);
         }
+
+        let running = self
+            .attempts
+            .iter()
+            .filter(|attempt| !attempt.is_finished())
+            .count();
+        self.activity.running.store(running, Ordering::Relaxed);
 
         Ok(u64::try_from(result.poll_after_seconds).unwrap_or(0))
     }
@@ -184,6 +222,9 @@ impl Daemon {
             );
             return;
         };
+
+        let attempt_cancel = attempt.cancel.clone();
+        self.stopping.on_cancel(move || attempt_cancel.cancel());
 
         let thread_attempt = attempt.clone();
         let spawned = thread::Builder::new()

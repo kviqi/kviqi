@@ -1,11 +1,9 @@
 import { Head } from '@inertiajs/react';
-import { ApiMachineCard } from '@/components/settings/api-machine-card';
-import { ConnectComputerCard } from '@/components/settings/connect-computer-card';
-import { CursorCloudCard } from '@/components/settings/cursor-cloud-card';
+import { AddRuntimeCard } from '@/components/settings/add-runtime-card';
+import { ApprovePairingCard } from '@/components/settings/approve-pairing-card';
 import { RuntimeList } from '@/components/settings/runtime-list';
 import { SettingsCard } from '@/components/settings/settings-card';
 import { SettingsPageHeader } from '@/components/settings/settings-page-header';
-import { SharedMachineCard } from '@/components/settings/shared-machine-card';
 
 type TAgentRuntimeData = App.Actions.AgentRuntime.Data.AgentRuntimeData;
 type TRuntimeDownloadData = App.Actions.AgentRuntime.Data.RuntimeDownloadData;
@@ -32,36 +30,23 @@ export default function Runtimes({
 
             <SettingsPageHeader
                 title="Runtimes"
-                description="Machines that run agents. Your own machine runs only your agents. A shared machine runs agents for everyone in the stack."
+                description="A runtime is where your agents do their work: your own computer, a shared server, Cursor Cloud, or kviqi's server with an API key."
             />
 
-            <ConnectComputerCard
-                downloads={downloads}
-                serverUrl={serverUrl}
-                runtimeCount={
-                    runtimes.filter((runtime) => !runtime.is_shared).length
-                }
-                code={code}
-            />
+            {code !== '' ? <ApprovePairingCard code={code} /> : null}
 
-            {canShare ? (
-                <SharedMachineCard
-                    serverUrl={serverUrl}
-                    runtimeCount={
-                        runtimes.filter((runtime) => runtime.is_shared).length
-                    }
-                />
-            ) : null}
-
-            <CursorCloudCard canShare={canShare} />
-
-            <ApiMachineCard canShare={canShare} />
-
-            <SettingsCard title="Machines">
+            <SettingsCard title="Your runtimes">
                 <div className="px-5 pb-5">
                     <RuntimeList runtimes={runtimes} />
                 </div>
             </SettingsCard>
+
+            <AddRuntimeCard
+                runtimes={runtimes}
+                downloads={downloads}
+                serverUrl={serverUrl}
+                canShare={canShare}
+            />
         </>
     );
 }

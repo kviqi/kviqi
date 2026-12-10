@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Agents on this computer · kviqi</title>
+        <link rel="stylesheet" href="app.css" />
+        <script src="agents.js" defer></script>
+    </head>
+    <body>
+        <main class="agents">
+            <img src="logo.png" alt="" width="56" height="56" />
+            <h1>Agents on this computer</h1>
+
+            <p class="muted">
+                Let kviqi run your agents here, with the AI tools installed on
+                this computer, such as Claude Code or Codex. kviqi sends them
+                work while this app is open.
+            </p>
+
+            <section class="panel" aria-live="polite">
+                <p id="state" class="state"></p>
+                <div id="details"></div>
+                <p id="message" class="muted small" hidden></p>
+                <p id="error" class="error" role="alert" hidden></p>
+            </section>
+
+            <div class="actions">
+                <button id="primary" type="button" hidden></button>
+                <button id="secondary" type="button" class="secondary">
+                    Back to kviqi
+                </button>
+            </div>
+
+            <p id="kept" class="muted small" hidden></p>
+            <p class="muted small">
+                Running agents here is at your own risk, and following each
+                tool's terms is up to you. Open this page again with
+                Ctrl+Shift+A.
+            </p>
+        </main>
+    </body>
+</html>

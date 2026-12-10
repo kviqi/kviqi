@@ -6,11 +6,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { approve } from '@/routes/runtimes';
 
 export interface IPairWithCodeFormProps {
-    /** Filled in when `kviqi setup`'s link brought you here. */
+    /** Filled in when a computer's link brought you here. */
     code: string;
 }
 
-/** Approve the pairing code that `kviqi setup` shows. */
+/** Approve the pairing code a computer shows: the desktop app or `kviqi setup`. */
 export function PairWithCodeForm({ code }: IPairWithCodeFormProps) {
     return (
         <Form {...approve.form()} disableWhileProcessing>

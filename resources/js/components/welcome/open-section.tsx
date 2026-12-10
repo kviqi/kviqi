@@ -1,53 +1,33 @@
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     API_DOCS_URL,
     GITHUB_URL,
     LICENSE_NAME,
+    LICENSE_URL,
 } from '@/components/welcome/constants';
 import { OpenSourceRepoCard } from '@/components/welcome/open-source-repo-card';
-import { cn } from '@/lib/utils';
 
-const LICENSE_POINTS = [
+const OPEN_SOURCE_POINTS = [
     {
-        isAllowed: true,
         title: 'Use it anywhere,',
         text: 'at home or at work, for any number of people.',
     },
     {
-        isAllowed: true,
         title: 'Host it yourself',
         text: 'on a laptop, a homelab or any server that runs Laravel.',
     },
     {
-        isAllowed: true,
         title: 'Change anything',
         text: 'and send it back as a pull request.',
     },
     {
-        isAllowed: false,
-        title: "Just don't sell it",
-        text: 'or run it as a paid service that competes with kviqi.',
+        title: 'Inspect every line',
+        text: 'with no black boxes, telemetry or vendor lock-in.',
     },
 ] as const;
 
-/** A tick for what the licence allows, a cross for what it doesn't. */
-function PointIcon({ isAllowed }: { isAllowed: boolean }) {
-    const Icon = isAllowed ? Check : X;
-
-    return (
-        <Icon
-            aria-label={isAllowed ? 'Allowed' : 'Not allowed'}
-            className={cn(
-                'mt-0.5 size-5 shrink-0',
-                isAllowed ? 'text-emerald-400' : 'text-amber-400',
-            )}
-            strokeWidth={2.5}
-        />
-    );
-}
-
-/** Free to use, the code on GitHub, what the licence allows, and the API. */
+/** Free to use, the code on GitHub, the benefits of open source, and the API. */
 export function OpenSection() {
     return (
         <section
@@ -68,12 +48,16 @@ export function OpenSection() {
                         like. There are no plans, tiers or seat limits.
                     </p>
                     <ul className="mt-7 flex flex-col gap-3">
-                        {LICENSE_POINTS.map((point) => (
+                        {OPEN_SOURCE_POINTS.map((point) => (
                             <li
                                 key={point.title}
                                 className="flex items-start gap-2.5"
                             >
-                                <PointIcon isAllowed={point.isAllowed} />
+                                <Check
+                                    aria-hidden
+                                    className="mt-0.5 size-5 shrink-0 text-emerald-400"
+                                    strokeWidth={2.5}
+                                />
                                 <span>
                                     <b className="text-sidebar-strong">
                                         {point.title}
@@ -84,9 +68,15 @@ export function OpenSection() {
                         ))}
                     </ul>
                     <p className="mt-6 text-sm leading-relaxed text-sidebar-muted">
-                        Licensed under the Functional Source License,{' '}
-                        {LICENSE_NAME}. Every release becomes plain MIT two
-                        years after it's out.
+                        Licensed under the{' '}
+                        <a
+                            href={LICENSE_URL}
+                            className="underline decoration-sidebar-border underline-offset-4 transition-colors hover:text-sidebar-strong hover:decoration-sidebar-strong focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+                        >
+                            Functional Source License ({LICENSE_NAME})
+                        </a>
+                        . Every release becomes plain MIT two years after it's
+                        out.
                     </p>
                 </div>
                 <div className="flex min-w-0 flex-col gap-3.5">

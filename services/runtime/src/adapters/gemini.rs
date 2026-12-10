@@ -163,8 +163,12 @@ const NEVER_TOOLS: &[&str] = &[SHELL_TOOL, "write_file", "replace"];
 /// can't turn the run's limits off, and edits it may make aren't refused.
 fn build_settings(workspace: Workspace<'_>, endpoint: Option<&GatewayEndpoint>) -> Value {
     let (tools, never) = built_in_tools(workspace);
+    // Newer Gemini CLI versions deny every tool `tools.core` doesn't list,
+    // trusted MCP servers' included, unless `tools.allowed` names them.
+    let mut allowed = tools.clone();
+    allowed.push(format!("mcp_{}_*", gateway::SERVER_NAME));
     let mut settings = base_settings(endpoint);
-    settings["tools"] = json!({ "core": tools, "allowed": tools, "exclude": never });
+    settings["tools"] = json!({ "core": tools, "allowed": allowed, "exclude": never });
     settings
 }
 
@@ -190,9 +194,13 @@ pub(super) fn base_settings(endpoint: Option<&GatewayEndpoint>) -> Value {
 }
 
 /// Reads `gemini`'s JSON answer: `response`, `stats` and maybe `error`. A
+/// failure prints its JSON `error` to stderr instead, after any warnings. A
 /// failure without JSON reports the end of what it printed to stderr.
 fn read_answer(exited: &Exited, emit: &Emitter) -> AdapterResult {
-    let output: Value = serde_json::from_str(exited.stdout.trim()).unwrap_or(Value::Null);
+    let output = serde_json::from_str(exited.stdout.trim())
+        .ok()
+        .or_else(|| stderr_json(&exited.stderr))
+        .unwrap_or(Value::Null);
     let error_message = output["error"]["message"]
         .as_str()
         .filter(|message| !message.is_empty());
@@ -214,4 +222,14 @@ fn read_answer(exited: &Exited, emit: &Emitter) -> AdapterResult {
         Some(stats) => result.with_usage(json!({ "tokens": stats })),
         None => result,
     }
+}
+
+/// The JSON object at the end of stderr: the first line starting with `{`
+/// from which the rest of stderr is one JSON value.
+fn stderr_json(stderr: &str) -> Option<Value> {
+    let line_starts =
+        std::iter::once(0).chain(stderr.match_indices('\n').map(|(index, _)| index + 1));
+    line_starts
+        .filter(|&start| stderr[start..].starts_with('{'))
+        .find_map(|start| serde_json::from_str(stderr[start..].trim()).ok())
 }

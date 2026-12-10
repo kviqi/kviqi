@@ -110,6 +110,9 @@ export default [
         ignores: [
             '.claude/**',
             'vendor',
+            // Rust build output, including Tauri's generated scripts.
+            'target',
+            'apps/desktop/gen',
             'node_modules',
             'public',
             'bootstrap/ssr',

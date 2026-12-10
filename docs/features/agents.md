@@ -2,11 +2,11 @@
 
 An agent is your own worker. It belongs to you, runs on your machine, and uses the tools you have installed. A [shared agent](#shared-agents) belongs to the whole stack and runs on a shared machine instead.
 
-Claude Code, Gemini CLI, Codex, Cursor, Qwen Code and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models. Gemini CLI, Codex, Cursor and Qwen Code are built from their docs and haven't been tried on the real programs yet.
+Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Qwen Code and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models. Antigravity, Gemini CLI, Codex, Cursor and Qwen Code are built from their docs and haven't been tried on the real programs yet.
 
 ## Connect your computer
 
-Open **Settings → Runtimes**, choose your system under **Connect this computer**, and select **Make the install command**. Run the command it shows in a terminal:
+Open **Settings → Runtimes**, choose **This computer** under **Add a runtime**, pick your system, and select **Make the install command**. Run the command it shows in a terminal:
 
 ```bash
 curl -fsSL https://your-server.example/kviqi/install | sh -s -- --token <token>
@@ -16,7 +16,7 @@ It downloads `kviqi` for your system, checks it against its published checksum, 
 
 ### On Windows
 
-Choose **Windows** under **Connect this computer**, and run the command it shows in PowerShell. No admin is needed:
+Choose **This computer** and then **Windows** under **Add a runtime**, and run the command it shows in PowerShell. No admin is needed:
 
 ```powershell
 $env:KVIQI_TOKEN="<token>"; irm https://your-server.example/kviqi/install.ps1 | iex
@@ -43,7 +43,7 @@ Open the link it prints and approve the code. kviqi then runs in the background 
 
 Run `setup` from a terminal where `claude` works, because the background service uses that terminal's `PATH`.
 
-It looks for `claude`, `gemini`, `codex`, `cursor-agent` and `qwen` when it starts. If you install one later, run `setup` again.
+It looks for `claude`, `agy` (Antigravity), `gemini`, `codex`, `cursor-agent` and `qwen` when it starts. If you install one later, run `setup` again.
 
 | Command | What it does |
 | --- | --- |
@@ -67,7 +67,7 @@ The log starts with the version that's running.
 
 To update, run the install command again without the token part: `curl -fsSL https://your-server.example/kviqi/install | sh`, or `irm https://your-server.example/kviqi/install.ps1 | iex` on Windows. It replaces the program and restarts kviqi on the new version, still paired.
 
-Your machines are listed under **Agents → Runtimes**, where you can also revoke one.
+Your machines are listed under **Your runtimes** in **Settings → Runtimes**, with the AI tools each one found. You can also revoke one there.
 
 ## Create an agent
 
@@ -246,7 +246,7 @@ If your machine is off, the run waits until it comes back. If kviqi stops during
 
 A shared agent is one everyone in the stack can use, such as a reviewer anyone can tag. It runs on a **shared machine**: a server or Coder workspace that belongs to the stack, not on anyone's laptop.
 
-- **Add a shared machine:** stack admins open **Runtimes** and choose **Make a shared install token** under **Add a shared machine**. Run the Linux command it shows on a server, or paste the token into a workspace made from the [Coder template](../../services/coder/kviqi-docker/README.md). The machine shows as **Shared** to everyone in the stack.
+- **Add a shared machine:** stack admins open **Runtimes** and choose **A shared server** under **Add a runtime**, then **Make a shared install token**. Run the Linux command it shows on a server, or paste the token into a workspace made from the [Coder template](../../services/coder/kviqi-docker/README.md). The machine shows as **Shared** to everyone in the stack.
 - **Its logins should be the company's:** an Anthropic API key or a Vertex AI project, and a GitHub bot account, since everyone's shared agents run on them. They are signed in on the machine itself; kviqi and the Coder template never hold them. A Claude subscription is meant for its owner, so use yours only on your own machine.
 - **Make a shared agent:** a stack admin creates an agent and picks the shared machine. Every agent on a shared machine is shared.
 - **Who can do what:** anyone in the stack can assign a shared agent, tag it in a comment, add it to a chat and chat with it. Only stack admins change or remove it, and it can only move to another shared machine.
@@ -279,7 +279,7 @@ Your settings files, hooks and MCP servers are always ignored. The only MCP serv
 A coding agent can run on Cursor's cloud agents instead of a machine of yours. kviqi starts them through Cursor's Cloud Agents API with your own Cursor API key, so it's billed to your Cursor plan.
 
 1. Create an API key in the [Cursor dashboard](https://cursor.com/dashboard) under API Keys, and give Cursor's GitHub app access to the repositories.
-2. In **Stack settings → Runtimes**, under **Cursor Cloud**, paste the key and click **Add Cursor Cloud**. kviqi checks it with Cursor and keeps it encrypted. A stack admin can add a shared one for shared agents.
+2. In **Stack settings → Runtimes**, choose **Cursor Cloud** under **Add a runtime**, paste the key and click **Add Cursor Cloud**. kviqi checks it with Cursor and keeps it encrypted. A stack admin can add a shared one for shared agents.
 3. Create a coding agent and pick **Cursor Cloud** under **Runs on**. Only coding agents can run there, since Cursor's cloud agents always work on a repository.
 
 When the agent is assigned or a lane starts it, kviqi starts a Cursor cloud agent on the project's linked repository with the task. It opens a pull request, or works in the task's open one if it has one. The run's steps link to the agent on Cursor. kviqi looks at it every 30 seconds at first, then less often as it runs, and when it's done posts Cursor's summary, attaches the pull request and moves the task by your lanes. A run that takes more than three hours is stopped, and cancelling the run in kviqi cancels it at Cursor too.
@@ -290,7 +290,7 @@ The agent can use the kviqi tools through the run's own token, and gets your kvi
 
 A general agent can run on kviqi's own server instead of a machine, with an API key from OpenAI, OpenRouter or Anthropic. Nothing has to be installed or kept running, so it suits agents that only answer questions and act in kviqi, such as one you chat with or tag in comments.
 
-1. In **Stack settings → Runtimes**, under **API machine**, pick the provider, paste a key and, if you like, a default model. kviqi checks the key with the provider and keeps it encrypted. It is never shown again, and it never reaches the model, a log or a run's steps. A stack admin can add a shared one for shared agents.
+1. In **Stack settings → Runtimes**, choose **An API key** under **Add a runtime**, pick the provider, paste a key and, if you like, a default model. kviqi checks the key with the provider and keeps it encrypted. It is never shown again, and it never reaches the model, a log or a run's steps. A stack admin can add a shared one for shared agents.
 2. Create a general agent and pick the API machine under **Runs on**. Set its **Model** to override the machine's default, such as `claude-sonnet-5-5`, `gpt-5.4`, or `vendor/model` on OpenRouter. Only general agents can run there: coding and review agents need a checkout, git and the tests.
 
 The agent gets the same kviqi tools, scope, **Off / Ask first / Do it** modes and approvals as on a machine, the tools of [connections](#tools-from-other-services) granted to it or to the API machine, and your kviqi skills in its prompt. It can't read files, run commands or search the web. Each tool it uses shows in the run's steps, and its answer lands where it would from a machine: the chat, a comment on the task, or the routine's delivery.
@@ -308,8 +308,24 @@ An agent set to Gemini CLI runs your own `gemini`, for any kind of agent.
 - **Coding:** in the task's working copy, it can read and edit files there and run `git status`, `git diff` and the repository's test commands. Gemini CLI matches a command against the start of each allowed one, so `git diff` also allows `git diff --stat`.
 - **Code review:** in a checkout of the pull request, it can read files and run `git status`. kviqi puts the pull request's changes in its prompt instead of letting it run `git diff`, because a `git diff` with more options added could write files. kviqi posts its answer as the review.
 - **Limits:** a run in an empty folder stops after 10 minutes, and a coding or review run after 30. Gemini CLI reports token counts but no cost, so its runs show no cost in kviqi.
-- **Which login it uses:** your `gemini` login, `GEMINI_API_KEY` in `~/.config/kviqi/env`, or Vertex AI (below).
-- **Not tried on a live Gemini CLI yet.** It is built from the Gemini CLI docs and tested with a stand-in program. Tell us if a real run fails.
+- **Which login it uses:** a paid `GEMINI_API_KEY` in `~/.config/kviqi/env`, Vertex AI (below), or a Gemini Code Assist Standard or Enterprise login. Since June 2026, Gemini CLI no longer takes a personal Google login (free, Google AI Pro or Ultra): use Antigravity for that. A free API key lets Google's reviewers read what you send, so don't use one for private code.
+- **Not tried on a live Gemini CLI yet.** It is built from the Gemini CLI source (checked against 0.73) and tested with a stand-in program. Tell us if a real run fails.
+
+## Antigravity
+
+An agent set to Antigravity runs your own `agy`, Google's agent for personal Google AI plans, for any kind of agent.
+
+- **Your own machine only.** Google's terms allow another program to run the unmodified `agy` headlessly, but not to share one person's plan with others. So kviqi runs it only for your own agents on your own machine. A shared machine can't run it, even if `agy` is installed there.
+- **Its own settings for each run,** given with `--settings` and never saved. There's no terminal sandbox, so a command runs only if kviqi allows it. Anything else the run would have to ask about is refused, since nobody can answer.
+- **In an empty folder** (general agents, or any agent without a working copy): it gets the task and the thread, plus the kviqi tools. It can't edit files or run commands. Only a general agent can read web pages, but Antigravity has no setting to turn off its web search.
+- **Coding:** in the task's working copy, it can read and edit files there and run `git status`, `git diff` and the repository's test commands. Antigravity matches a command against the start of each allowed one. It can't change `.git` or `.agents`.
+- **Code review and planning:** in a read-only checkout, it can read files and run `git status`. kviqi puts the changes in its prompt.
+- **Only empty-folder runs get the kviqi tools.** `agy` only takes per-run MCP servers from a file in its working folder, and kviqi won't write into your repository.
+- **Your own setup still loads.** `agy` can't leave out your MCP servers, plugins, hooks or permission rules for one run, so keep them to what you'd let an agent use.
+- **Limits:** a run in an empty folder stops after 10 minutes, and a coding or review run after 30. It reports token counts but no cost.
+- **Which login it uses:** your own `agy` login. Run `agy` once in a terminal and sign in first: agents run it with no terminal, so it can't ask you then.
+- **Your data:** on a personal plan, Google may use what agents send for training, and people at Google may review it. Turn that off in Antigravity's settings before using it on private or company code.
+- **Not tried on the real `agy` yet.** It is built from the Antigravity docs and tested with a stand-in program. Tell us if a real run fails.
 
 ## Qwen Code
 
@@ -371,7 +387,7 @@ Neither is tried on the real program yet. They are built from the Codex and Curs
 
 Claude Code and Gemini CLI can get their models from Google Cloud Vertex AI instead of a personal login, so a company's Google Cloud project pays for and governs the calls. It's a setting of the machine: every Claude Code and Gemini agent on it uses Vertex.
 
-On the Runtimes page, tick **Use Google Cloud Vertex AI** and fill in the project and region before you copy the install command. On a machine that's already paired, run:
+On the Runtimes page, tick **Get models from Google Cloud Vertex AI** and fill in the project and region before you copy the install command. On a machine that's already paired, run:
 
 ```bash
 kviqi setup --vertex your-project --vertex-region europe-west1

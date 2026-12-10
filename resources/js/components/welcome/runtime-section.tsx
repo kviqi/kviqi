@@ -1,4 +1,7 @@
+import { Download } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { CheckList } from '@/components/welcome/check-list';
+import { TOOL_LIST } from '@/components/welcome/constants';
 import { SectionHeading } from '@/components/welcome/section-heading';
 import {
     TerminalBlock,
@@ -6,6 +9,7 @@ import {
     TerminalOutput,
 } from '@/components/welcome/terminal-block';
 import { WelcomeSection } from '@/components/welcome/welcome-section';
+import { DESKTOP_APP_DOWNLOAD_URL } from '@/lib/desktop-app';
 
 const RUNTIME_POINTS = [
     {
@@ -44,9 +48,21 @@ export function RuntimeSection() {
                 <SectionHeading
                     eyebrow="Runs on your machine"
                     title="Your agents use the tools you already have"
-                    description="A small program on your computer runs your agents with the tools you already have: Claude Code, Codex, Cursor, Gemini CLI or Qwen Code. Your own agents use your own login or API key, which stays on your machine."
+                    description={`A small program on your computer runs your agents with the tools you already have: ${TOOL_LIST}. Your own agents use your own login or API key, which stays on your machine.`}
                 />
                 <CheckList items={RUNTIME_POINTS} className="mt-6" />
+                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Button asChild variant="outline" className="min-h-11">
+                        <a href={DESKTOP_APP_DOWNLOAD_URL}>
+                            <Download aria-hidden />
+                            Download the desktop app for Linux
+                        </a>
+                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                        It has kviqi built in, so there's nothing else to
+                        install.
+                    </p>
+                </div>
             </div>
         </WelcomeSection>
     );

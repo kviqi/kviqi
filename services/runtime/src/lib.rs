@@ -1,7 +1,8 @@
 //! The kviqi runtime: pairs this machine with a kviqi server and runs the
 //! agents it is given, using the tools installed here.
 //!
-//! An app can embed it: [`daemon::from_config`] builds a daemon, and
+//! An app can embed it: [`daemon::connect`] builds a daemon from a server and
+//! token (or [`daemon::from_config`] from the saved config), and
 //! [`daemon::Daemon::run`] runs it until told to stop. The `kviqi` command
 //! (`main.rs`, `cli`, `service`, `launch_agent` and `run_at_login`) needs the default `cli` feature.
 

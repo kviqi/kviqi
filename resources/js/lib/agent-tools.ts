@@ -1,7 +1,10 @@
 type TRuntimeToolData = App.Actions.AgentRuntime.Data.RuntimeToolData;
 
+/** The stand-in agent every runtime has, for trying kviqi without an AI tool. */
+export const PRETEND_AGENT_TOOL = 'pretend';
+
 export const AGENT_TOOL_LABELS: Record<string, string> = {
-    pretend: 'Pretend agent',
+    [PRETEND_AGENT_TOOL]: 'Pretend agent',
     claude: 'Claude Code',
     gemini: 'Gemini CLI',
     codex: 'Codex',
@@ -9,6 +12,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
     'cursor-cloud': 'Cursor Cloud',
     api: 'API',
     qwen: 'Qwen Code',
+    antigravity: 'Antigravity',
 };
 
 /** Where a tool can get its model, other than its own login or key. */

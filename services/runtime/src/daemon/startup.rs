@@ -1,13 +1,16 @@
-//! Building a daemon from the saved config, and running it until it must stop.
+//! Building a daemon, from the saved config or from a server and token, and
+//! running it until it must stop.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result};
 
 use super::Daemon;
+use crate::adapters::antigravity::Antigravity;
 use crate::adapters::claude::Claude;
 use crate::adapters::codex::Codex;
 use crate::adapters::cursor::Cursor;
@@ -34,14 +37,51 @@ const RETRY_SECONDS: u64 = 0;
 /// How long to wait for running agents to stop before giving up on them.
 const STOP_TIMEOUT: Duration = Duration::from_secs(2);
 
-/// A daemon for the machine paired in `config_dir`: it reads the `env` file,
-/// checks the server's protocol, removes folders left by stopped runs, and
-/// finds the installed tools.
+/// Where a daemon connects, and with which runtime token.
+pub struct Connection {
+    pub server: String,
+    pub token: String,
+}
+
+/// Never shows the token.
+impl std::fmt::Debug for Connection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Connection")
+            .field("server", &self.server)
+            .field("token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// A daemon for the machine paired in `config_dir`: it reads the `env` file
+/// and the saved server and token, then builds the daemon as [`connect`] does.
 pub fn from_config(config_dir: &Path, capacity: i64) -> Result<Daemon> {
     let extra_env =
         config::load_environment_file(config_dir).context("Could not read the env file")?;
     let config = config::require(config_dir)?;
-    let client = runtime_client(&config.server, Some(&config.token));
+
+    connect(
+        &Connection {
+            server: config.server,
+            token: config.token,
+        },
+        working_copy::data_dir(config_dir),
+        extra_env,
+        capacity,
+    )
+}
+
+/// A daemon for `connection`, for an app that keeps the token itself: it
+/// checks the server's protocol, removes folders left by stopped runs, and
+/// finds the installed tools. Clones and worktrees go in `data_dir`, and
+/// `extra_env` adds variables that are not already set.
+pub fn connect(
+    connection: &Connection,
+    data_dir: PathBuf,
+    extra_env: Vec<(OsString, OsString)>,
+    capacity: i64,
+) -> Result<Daemon> {
+    let client = runtime_client(&connection.server, Some(&connection.token));
 
     ensure_same_protocol(&client)?;
 
@@ -55,8 +95,8 @@ pub fn from_config(config_dir: &Path, capacity: i64) -> Result<Daemon> {
     // in the same task's working copy at once.
     let base = ToolOptions {
         env: env.clone(),
-        server: Some(config.server.clone()),
-        data_dir: Some(working_copy::data_dir(config_dir)),
+        server: Some(connection.server.clone()),
+        data_dir: Some(data_dir),
         ..ToolOptions::new("")
     };
     let working_copies = Arc::new(WorkingCopies::new(
@@ -83,19 +123,24 @@ pub fn from_config(config_dir: &Path, capacity: i64) -> Result<Daemon> {
         entry::<Codex>(adapter, &working_copies),
         entry::<Cursor>(adapter, &working_copies),
         entry::<Qwen>(adapter, &working_copies),
+        entry::<Antigravity>(adapter, &working_copies),
     ]
     .into();
 
-    let mut secrets: Vec<String> = std::iter::once(config.token.clone())
+    let mut secrets: Vec<String> = std::iter::once(connection.token.clone())
         .chain(secret_values(&env))
         .collect();
     secrets.sort_unstable();
     secrets.dedup();
 
-    Ok(
-        Daemon::new(Arc::new(client), &config.server, adapters, tools, capacity)
-            .with_runtime_secrets(secrets),
+    Ok(Daemon::new(
+        Arc::new(client),
+        &connection.server,
+        adapters,
+        tools,
+        capacity,
     )
+    .with_runtime_secrets(secrets))
 }
 
 /// `T`'s adapter, under its id, with `options(id)` and the shared working copies.
@@ -117,6 +162,11 @@ impl Daemon {
     /// its reports. Running agents are then stopped and given a moment to clean
     /// up. `on_status` gets each line worth showing.
     pub fn run(&mut self, stop: &CancelToken, on_status: impl Fn(&str)) -> Result<()> {
+        // Agents stop as soon as `stop` is set, not only once a sync waiting
+        // on a slow server returns: an app may exit before that.
+        let stopping = self.stopping.clone();
+        stop.on_cancel(move || stopping.cancel());
+
         on_status(&format!(
             "kviqi {DAEMON_VERSION} connected to {}. Waiting for work...",
             self.server

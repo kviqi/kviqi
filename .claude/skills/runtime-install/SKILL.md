@@ -29,7 +29,7 @@ Agents run on a **runtime**: the `kviqi` program on someone's computer or server
 
 ## Install: the usual way
 
-On the kviqi server, open **Settings → Runtimes**, choose the system under **Connect this computer**, and select **Make the install command**. Run what it shows:
+On the kviqi server, open **Settings → Runtimes**, choose **This computer** under **Add a runtime**, pick the system, and select **Make the install command**. Run what it shows:
 
 ```bash
 curl -fsSL https://<server>/kviqi/install | sh -s -- --token <token>

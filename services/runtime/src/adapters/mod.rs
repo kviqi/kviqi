@@ -1,5 +1,6 @@
 //! The agents this runtime can run.
 
+pub mod antigravity;
 pub mod claude;
 pub mod codex;
 pub mod cursor;
@@ -13,6 +14,7 @@ pub mod run;
 pub mod tool;
 pub(crate) mod workspace;
 
+pub use antigravity::AntigravityAdapter;
 pub use claude::ClaudeAdapter;
 pub use codex::CodexAdapter;
 pub use cursor::CursorAdapter;

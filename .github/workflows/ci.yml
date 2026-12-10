@@ -10,15 +10,24 @@ concurrency:
 permissions:
   contents: read
 
+# Jobs run in a container, so they work the same on GitHub's runners and on a self-hosted one.
+# In the private repo the CI_RUNNER variable is `ci`: the self-hosted runners on the homelab Coder
+# VM, with their own rootless Docker. CI_IMAGE is the prebuilt image (ci-image.yml) with PHP and
+# Node, and the `ci-cache` volume keeps Composer and npm downloads between runs. Where they aren't
+# set, such as the public kviqi/kviqi (Actions is free there), GitHub's runners and a bare image.
 jobs:
   checks:
     name: Checks
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    container:
+      image: ${{ vars.CI_IMAGE || 'buildpack-deps:noble' }}
+      volumes: ['ci-cache:/cache']
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           php-version: '8.5'
+          prebuilt: ${{ vars.CI_IMAGE != '' }}
       - run: cp .env.example .env
       - run: php artisan key:generate
       - run: touch database/testing.sqlite
@@ -30,7 +39,10 @@ jobs:
 
   postgres:
     name: Tests on Postgres
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    container:
+      image: ${{ vars.CI_IMAGE || 'buildpack-deps:noble' }}
+      volumes: ['ci-cache:/cache']
     services:
       postgres:
         image: postgres:18
@@ -38,8 +50,6 @@ jobs:
           POSTGRES_DB: testing
           POSTGRES_USER: testing
           POSTGRES_PASSWORD: testing
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -h 127.0.0.1 -U testing"
           --health-interval 5s
@@ -48,7 +58,7 @@ jobs:
     env:
       APP_ENV: testing
       DB_CONNECTION: pgsql
-      DB_HOST: 127.0.0.1
+      DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: testing
       DB_USERNAME: testing
@@ -58,6 +68,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           php-version: '8.5'
+          prebuilt: ${{ vars.CI_IMAGE != '' }}
       - run: php artisan migrate --force
       - run: php artisan passport:keys --force
       - run: npm run build

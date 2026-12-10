@@ -443,7 +443,7 @@ class ReadOfficeFile
         $this->ensureWithinLimits(strlen($xml), $stat['comp_size'], $text->xmlBytesRead);
         $text->xmlBytesRead += strlen($xml);
 
-        return XMLReader::fromString($xml, null, LIBXML_NONET | LIBXML_NO_XXE | LIBXML_COMPACT | LIBXML_NOWARNING | LIBXML_NOERROR);
+        return XMLReader::fromString($xml, null, LIBXML_NONET | (defined('LIBXML_NO_XXE') ? LIBXML_NO_XXE : 0) | LIBXML_COMPACT | LIBXML_NOWARNING | LIBXML_NOERROR);
     }
 
     /**

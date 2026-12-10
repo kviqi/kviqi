@@ -341,6 +341,7 @@ describe('searching and reading', function (): void {
         expect($hits[0]->heading)->toBe('Termination');
         expect($hits[0]->snippet)->toContain('three months');
         expect(app(SearchProjectFiles::class)->handle([$fixture['container']->id], 'contract termination'))->toHaveCount(1);
+        expect(app(SearchProjectFiles::class)->handle([$fixture['container']->id], 'contract.md'))->not->toBeEmpty();
         expect(app(SearchProjectFiles::class)->handle([$fixture['container']->id], 'notice holidays'))->toBeEmpty();
     });
 

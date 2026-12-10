@@ -255,7 +255,7 @@ Plans, specs and decisions live in kviqi itself, in the kviqi launch project, ne
 
 ### Releases
 
-kviqi is developed in this private repo and published to the public `kviqi/kviqi` as one clean commit per release, with `CHANGELOG.md` as its notes and the `/changelog` page. Follow the `app-release` skill to release, and `runtime-release` for the `kviqi` runtime. Paths listed in `.publishignore` never go public.
+kviqi is developed in this private repo and published to the public `kviqi/kviqi` as one clean commit per release, with `CHANGELOG.md` as its notes and the `/changelog` page. Follow the `app-release` skill to release, `runtime-release` for the `kviqi` runtime, and `desktop-release` for the desktop app. Paths listed in `.publishignore` never go public.
 
 ---
 

@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use crate::api::InstanceData;
+use kviqi_api::generated::instance::InstanceData;
 
 /// The `/api/v1` version this app speaks.
 pub const SUPPORTED_API_VERSION: i64 = 1;
@@ -65,6 +65,13 @@ pub fn check_compatibility(instance: &InstanceData, app_version: &str) -> Result
     }
 }
 
+/// Whether this app is the side that is too old for the server, so updating
+/// it is the fix.
+pub fn app_is_too_old(instance: &InstanceData, app_version: &str) -> bool {
+    instance.api_version > SUPPORTED_API_VERSION
+        || compare_versions(app_version, &instance.min_desktop_version) == Some(Ordering::Less)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,6 +124,14 @@ mod tests {
         let error = check_compatibility(&instance(2, "0.1.0"), "0.1.0").unwrap_err();
         assert!(error.contains("API version 2"), "{error}");
         assert!(error.contains("Update kviqi desktop"), "{error}");
+    }
+
+    #[test]
+    fn knows_when_updating_the_app_is_the_fix() {
+        assert!(app_is_too_old(&instance(1, "0.3.0"), "0.2.9"));
+        assert!(app_is_too_old(&instance(2, "0.1.0"), "0.1.0"));
+        assert!(!app_is_too_old(&instance(0, "0.1.0"), "0.1.0"));
+        assert!(!app_is_too_old(&instance(1, "0.1.0"), "0.2.0"));
     }
 
     #[test]

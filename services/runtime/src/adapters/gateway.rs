@@ -7,9 +7,9 @@ use std::io;
 use std::path::Path;
 
 use kviqi_api::generated::agent_runtime::RunGatewayData;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::private_fs::write_private_file;
+use crate::private_fs::{create_private_dir, write_private_file};
 
 /// The MCP server's name, which `claude` puts in each tool's name.
 pub const SERVER_NAME: &str = "kviqi";
@@ -125,6 +125,17 @@ fn is_plain_path(path: &str) -> bool {
         && path
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"/_-.".contains(&byte))
+}
+
+/// Writes `server` as the kviqi entry of an `mcpServers` file at `path`, for a
+/// tool that reads its MCP servers from a file in its folder. The file holds
+/// the run's token, so its folder and the file are private.
+pub fn write_mcp_servers(path: &Path, server: Value) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        create_private_dir(folder, true)?;
+    }
+    let servers = json!({ "mcpServers": { SERVER_NAME: server } });
+    write_private_file(path, servers.to_string().as_bytes())
 }
 
 #[cfg(test)]

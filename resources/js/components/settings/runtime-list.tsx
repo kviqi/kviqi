@@ -5,16 +5,26 @@ import { toast } from 'sonner';
 import { ConfirmDestructiveDialog } from '@/components/confirm-destructive-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PRETEND_AGENT_TOOL, runtimeToolLabel } from '@/lib/agent-tools';
 import { formatRelativeTime } from '@/lib/format-relative-time';
 import { destroy } from '@/routes/runtimes';
 
 type TAgentRuntimeData = App.Actions.AgentRuntime.Data.AgentRuntimeData;
 
+/** What a runtime runs agents with: "Claude Code, Gemini CLI". The pretend agent is left out. */
+function toolsSummary(runtime: TAgentRuntimeData): string {
+    const labels = runtime.tools
+        .filter((tool) => tool.id !== PRETEND_AGENT_TOOL)
+        .map(runtimeToolLabel);
+
+    return labels.length > 0 ? labels.join(', ') : 'No AI tools found';
+}
+
 export interface IRuntimeListProps {
     runtimes: TAgentRuntimeData[];
 }
 
-/** The paired machines, each with a way to revoke it. */
+/** Your runtimes and the stack's shared ones, each with the tools it found and a way to revoke it. */
 export function RuntimeList({ runtimes }: IRuntimeListProps) {
     const [revoking, setRevoking] = useState<TAgentRuntimeData | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -29,9 +39,9 @@ export function RuntimeList({ runtimes }: IRuntimeListProps) {
             onStart: () => setIsProcessing(true),
             onSuccess: () => {
                 setRevoking(null);
-                toast.success('Machine revoked');
+                toast.success('Runtime revoked');
             },
-            onError: () => toast.error('The machine was not revoked'),
+            onError: () => toast.error('The runtime was not revoked'),
             onFinish: () => setIsProcessing(false),
         });
     };
@@ -43,10 +53,9 @@ export function RuntimeList({ runtimes }: IRuntimeListProps) {
                     className="mx-auto size-5 text-muted-foreground"
                     aria-hidden
                 />
-                <p className="mt-2 text-sm font-medium">No machines yet</p>
+                <p className="mt-2 text-sm font-medium">No runtimes yet</p>
                 <p className="mt-1 text-[13px] text-muted-foreground">
-                    Run the kviqi runtime on a machine, then approve its pairing
-                    code above.
+                    Add one below, so agents have somewhere to run.
                 </p>
             </div>
         );
@@ -80,6 +89,9 @@ export function RuntimeList({ runtimes }: IRuntimeListProps) {
                                     runtime.last_seen_at !== null &&
                                     ` · Last seen ${formatRelativeTime(runtime.last_seen_at)}`}
                             </p>
+                            <p className="text-xs text-muted-foreground">
+                                {toolsSummary(runtime)}
+                            </p>
                         </div>
                         {runtime.revoked_at === null && runtime.can_revoke ? (
                             <Button
@@ -96,9 +108,9 @@ export function RuntimeList({ runtimes }: IRuntimeListProps) {
 
             <ConfirmDestructiveDialog
                 open={revoking !== null}
-                title={`Revoke ${revoking?.name ?? 'this machine'}?`}
+                title={`Revoke ${revoking?.name ?? 'this runtime'}?`}
                 description={`It stops running ${revoking?.is_shared ? 'shared agents for everyone' : 'agents for you'} straight away, and has to be paired again to come back. This cannot be undone.`}
-                confirmLabel="Revoke machine"
+                confirmLabel="Revoke runtime"
                 isProcessing={isProcessing}
                 onOpenChange={(open) => {
                     if (!open) {

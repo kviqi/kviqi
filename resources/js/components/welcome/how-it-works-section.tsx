@@ -40,7 +40,7 @@ export function HowItWorksSection() {
             <SectionHeading
                 eyebrow="How it works"
                 title="From a tool on your laptop to a teammate in three steps"
-                description={`No new AI subscription. kviqi runs the official ${TOOL_LIST} you already have, with your own login.`}
+                description={`No new AI subscription. kviqi runs the official ${TOOL_LIST}, signed in with the plan you already pay for, or with your own API key, Google Vertex AI included.`}
             />
             <ol className="mt-11 grid gap-5 md:grid-cols-3">
                 {STEPS.map(({ title, description, Visual }, index) => (

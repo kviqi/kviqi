@@ -14,7 +14,3 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
-
-# GPUI is slow to run unoptimised. Optimising dependencies keeps debug builds usable.
-[profile.dev.package."*"]
-opt-level = 2

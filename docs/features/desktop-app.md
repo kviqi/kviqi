@@ -1,27 +1,43 @@
 # Desktop app
 
-A native kviqi app, built in Rust with [GPUI Kit](https://gpui-kit.com/). It lives in `apps/desktop`.
+kviqi in its own window, built with [Tauri](https://v2.tauri.app/). It lives in `apps/desktop`.
 
-This is the proof of concept. It runs on Linux only, and it hasn't been tried by hand against a real server yet. The browser version stays complete.
+The window shows your server's web app, so everything you can do in the browser works here too. It can also run your agents on this computer, with nothing else to install. Later versions add a tray icon, notifications and starting at login.
 
-## Install what it needs
+This is an early version, for Linux.
+
+## Install it
+
+Download the newest version from the [kviqi desktop releases](https://github.com/kviqi/desktop/releases/latest):
+
+- **Ubuntu or Debian:** the `.deb`. Install it with `sudo apt install ./kviqi_*_amd64.deb`, then start **kviqi** from your apps.
+- **Any other Linux:** the `.AppImage`. Put it somewhere of your own, such as `~/Applications`, make it runnable with `chmod +x kviqi_*_amd64.AppImage`, and start it. If it says no `fusermount` was found, install `fuse3`.
+
+`SHA256SUMS` in each release lets you check a download: `sha256sum --check --ignore-missing SHA256SUMS`.
+
+## Updates
+
+The app looks for a newer version when it starts and every six hours. It downloads it in the background, checks that kviqi signed it, then asks you to **Restart now** or **Later**. Restarting stops agents running on this computer for a moment. Later asks again next time you start the app.
+
+- The `.deb` asks for your password to install the update, as any system package does. If you cancel, it may ask once more in another window, then says the update failed. Nothing changes, and you can update next time.
+- The AppImage replaces itself, with no password.
+
+When your server needs a newer app, the connect page says so and shows **Update the app**.
+
+To look for updates, the app reads `latest.json` from the releases on GitHub. It sends nothing about you or your server.
+
+## Build it from source
 
 Install Rust with [rustup](https://rustup.rs/). It needs Rust 1.92 or later.
 
 Then the system libraries. On Ubuntu or Debian:
 
 ```bash
-sudo apt-get install build-essential cmake libwayland-dev libx11-dev libx11-xcb-dev \
-  libxkbcommon-dev libxkbcommon-x11-dev libfontconfig-dev libfreetype-dev \
-  libvulkan-dev libssl-dev libdbus-1-dev libzstd-dev
+sudo apt-get install build-essential curl wget file libssl-dev libxdo-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
 ```
 
-You also need:
-
-- **A working Vulkan driver.** GPUI draws with Vulkan.
-- **A keychain.** GNOME Keyring or KWallet must be running. The app keeps its token there.
-
-## Build and run
+Other Linux systems: see [Tauri's list](https://v2.tauri.app/start/prerequisites/#linux).
 
 From the repo root:
 
@@ -29,30 +45,49 @@ From the repo root:
 cargo run -p kviqi-desktop
 ```
 
-The first build takes a few minutes. If `cargo` isn't found, it's in `~/.cargo/bin`.
+The first build takes a few minutes. If `cargo` isn't found, it's in `~/.cargo/bin`. An app built from source never updates itself: pull the newest code and build it again.
 
-## Sign in
+## Connect to your server
 
-1. Enter your server's URL, such as `http://localhost:8000`, and press **Connect**. The app remembers it for next time.
-2. Press **Sign in with your browser**. The app shows a code.
-3. Press **Open the browser**, check that the code matches, and approve it. You approve in the browser, where you're already logged in, so the app never sees your password.
-4. The app signs you in by itself once you approve.
+1. Enter the address you open kviqi at in the browser, such as `https://kviqi.com` or `http://localhost:8000`, and press **Connect**.
+2. Sign in as you do in the browser. The app opens your dashboard.
 
-The app refuses a server it can't work with, and says so. That happens when the server's API is a different version, or when the server needs a newer app.
+Next time the app connects to the same server by itself, and you stay signed in.
 
-**What's saved:** the token is kept in the system keychain. Only the server URL is saved to a file, `~/.config/kviqi/desktop.json`. If the keychain isn't available, you stay signed in until you close the app.
+The app refuses a server it can't work with, and says why: when the address isn't a kviqi server, when the server needs a newer app, or when the server is too old for this app.
 
-## What it can do so far
+To use another server, press **Ctrl+Shift+S**.
 
-- The sidebar lists your containers: projects, sprints and lists.
-- Pick a container to see its open top-level tasks.
-- Pick a task to see its title, status, description and comment threads.
-- Write a comment, or press **Reply** on one to answer in its thread.
+## Using it
 
-For everything else, use the browser for now.
+- **Links to other sites**, such as links in task descriptions and pull request links, open in your normal browser.
+- **Signing in to an outside service**, for example when you add a connection, happens in the window and brings you back to kviqi.
+- **Alt+←** and **Alt+→** go back and forward, and **Ctrl+R** or **F5** reloads the page.
+- Starting the app again brings the open window to the front instead of opening a second one.
+- The window opens at the size and place you left it.
 
-## Sign out
+## Agents on this computer
 
-Press **Sign out** in the sidebar. The token is deleted on the server and in the keychain.
+The app can run your kviqi agents here, with the AI tools installed on this computer: Claude Code, Codex, Gemini CLI, Cursor or Qwen Code. It's the same runtime as the `kviqi` command, built in.
 
-If the server rejects the token, for example because you revoked it in API token settings or it expired, the app takes you back to sign-in.
+The first time you connect, the app shows **Agents on this computer**. Open it again any time with **Ctrl+Shift+A**.
+
+1. Press **Pair this computer and turn on**.
+2. The window shows kviqi's Runtimes page, asking you to approve this computer. Approve it.
+3. The app starts running agents. The page shows whether it's connected, how many agents are running, and which AI tools it found.
+
+Agents run while the app is open. Quitting stops them. Next time you open the app, it starts again by itself. Press **Turn off** to stop running agents here.
+
+If you install an AI tool while the app is open, quit the app and open it again so it finds the tool. The app finds tools in the folders your shell's `PATH` lists, such as the ones nvm adds, even when you start it from your apps menu. That works with bash, zsh and similar shells. With fish, start the app from a terminal, or install the tools in a folder on the system's `PATH`.
+
+**Already using the `kviqi` service?** The app won't run a second runtime next to it. Keep using the service, or stop it with `kviqi stop` and turn on the app's instead.
+
+**If you remove this computer** on the Runtimes page, the app stops running agents and forgets it. Turn it on again to pair it again.
+
+**Where its key is kept:** in your system keychain: GNOME Keyring, or KWallet with its Secret Service support turned on. A computer without one, such as WSL, keeps it in `~/.config/kviqi/desktop-runtime.json`, which only you can read. If your keychain is locked, the app says so instead: unlock it and turn on again. Agents' clones and worktrees go in `~/.local/share/com.kviqi.desktop/runtime`.
+
+## Good to know
+
+**Passkeys** may not work in the window on Linux. Sign in with your password and two-factor code instead.
+
+**What's saved:** the server's address and whether agents run here in `~/.config/kviqi/desktop.json`, the window's size and place, and your sign-in, the same way the browser keeps it, in `~/.local/share/com.kviqi.desktop`.

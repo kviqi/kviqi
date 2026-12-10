@@ -22,6 +22,25 @@ export interface IAgentRunsOnFieldProps {
     error?: string;
 }
 
+/** Why `tool` on `runtime` can't run an agent of `kind`, or null when it can. */
+function unavailableReason(
+    runtime: TAgentRuntimeData,
+    tool: string,
+    kind: TAgentKind,
+): string | null {
+    if (!isRunnableAgentTool(tool)) {
+        return 'coming soon';
+    }
+
+    if (runtime.agent_kinds !== null && !runtime.agent_kinds.includes(kind)) {
+        return 'not for this kind';
+    }
+
+    return runtime.unavailable_tools.includes(tool)
+        ? 'own machines only'
+        : null;
+}
+
 /** Picks the machine an agent runs on and the tool on it. */
 export function AgentRunsOnField({
     runtimes,
@@ -53,27 +72,23 @@ export function AgentRunsOnField({
                     {runtimes.flatMap((runtime) =>
                         runtime.tools.map((runtimeTool) => {
                             const optionValue = `${runtime.public_id}|${runtimeTool.id}`;
-                            const isRunnable = isRunnableAgentTool(
+                            const reason = unavailableReason(
+                                runtime,
                                 runtimeTool.id,
+                                kind,
                             );
-                            const runsKind =
-                                runtime.agent_kinds === null ||
-                                runtime.agent_kinds.includes(kind);
 
                             return (
                                 <SelectItem
                                     key={optionValue}
                                     value={optionValue}
-                                    disabled={!isRunnable || !runsKind}
+                                    disabled={reason !== null}
                                 >
                                     {runtime.name}{' '}
                                     <span className="text-muted-foreground">
                                         {runtime.is_shared ? '(shared) ' : ''}·{' '}
                                         {runtimeToolLabel(runtimeTool)}
-                                        {isRunnable ? '' : ' (coming soon)'}
-                                        {isRunnable && !runsKind
-                                            ? ' (not for this kind)'
-                                            : ''}
+                                        {reason === null ? '' : ` (${reason})`}
                                     </span>
                                 </SelectItem>
                             );

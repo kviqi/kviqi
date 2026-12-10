@@ -13,7 +13,7 @@ Installs download the latest release from the releases repo, `kviqi/runtime`, th
 
 ## 1. Pick the version
 
-Read the current one in `services/runtime/Cargo.toml`. Bump the minor (`0.9.0` → `0.10.0`) for anything people or the server notice: a new tool, a new kind of run, a changed flag. Bump the patch (`0.9.0` → `0.9.1`) for fixes only.
+Read the current one in `services/runtime/Cargo.toml`. Every release bumps the patch (`0.9.0` → `0.9.1`), a new tool or flag included. Bump the minor (`0.9.x` → `0.10.0`) only for a big release, and only when the owner says so.
 
 ## 2. Check what needs the server first
 

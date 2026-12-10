@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>kviqi</title>
+        <link rel="stylesheet" href="app.css" />
+        <script src="connect.js" defer></script>
+    </head>
+    <body>
+        <main>
+            <img src="logo.png" alt="" width="56" height="56" />
+            <h1>Connect to kviqi</h1>
+
+            <p id="connecting" class="muted" hidden>
+                Connecting to <span id="connecting-url"></span>…
+            </p>
+
+            <form id="connect-form" hidden>
+                <label for="server-url">Your server's address</label>
+                <input
+                    id="server-url"
+                    name="server-url"
+                    type="url"
+                    placeholder="https://kviqi.com"
+                    autocomplete="url"
+                    spellcheck="false"
+                    required
+                />
+                <p class="hint muted">
+                    The address you open kviqi at in the browser.
+                </p>
+                <p id="error" class="error" role="alert" hidden></p>
+                <button id="update-app" type="button" class="secondary" hidden>
+                    Update the app
+                </button>
+                <button type="submit">Connect</button>
+            </form>
+        </main>
+    </body>
+</html>

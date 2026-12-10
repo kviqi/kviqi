@@ -100,8 +100,8 @@ class SearchProjectFiles
     private function match(Builder $chunks, string $query, array $words): void
     {
         if (DB::connection()->getDriverName() === 'pgsql') {
-            $chunks->whereRaw("project_file_chunks.search_vector @@ websearch_to_tsquery('simple', ?)", [$query])
-                ->orderByRaw("ts_rank(project_file_chunks.search_vector, websearch_to_tsquery('simple', ?)) desc", [$query])
+            $chunks->whereRaw("project_file_chunks.search_vector @@ websearch_to_tsquery('simple', translate(?, '._/', '   '))", [$query])
+                ->orderByRaw("ts_rank(project_file_chunks.search_vector, websearch_to_tsquery('simple', translate(?, '._/', '   '))) desc", [$query])
                 ->orderBy('project_file_chunks.id');
 
             return;

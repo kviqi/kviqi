@@ -23,16 +23,21 @@ env:
 jobs:
   rust:
     name: Rust
-    runs-on: ubuntu-latest
+    # Same runner choice as ci.yml: the self-hosted `ci` runner in the private repo, GitHub's elsewhere.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    container:
+      image: rust:1-bookworm
+      # An init process reaps what the runtime's tests kill. Without one a killed child stays a
+      # zombie, and the tests that check it's gone fail.
+      options: --init
     steps:
       - uses: actions/checkout@v7
-      - name: Install GPUI's system libraries
+      - name: Install Tauri's system libraries
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig-dev libfreetype-dev libvulkan-dev libdbus-1-dev
+          apt-get update
+          apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      # CI only checks the code, so dependencies skip the optimised build that local runs use.
-      - run: cargo clippy --config 'profile.dev.package."*".opt-level=0' --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --config 'profile.dev.package."*".opt-level=0' --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked

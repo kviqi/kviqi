@@ -716,6 +716,7 @@ pub mod agent_runtime {
         #[serde(default)]
         pub revoked_at: Option<String>,
         pub tools: Vec<RuntimeToolData>,
+        pub unavailable_tools: Vec<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub default_model: Option<String>,
     }

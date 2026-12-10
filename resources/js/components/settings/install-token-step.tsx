@@ -7,9 +7,34 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { usePollWhile } from '@/hooks/use-poll-while';
 import { reloadRuntimes } from '@/lib/reload-runtimes';
+import { script, windowsScript } from '@/routes/runtime-install';
 import { installToken as installTokenRoute } from '@/routes/runtimes';
 
 type TInstallTokenData = App.Actions.AgentRuntime.Data.InstallTokenData;
+
+export type TPlatform = 'macos' | 'linux' | 'windows';
+
+/**
+ * The command that installs kviqi with this token: a shell pipe on macOS and
+ * Linux, PowerShell on Windows, where setup options go in an environment variable.
+ */
+export function installCommand(
+    platform: TPlatform,
+    serverUrl: string,
+    token: string,
+    setupArguments: string,
+): string {
+    if (platform !== 'windows') {
+        return `curl -fsSL ${serverUrl}${script.url()} | sh -s -- --token ${token}${setupArguments}`;
+    }
+
+    const setupVariable =
+        setupArguments === ''
+            ? ''
+            : `$env:KVIQI_SETUP_ARGS="${setupArguments.trim()}"; `;
+
+    return `$env:KVIQI_TOKEN="${token}"; ${setupVariable}irm ${serverUrl}${windowsScript.url()} | iex`;
+}
 
 /** An install token, and how many machines there were when it was made. */
 export interface IPendingInstall {
@@ -18,9 +43,10 @@ export interface IPendingInstall {
 }
 
 export interface IUsePendingInstallReturn {
-    pending: IPendingInstall | null;
     isConnected: boolean;
     isExpired: boolean;
+    /** The token to show, or null to offer one: none yet, or it expired before a machine paired. */
+    shown: IPendingInstall | null;
     /** Waits for a machine to pair with this new token. */
     start(token: TInstallTokenData): void;
 }
@@ -56,9 +82,9 @@ export function usePendingInstall(
     );
 
     return {
-        pending,
         isConnected,
         isExpired,
+        shown: isExpired && !isConnected ? null : pending,
         start: (token) => {
             setIsExpired(false);
             setPending({ token, runtimeCount });
@@ -70,7 +96,6 @@ export interface IInstallTokenButtonProps {
     label: string;
     /** A token for a machine the whole stack shares. Stack admins only. */
     shared?: boolean;
-    variant?: 'default' | 'outline';
     onToken(token: TInstallTokenData): void;
 }
 
@@ -78,7 +103,6 @@ export interface IInstallTokenButtonProps {
 export function InstallTokenButton({
     label,
     shared = false,
-    variant = 'default',
     onToken,
 }: IInstallTokenButtonProps) {
     return (
@@ -100,7 +124,6 @@ export function InstallTokenButton({
                     ) : null}
                     <Button
                         type="submit"
-                        variant={variant}
                         disabled={processing}
                         className="min-h-11 sm:min-h-9"
                     >
@@ -134,7 +157,7 @@ export function InstallTokenStatus({
                         aria-hidden
                         className="size-4 text-messages-done"
                     />
-                    Connected. It is listed under Machines.
+                    Connected. It's listed under Your runtimes.
                 </>
             ) : (
                 <>

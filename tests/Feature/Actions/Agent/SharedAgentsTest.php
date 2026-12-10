@@ -132,6 +132,31 @@ describe('shared agents', function (): void {
         ])), 'runtime_public_id');
     });
 
+    it('keeps Antigravity off shared machines, which share one person\'s plan', function (): void {
+        ['admin' => $admin, 'machine' => $shared] = sharedAgentFixture();
+        $shared->update(['capabilities' => ['tools' => [['id' => 'antigravity', 'version' => '1.5.27']]]]);
+
+        expect(app(ListRuntimes::class)->handle($admin)->firstWhere('public_id', $shared->public_id)->unavailable_tools)->toBe(['antigravity']);
+        expectValidationError(fn () => app(CreateAgent::class)->handle($admin, CreateAgentData::from([
+            'name' => 'Builder', 'kind' => 'coding', 'runtime_public_id' => $shared->public_id, 'tool' => 'antigravity',
+        ])), 'tool');
+    });
+
+    it('runs an agent with Antigravity on its owner\'s own machine', function (): void {
+        ['member' => $member] = sharedAgentFixture();
+        $own = AiRuntime::factory()->ownedBy($member)->create([
+            'capabilities' => ['tools' => [['id' => 'antigravity', 'version' => '1.5.27']]],
+        ]);
+
+        $agent = app(CreateAgent::class)->handle($member, CreateAgentData::from([
+            'name' => 'Aggie', 'kind' => 'coding', 'runtime_public_id' => $own->public_id, 'tool' => 'antigravity',
+        ]));
+
+        expect($agent->is_own)->toBeTrue()
+            ->and($agent->is_shared)->toBeFalse()
+            ->and(app(ListRuntimes::class)->handle($member)->firstWhere('public_id', $own->public_id)->unavailable_tools)->toBe([]);
+    });
+
     it('lets everyone in the stack see and start a shared agent, but only admins change it', function (): void {
         ['admin' => $admin, 'member' => $member, 'agent' => $agent] = sharedAgentFixture();
 

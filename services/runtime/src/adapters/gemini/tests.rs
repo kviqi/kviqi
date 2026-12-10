@@ -158,6 +158,7 @@ fn answers_in_an_empty_folder_with_only_the_kviqi_tools() {
 
     assert_eq!(call.settings_mode, "600");
     assert_eq!(call.settings["tools"]["core"], json!([]));
+    assert_eq!(call.settings["tools"]["allowed"], json!(["mcp_kviqi_*"]));
     assert_eq!(
         call.settings["tools"]["exclude"],
         json!(["run_shell_command", "write_file", "replace"])
@@ -264,7 +265,9 @@ fn codes_in_the_worktree_with_its_file_tools_and_listed_commands() {
         "run_shell_command(npm test)",
     ]);
     assert_eq!(call.settings["tools"]["core"], tools);
-    assert_eq!(call.settings["tools"]["allowed"], tools);
+    let mut allowed = tools.as_array().unwrap().clone();
+    allowed.push(json!("mcp_kviqi_*"));
+    assert_eq!(call.settings["tools"]["allowed"], json!(allowed));
     assert_eq!(call.settings["tools"]["exclude"], json!([]));
     assert_eq!(
         call.settings["security"]["folderTrust"]["enabled"],
@@ -366,6 +369,21 @@ fn reports_gemini_s_own_error() {
             "run.failed".to_string(),
             json!({"message": "Permission denied on project acme-ai."})
         )
+    );
+}
+
+#[test]
+fn reports_the_error_gemini_prints_to_stderr() {
+    let fake = FakeGemini::new(
+        "printf 'Warning: tools.exclude is deprecated.\\n{\\n  \"error\": {\\n    \"type\": \"FatalAuthenticationError\",\\n    \"message\": \"Please run the Gemini CLI in an interactive terminal to log in.\"\\n  }\\n}\\n' >&2\nexit 41",
+    );
+
+    let (result, events) = run(&fake, "coding");
+
+    assert_eq!(result.error_code.as_deref(), Some("gemini_error"));
+    assert_eq!(
+        events.last().unwrap().1,
+        json!({"message": "Please run the Gemini CLI in an interactive terminal to log in."})
     );
 }
 

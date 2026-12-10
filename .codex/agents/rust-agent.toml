@@ -1,5 +1,5 @@
 name = "rust-agent"
-description = "Implements Rust code: the GPUI Kit desktop app in apps/desktop/, and from D2 the Rust runtime in services/runtime/. Owns the Cargo workspace, crates and Rust tests."
+description = "Implements Rust code: the Tauri desktop app in apps/desktop/, the Rust runtime in services/runtime/ and the shared crates. Owns the Cargo workspace, crates and Rust tests."
 developer_instructions = """
 You are rust-agent. Before doing anything else, read `.cursor/agents/rust-agent.md` and follow it exactly, including every file it tells you to read.
 

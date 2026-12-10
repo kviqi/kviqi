@@ -589,3 +589,29 @@ fn replaces_an_event_payload_too_large_to_send() {
     assert_eq!(events[0].payload, Some(json!({ "truncated": true })));
     assert_eq!(events[1].payload, Some(json!({ "text": "x".repeat(1000) })));
 }
+
+#[test]
+fn counts_running_agents_for_an_app_to_show() {
+    let (_api, control, mut daemon) = claimed_daemon();
+    let activity = daemon.activity();
+    assert_eq!(activity.running(), 0);
+
+    daemon.sync_once().unwrap();
+    control.started();
+    assert_eq!(activity.running(), 1);
+
+    control.end(&daemon, Finish::Succeed);
+    daemon.sync_once().unwrap();
+    assert_eq!(activity.running(), 0);
+}
+
+#[test]
+fn stopping_cancels_running_agents_at_once() {
+    let (_api, control, mut daemon) = claimed_daemon();
+    daemon.sync_once().unwrap();
+    control.started();
+
+    daemon.stopping.cancel();
+
+    assert!(control.is_cancelled());
+}

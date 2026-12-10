@@ -14,8 +14,8 @@ class ResolveAgentRuntime
     /**
      * An agent runs on a machine its owner paired or, set up by a stack admin, on a shared
      * machine of the stack, with a tool found on that machine. A shared agent stays on shared
-     * machines, so it never ends up on one person's computer. Some runtimes, such as Cursor
-     * Cloud, run only some kinds of agent.
+     * machines, so it never ends up on one person's computer, and a personal tool stays off
+     * them. Some runtimes, such as Cursor Cloud, run only some kinds of agent.
      *
      * @param  AiAgent|null  $agent  the agent being changed, with its `runtime` loaded
      *
@@ -40,6 +40,12 @@ class ResolveAgentRuntime
         if (! $runtime->hasTool($tool)) {
             throw ValidationException::withMessages([
                 'tool' => ['That tool was not found on this machine.'],
+            ]);
+        }
+
+        if (in_array($tool, $runtime->unavailableTools(), true)) {
+            throw ValidationException::withMessages([
+                'tool' => ['That tool runs only on your own machine, for your own agents.'],
             ]);
         }
 

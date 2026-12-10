@@ -415,6 +415,7 @@ declare namespace App {
                     readonly last_seen_at: string | null;
                     readonly revoked_at: string | null;
                     readonly tools: App.Actions.AgentRuntime.Data.RuntimeToolData[];
+                    readonly unavailable_tools: string[];
                     readonly default_model: string | null;
                 };
                 export type ApprovePairingData = {

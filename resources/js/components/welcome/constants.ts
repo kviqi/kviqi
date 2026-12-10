@@ -9,12 +9,20 @@ export const GITHUB_URL = 'https://github.com/kviqi/kviqi';
 /** kviqi's licence, as its SPDX id. */
 export const LICENSE_NAME = 'FSL-1.1-MIT';
 
-/** The AI tools kviqi can run an agent with, in the order the hero cycles through them. */
-export const AGENT_TOOLS = ['claude', 'codex', 'cursor', 'gemini', 'qwen'].map(
-    agentToolLabel,
-);
+/** kviqi's licence text on GitHub. */
+export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE.md`;
 
-/** "Claude Code, Codex, Cursor, Gemini CLI or Qwen Code". */
+/** The AI tools kviqi can run an agent with, in the order the hero cycles through them. */
+export const AGENT_TOOLS = [
+    'claude',
+    'codex',
+    'cursor',
+    'antigravity',
+    'gemini',
+    'qwen',
+].map(agentToolLabel);
+
+/** "Claude Code, Codex, Cursor, Antigravity, Gemini CLI or Qwen Code". */
 export const TOOL_LIST = new Intl.ListFormat('en', {
     type: 'disjunction',
 }).format(AGENT_TOOLS);

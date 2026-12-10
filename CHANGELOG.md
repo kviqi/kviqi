@@ -2,6 +2,32 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.1 - 2026-12-09
+
+A desktop app for Linux that runs your agents, and agents with Google's Antigravity.
+
+### New
+
+- **The kviqi desktop app for Linux.** It opens your kviqi server in its own window and runs your agents on your computer while it's open, with nothing else to install. It updates itself. Download it from the front page or the Runtimes page.
+- **Antigravity agents.** Run an agent with your own Antigravity login, on your own computer. Google's terms don't let one person's plan be shared, so it doesn't run on shared machines.
+
+### Improved
+
+- **The Runtimes page is easier to follow.** Pick what to add (this computer, a shared machine, Cursor Cloud or an API machine) and follow the numbered steps. Getting models from Google Cloud Vertex AI is one checkbox.
+- A link to approve a computer now opens its own **Approve this computer** card.
+- Gemini CLI agents can use kviqi's tools, and show Gemini's error when a run fails.
+
+### Fixed
+
+- Word, Excel and PowerPoint files are read again on servers with an older libxml.
+- Searching project files on Postgres finds words in file names, such as "contract" in `contract.md`.
+- Two emoji in a row are no longer accepted as one agent picture or reaction.
+
+### Self-hosting
+
+- Antigravity agents, and the Gemini CLI fixes, need the desktop app 0.1.1.
+- A migration rebuilds the project file search index on Postgres. It can take a moment if you have many files.
+
 ## 0.2.0 - 2026-12-07
 
 Work on many tasks at once, and chat with an agent right beside your task list.

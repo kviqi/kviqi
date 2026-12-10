@@ -33,7 +33,7 @@ use super::run::{ToolName, fail, read_result, run_tool};
 use super::tool::{Invocation, Tool, ToolAdapter, ToolOptions};
 use super::workspace::{Commands, Workspace};
 use crate::cancel::CancelToken;
-use crate::private_fs::{create_private_dir, write_private_file};
+use crate::private_fs::write_private_file;
 use crate::process;
 use crate::types::{AdapterError, AdapterResult, Emitter, as_text};
 
@@ -188,17 +188,11 @@ fn build_config(workspace: Workspace<'_>, endpoint: Option<&GatewayEndpoint>) ->
 
 /// The kviqi gateway as the run's MCP server, in `dir`'s `.cursor` folder.
 fn write_mcp_file(dir: &Path, endpoint: &GatewayEndpoint) -> std::io::Result<()> {
-    let path = dir.join(MCP_FILE);
-    if let Some(folder) = path.parent() {
-        create_private_dir(folder, true)?;
-    }
-    let servers = json!({
-        "mcpServers": {
-            gateway::SERVER_NAME: {
-                "url": endpoint.url,
-                "headers": { "Authorization": endpoint.authorization() },
-            },
-        },
-    });
-    write_private_file(&path, servers.to_string().as_bytes())
+    gateway::write_mcp_servers(
+        &dir.join(MCP_FILE),
+        json!({
+            "url": endpoint.url,
+            "headers": { "Authorization": endpoint.authorization() },
+        }),
+    )
 }

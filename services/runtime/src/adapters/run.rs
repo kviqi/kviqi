@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 
 use super::gateway;
-use super::{codex, cursor, gemini, qwen};
+use super::{antigravity, codex, cursor, gemini, qwen};
 use crate::cancel::CancelToken;
 use crate::process::{self, Finished, Limits};
 use crate::redact::last_bytes;
@@ -20,7 +20,8 @@ pub const TIME_LIMIT: Duration = Duration::from_secs(10 * 60);
 pub const RUN_DIR_PREFIX: &str = "kviqi-run-";
 /// What a run stopped by a signal can leave in its folder: the kviqi tools'
 /// config for Claude Code, Gemini CLI or Qwen Code, whose token has expired
-/// by then, Codex's answer, and Cursor's settings and MCP servers.
+/// by then, Codex's answer, and Cursor's and Antigravity's settings and
+/// MCP servers.
 pub const RUN_DIR_LEFTOVERS: &[&str] = &[
     gateway::CONFIG_FILE,
     gemini::SETTINGS_FILE,
@@ -28,6 +29,8 @@ pub const RUN_DIR_LEFTOVERS: &[&str] = &[
     codex::ANSWER_FILE,
     cursor::CONFIG_FILE,
     cursor::MCP_FILE,
+    antigravity::SETTINGS_FILE,
+    antigravity::MCP_FILE,
 ];
 /// The most a tool may print before it is stopped.
 pub const MAX_OUTPUT_BYTES: usize = 10 * 1024 * 1024;

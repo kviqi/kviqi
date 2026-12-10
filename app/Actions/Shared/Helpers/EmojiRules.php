@@ -16,8 +16,13 @@ class EmojiRules
     /** What an agent's picture says when it is not one emoji. */
     public const string PICTURE_MESSAGE = 'The picture must be a single emoji.';
 
-    /** One grapheme (an emoji with its modifiers and joiners) that starts with a pictograph or a flag letter. */
-    private const string EMOJI_PATTERN = '/^(?=[\p{Extended_Pictographic}\p{Regional_Indicator}])\X\z/u';
+    /**
+     * One emoji, written out rather than read as one grapheme with `\X`: PCRE before 10.43, as on
+     * Ubuntu 24.04, reads two pictographs in a row as one. A flag is two flag letters. Otherwise
+     * pictographs, each with optional variation selectors, skin tones or tags, joined by
+     * zero-width joiners, as in 🧑🏽‍💻.
+     */
+    private const string EMOJI_PATTERN = '/^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\x{FE0F}\x{1F3FB}-\x{1F3FF}\x{E0020}-\x{E007F}]*(?:\x{200D}\p{Extended_Pictographic}[\x{FE0F}\x{1F3FB}-\x{1F3FF}\x{E0020}-\x{E007F}]*)*)\z/u';
 
     /**
      * A string that is one emoji. Callers add `required` or `nullable`.

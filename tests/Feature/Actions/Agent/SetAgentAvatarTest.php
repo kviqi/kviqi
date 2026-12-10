@@ -40,6 +40,7 @@ describe('SetAgentAvatar action', function (): void {
         'with a variation selector' => ['🛠️'],
         'with a skin tone' => ['👍🏽'],
         'joined with a zero-width joiner' => ['🧑‍💻'],
+        'three joined with two joiners' => ['👨‍👩‍👧'],
         'a flag' => ['🇩🇰'],
     ]);
 
@@ -50,6 +51,9 @@ describe('SetAgentAvatar action', function (): void {
         'a letter' => ['A'],
         'text' => ['robot'],
         'two emoji' => ['🔭🚀'],
+        'a joined emoji and another' => ['🧑‍💻🚀'],
+        'two emoji and a stray joiner' => ["🔭🚀\u{200D}"],
+        'two flags' => ['🇩🇰🇸🇪'],
         'an emoji and text' => ['🔭 Scout'],
         'an emoji and a newline' => ["🔭\n"],
         'a number' => [7],

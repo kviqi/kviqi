@@ -1,5 +1,6 @@
-# Publishes a release of kviqi to the public repo, kviqi/kviqi, when a version tag such as
-# `v0.2.0` is pushed, or by hand from the Actions tab. It runs `php artisan kviqi:publish-release`:
+# Publishes a release of kviqi to the public repo, kviqi/kviqi, when the "Release" workflow runs
+# with "Publish" ticked, or by hand from the Actions tab for a release that is already tagged.
+# It runs `php artisan kviqi:publish-release`:
 # one clean commit of the files at the tag, without the paths in .publishignore, with the
 # changelog entry as the release notes. The same command runs on a laptop (the app-release skill).
 #
@@ -8,12 +9,15 @@
 name: Publish kviqi
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
         description: The release to publish, such as 0.2.0. Its tag must already exist.
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
         required: true
 
 concurrency:
@@ -27,11 +31,15 @@ jobs:
   publish:
     # Runs only in the private repo. Each release copies this file to kviqi/kviqi, which has no release secrets.
     if: github.repository == 'morten-from/containers-and-tasks'
-    runs-on: ubuntu-latest
+    # The self-hosted runner when CI_RUNNER is set, as in ci.yml.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    container: buildpack-deps:noble
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Install gh
+        run: apt-get update -qq && apt-get install -y -qq gh >/dev/null
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'

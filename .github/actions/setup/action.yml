@@ -5,23 +5,30 @@ inputs:
   php-version:
     description: PHP version to install
     required: true
+  prebuilt:
+    description: The job runs in the CI image (.github/ci/Dockerfile), which has PHP and Node, and caches dependencies in its /cache volume
+    default: 'false'
 
 runs:
   using: composite
   steps:
-    - uses: shivammathur/setup-php@v2
+    - if: inputs.prebuilt != 'true'
+      uses: shivammathur/setup-php@v2
       with:
         php-version: ${{ inputs.php-version }}
         extensions: pdo_sqlite, pdo_pgsql, intl, zip
         coverage: none
-    - uses: actions/setup-node@v4
+    - if: inputs.prebuilt != 'true'
+      uses: actions/setup-node@v4
       with:
         node-version: '22'
         cache: npm
-    - id: composer-cache
+    - if: inputs.prebuilt != 'true'
+      id: composer-cache
       shell: bash
       run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - if: inputs.prebuilt != 'true'
+      uses: actions/cache@v4
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: composer-${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
@@ -29,4 +36,4 @@ runs:
     - shell: bash
       run: composer install --no-interaction --prefer-dist
     - shell: bash
-      run: npm ci
+      run: npm ci --prefer-offline --no-audit --no-fund

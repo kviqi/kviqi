@@ -108,6 +108,27 @@ class AiRuntime extends Model
         return array_values($this->capabilities['tools'] ?? []);
     }
 
+    /**
+     * Tools whose terms don't let one person's plan do anyone else's work, so they run only
+     * personal agents on their owner's own machine: Antigravity signs in with a personal
+     * Google AI plan.
+     */
+    private const PERSONAL_TOOLS = ['antigravity'];
+
+    /**
+     * The tools found here that this runtime still can't run: personal tools on a shared machine.
+     *
+     * @return list<string>
+     */
+    public function unavailableTools(): array
+    {
+        if (! $this->is_shared) {
+            return [];
+        }
+
+        return array_values(array_intersect(array_column($this->tools(), 'id'), self::PERSONAL_TOOLS));
+    }
+
     public function hasTool(string $tool): bool
     {
         return in_array($tool, array_column($this->tools(), 'id'), true);

@@ -59,6 +59,8 @@ class AgentRuntimeController extends Controller
 
         $this->approvePairing->handle($request->user(), $data);
 
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Approved. The computer connects in a few seconds.')]);
+
         return redirect()->route('runtimes.index');
     }
 
