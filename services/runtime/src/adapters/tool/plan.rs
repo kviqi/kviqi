@@ -10,18 +10,19 @@ use super::{RunFolder, Tool, ToolAdapter, step_failed};
 use crate::adapters::workspace::Purpose;
 use crate::cancel::CancelToken;
 use crate::types::{AdapterError, AdapterResult, Emitter};
-use crate::working_copy::PlanSpec;
+use crate::working_copy::{PlanSpec, WorkingCopies};
 
 impl<T: Tool> ToolAdapter<T> {
     pub(super) fn plan(
         &self,
         manifest: &RunManifestData,
         spec: &PlanSpec,
+        working_copies: &WorkingCopies,
         run_folder: RunFolder<'_>,
         emit: &Emitter,
         cancel: &CancelToken,
     ) -> Result<AdapterResult, AdapterError> {
-        let plan_copy = match self.working_copies.prepare_plan(spec, emit, cancel) {
+        let plan_copy = match working_copies.prepare_plan(spec, emit, cancel) {
             Ok(plan_copy) => plan_copy,
             Err(error) => return step_failed(error, emit),
         };

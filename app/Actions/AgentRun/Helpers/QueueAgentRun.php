@@ -241,10 +241,7 @@ class QueueAgentRun
      */
     private function runtimeReadsCodeForPlanning(AiAgent $agent): bool
     {
-        $version = $this->runtimeOf($agent)?->daemon_version;
-
-        return is_string($version) && preg_match('/^\d+\.\d+\.\d+/', $version) === 1
-            && version_compare($version, self::PLANNING_RUNTIME_VERSION, '>=');
+        return $this->runtimeOf($agent)?->runsAtLeast(self::PLANNING_RUNTIME_VERSION) === true;
     }
 
     /**

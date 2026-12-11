@@ -25,7 +25,8 @@ use Illuminate\Database\Eloquent\Builder;
  * A run sees what the person who asked for it could see, but only in the run's
  * stack, and only in stack-wide containers plus the containers its own task is
  * placed in, and those of the tasks its conversation is about. Invited-only
- * containers stay out unless one of those tasks is in them. It writes only on its
+ * containers stay out unless one of those tasks is in them, or the run answers the
+ * person in their own direct conversation with the agent. It writes only on its
  * own task, the tasks its conversation is about, and their subtasks, and calls only
  * the tools granted on its token. A run with its own grant (a routine's run) also reaches its
  * scope, writes only on tasks there, and does with each tool what its grant says. The agent's own user is
@@ -39,6 +40,8 @@ class RunGatewayContext extends ToolAccess
 
     private ?User $viewer = null;
 
+    private ?bool $answersPrivately = null;
+
     /**
      * Act for this live token, loaded with `attempt.run.agent.user` and `attempt.run.requester`.
      */
@@ -48,6 +51,7 @@ class RunGatewayContext extends ToolAccess
         app()->instance(ToolAccess::class, $this);
         $this->token = $token;
         $this->viewer = null;
+        $this->answersPrivately = null;
         $this->forgetAllowedContainers();
     }
 
@@ -124,19 +128,24 @@ class RunGatewayContext extends ToolAccess
     /**
      * The containers a run could reach: stack-wide ones, and its own (`AiRun::ownContainerIds()`):
      * those holding its task, or a task its conversation is about, as its main container or a
-     * secondary placement, the project whose channel it answers in, and its scope.
+     * secondary placement, the project whose channel it answers in, and its scope. Every one,
+     * when a run without its own grant `answersPrivately()`.
      *
      * @return Builder<Container>
      */
     protected function candidateContainers(): Builder
     {
-        $ownContainerIds = $this->run()->ownContainerIds();
+        $run = $this->run();
 
         return Container::query()
             ->withoutGlobalScope('stack')
-            ->where(fn (Builder $reachable) => $reachable
-                ->where('visibility', ContainerVisibility::Stack->value)
-                ->when($ownContainerIds !== [], fn (Builder $own) => $own->orWhereIn('id', $ownContainerIds)));
+            ->unless(! $run->hasOwnGrant() && $this->answersPrivately(), function (Builder $containers) use ($run): void {
+                $ownContainerIds = $run->ownContainerIds();
+
+                $containers->where(fn (Builder $reachable) => $reachable
+                    ->where('visibility', ContainerVisibility::Stack->value)
+                    ->when($ownContainerIds !== [], fn (Builder $own) => $own->orWhereIn('id', $ownContainerIds)));
+            });
     }
 
     /**
@@ -197,20 +206,27 @@ class RunGatewayContext extends ToolAccess
 
     /**
      * Whether the run may be told a routine's private parts: its instructions, scope, where its
-     * answer goes, and its runs' answers and emails. Only when the run answers the person in
-     * their own conversation with the agent, and the routine's scope is one the run can reach.
+     * answer goes, and its runs' answers and emails. Only when it `answersPrivately()`, and the
+     * routine's scope is one the run can reach.
      */
     public function mayShowRoutine(AiRoutine $routine): bool
     {
+        return $this->answersPrivately() && ($routine->container_id === null || in_array((int) $routine->container_id, $this->allowedContainerIds(), true));
+    }
+
+    /**
+     * Whether the run answers the person in their own direct conversation with the agent, so
+     * only that person reads what it says.
+     */
+    protected function answersPrivately(): bool
+    {
         $conversationId = $this->run()->conversation_id;
 
-        $answersPrivately = $conversationId !== null && Conversation::query()
+        return $this->answersPrivately ??= $conversationId !== null && Conversation::query()
             ->withoutGlobalScope('stack')
             ->whereKey($conversationId)
             ->where('kind', ConversationKind::Direct)
             ->exists();
-
-        return $answersPrivately && ($routine->container_id === null || in_array((int) $routine->container_id, $this->allowedContainerIds(), true));
     }
 
     /**

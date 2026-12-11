@@ -48,11 +48,11 @@ class PrepareRoutineAttributes
         $this->routineAccess->ensureDelivery($owner, $delivery, $scope);
 
         if ($delivery->kind === RoutineDeliveryKind::Email) {
-            $this->routineMail->ensureAvailable('delivery.kind');
+            $this->routineMail->ensureAvailable('delivery.kind', (int) $owner->stack_id);
         }
 
         if ($permissions->email !== RoutinePermission::Off) {
-            $this->routineMail->ensureAvailable('permissions.email');
+            $this->routineMail->ensureAvailable('permissions.email', (int) $owner->stack_id);
         }
 
         return new PreparedRoutine(

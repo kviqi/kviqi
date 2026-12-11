@@ -19,6 +19,10 @@ const DescriptionUnderline = Underline.extend({
     },
 });
 
+/**
+ * Task items are matched by `data-checked`, because Tiptap's task-item node view
+ * does not put `data-type` on its `li`.
+ */
 const EDITOR_CLASS_NAME = [
     'max-h-80 overflow-y-auto',
     '[&_.ProseMirror_h1]:mb-2 [&_.ProseMirror_h1]:text-lg [&_.ProseMirror_h1]:font-semibold',
@@ -27,9 +31,11 @@ const EDITOR_CLASS_NAME = [
     '[&_.ProseMirror_ul]:my-1 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5',
     '[&_.ProseMirror_ol]:my-1 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5',
     '[&_.ProseMirror_ul[data-type=taskList]]:list-none [&_.ProseMirror_ul[data-type=taskList]]:pl-0',
-    '[&_.ProseMirror_li[data-type=taskItem]]:flex [&_.ProseMirror_li[data-type=taskItem]]:items-start [&_.ProseMirror_li[data-type=taskItem]]:gap-2',
-    '[&_.ProseMirror_li[data-type=taskItem]>label]:mt-1',
-    '[&_.ProseMirror_li[data-type=taskItem]>div]:min-w-0 [&_.ProseMirror_li[data-type=taskItem]>div]:flex-1',
+    '[&_.ProseMirror_li[data-checked]]:flex [&_.ProseMirror_li[data-checked]]:gap-2',
+    '[&_.ProseMirror_li[data-checked]>label]:flex [&_.ProseMirror_li[data-checked]>label]:h-[1lh] [&_.ProseMirror_li[data-checked]>label]:shrink-0 [&_.ProseMirror_li[data-checked]>label]:items-center',
+    '[&_.ProseMirror_li[data-checked]>div]:min-w-0 [&_.ProseMirror_li[data-checked]>div]:flex-1',
+    '[&_.ProseMirror_li[data-checked]>div>p]:my-0',
+    '[&_.ProseMirror_li[data-checked=true]>div>p]:text-muted-foreground [&_.ProseMirror_li[data-checked=true]>div>p]:line-through',
     '[&_.ProseMirror_:not(pre)>code]:rounded [&_.ProseMirror_:not(pre)>code]:bg-muted [&_.ProseMirror_:not(pre)>code]:px-1 [&_.ProseMirror_:not(pre)>code]:font-mono [&_.ProseMirror_:not(pre)>code]:text-[12.5px]',
     '[&_.ProseMirror_pre]:my-2 [&_.ProseMirror_pre]:overflow-x-auto [&_.ProseMirror_pre]:rounded-md [&_.ProseMirror_pre]:bg-muted [&_.ProseMirror_pre]:p-3 [&_.ProseMirror_pre]:font-mono [&_.ProseMirror_pre]:text-[12.5px]',
     '[&_.ProseMirror_p.is-editor-empty:first-child]:before:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child]:before:float-left [&_.ProseMirror_p.is-editor-empty:first-child]:before:h-0 [&_.ProseMirror_p.is-editor-empty:first-child]:before:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',

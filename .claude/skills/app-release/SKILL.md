@@ -18,14 +18,16 @@ Publishing is outward-facing and can't be taken back, so **never tag or publish 
 
 ## Steps
 
-1. **Start from main.** It is up to date and clean. Run `composer checks` and the tests of what changed. CI may not run, so don't count on it.
+1. **Start from main.** It is up to date and clean. Run `composer checks` and the tests of what changed. CI runs on main only inside Release.
 2. **Find what changed** since the last release tag: `git describe --tags --match 'v*' --abbrev=0`, then `git log --first-parent --format='%s' <tag>..main` and the merged pull requests (`gh pr list --state merged --base main --search "merged:>=<date of the tag>"`). Read their descriptions, not just the titles.
 3. **Pick the version.** It's `0.x` for now. Every release bumps the patch (`0.2.0` → `0.2.1`), new features included, so the numbers stay calm. Bump the minor (`0.2.x` → `0.3.0`) only for a big release, and only when the owner says so.
 4. **Write the entry** at the top of `CHANGELOG.md`, below the intro (format and style below).
 5. **Open a pull request** with only that change, titled `Release <version>`, and merge it once the owner agrees.
 6. **Check what would go public**, on main after the merge: `git tag v<version>` locally, then `php artisan kviqi:publish-release <version> --dry-run`, then `git tag -d v<version>`. It needs no token. It says what it left out and where the copy is. Look through it for anything private: a new internal doc, a machine's address, a person's name or email. A path that must stay private goes in `.publishignore`, in a pull request before the release.
 7. **Release:** in the Actions tab, run **Release** (`.github/workflows/release.yml`) with the version, or `gh workflow run release.yml -f version=<version>` (add `-f publish=false` to skip the public repo). Pushing to main never releases anything; this is the only way kviqi.com changes. It:
-   - checks that main's `CHANGELOG.md` has the entry, that CI passed on main's latest commit, and that the tag is new, then tags that commit `v<version>`;
+   - checks that main's `CHANGELOG.md` has the entry and that the tag is new;
+   - runs CI on main's latest commit. Pushes to main don't run CI, so this is where the merged result is tested. If it fails, nothing is tagged or deployed;
+   - tags that commit `v<version>`;
    - runs **Deploy kviqi.com** (`deploy.yml`), which puts the release live. If `/up` fails after the switch, it puts the previous release back and fails;
    - runs **Publish kviqi** (`publish-release.yml`) unless publishing is off. It publishes with the `KVIQI_RELEASES_TOKEN` secret; a 401 or 403 means the secret has expired: tell the owner.
 

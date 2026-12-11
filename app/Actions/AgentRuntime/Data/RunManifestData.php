@@ -11,7 +11,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * Everything a daemon receives when it claims a run. This server always sends
  * `gateway` and `skills`; they are nullable so a newer runtime still accepts an
- * older server.
+ * older server. `github` is only there for a shared agent's run on a repository
+ * when the stack has a kviqi GitHub App.
  */
 #[TypeScript]
 class RunManifestData extends Data
@@ -30,12 +31,13 @@ class RunManifestData extends Data
         public readonly ?RunGatewayData $gateway,
         #[DataCollectionOf(RunSkillData::class)]
         public readonly ?array $skills = null,
+        public readonly ?RunGitHubData $github = null,
     ) {}
 
     /**
      * @param  list<RunSkillData>  $skills
      */
-    public static function fromModels(AiRun $run, AiRunAttempt $attempt, RunGatewayData $gateway, array $skills): self
+    public static function fromModels(AiRun $run, AiRunAttempt $attempt, RunGatewayData $gateway, array $skills, ?RunGitHubData $github = null): self
     {
         return new self(
             run: $run->public_id,
@@ -45,6 +47,7 @@ class RunManifestData extends Data
             context: $run->context_snapshot,
             gateway: $gateway,
             skills: $skills,
+            github: $github,
         );
     }
 }

@@ -17,4 +17,12 @@ class AiRuntimePolicy
         return ($user->isStackAdmin() && (int) $runtime->stack_id === (int) $user->stack_id)
             || (! $runtime->is_shared && (int) $runtime->owner_user_id === (int) $user->id);
     }
+
+    /**
+     * Renaming follows the same rule as revoking (`delete()`).
+     */
+    public function update(User $user, AiRuntime $runtime): bool
+    {
+        return $this->delete($user, $runtime);
+    }
 }

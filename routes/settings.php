@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Web\AgentConnectionController;
 use App\Http\Controllers\Web\AgentRuntimeController;
 use App\Http\Controllers\Web\AiSettingsController;
 use App\Http\Controllers\Web\GitHubSettingsController;
+use App\Http\Controllers\Web\MailSettingsController;
 use App\Http\Controllers\Web\McpConnectionController;
 use App\Http\Controllers\Web\PersonalityPresetController;
 use App\Http\Controllers\Web\RepositoryController;
@@ -34,6 +36,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
     Route::inertia('settings/interface', 'settings/interface')->name('interface.edit');
+
+    Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('notifications-settings.edit');
+    Route::put('settings/notifications', [NotificationSettingsController::class, 'update'])->name('notifications-settings.update');
 });
 
 Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
@@ -52,6 +57,16 @@ Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
     Route::get('stack-settings/github', [GitHubSettingsController::class, 'edit'])->name('github-settings.edit');
     Route::put('stack-settings/github', [GitHubSettingsController::class, 'update'])->name('github-settings.update');
     Route::delete('stack-settings/github', [GitHubSettingsController::class, 'destroy'])->name('github-settings.destroy');
+    Route::post('stack-settings/github/app', [GitHubSettingsController::class, 'startApp'])->name('github-settings.app.start');
+    Route::get('stack-settings/github/app/callback', [GitHubSettingsController::class, 'completeApp'])->name('github-settings.app.callback');
+    Route::delete('stack-settings/github/app', [GitHubSettingsController::class, 'destroyApp'])->name('github-settings.app.destroy');
+
+    Route::get('stack-settings/mail', [MailSettingsController::class, 'edit'])->name('mail-settings.edit');
+    Route::put('stack-settings/mail', [MailSettingsController::class, 'update'])->name('mail-settings.update');
+    Route::delete('stack-settings/mail', [MailSettingsController::class, 'destroy'])->name('mail-settings.destroy');
+    Route::post('stack-settings/mail/test', [MailSettingsController::class, 'test'])
+        ->middleware('throttle:6,1')
+        ->name('mail-settings.test');
 
     Route::get('stack-settings/repositories', [RepositoryController::class, 'index'])->name('repositories.index');
     Route::post('stack-settings/repositories', [RepositoryController::class, 'store'])->name('repositories.store');
@@ -78,6 +93,7 @@ Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
     Route::post('stack-settings/runtimes/install-token', [AgentRuntimeController::class, 'createInstallToken'])->name('runtimes.install-token');
     Route::post('stack-settings/runtimes/cursor-cloud', [AgentRuntimeController::class, 'storeCursorCloud'])->name('runtimes.cursor-cloud.store');
     Route::post('stack-settings/runtimes/api', [AgentRuntimeController::class, 'storeApi'])->name('runtimes.api.store');
+    Route::patch('stack-settings/runtimes/{runtime}', [AgentRuntimeController::class, 'update'])->name('runtimes.update');
     Route::delete('stack-settings/runtimes/{runtime}', [AgentRuntimeController::class, 'destroy'])->name('runtimes.destroy');
 
     Route::get('stack-settings/connections', [AgentConnectionController::class, 'index'])->name('connections.index');

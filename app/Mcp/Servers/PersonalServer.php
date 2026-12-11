@@ -11,6 +11,7 @@ use App\Mcp\Tools\GetTask;
 use App\Mcp\Tools\ListProjectFiles;
 use App\Mcp\Tools\ListSubtasks;
 use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\Personal\AddBookmark;
 use App\Mcp\Tools\Personal\AddConnection;
 use App\Mcp\Tools\Personal\AddRepository;
 use App\Mcp\Tools\Personal\AskAgentAboutTasks;
@@ -45,10 +46,13 @@ use App\Mcp\Tools\Personal\DeleteStatus;
 use App\Mcp\Tools\Personal\DeleteStatusSet;
 use App\Mcp\Tools\Personal\DeleteTask;
 use App\Mcp\Tools\Personal\DeleteTaskComment;
+use App\Mcp\Tools\Personal\DisconnectGitHubApp;
 use App\Mcp\Tools\Personal\DownloadProjectFile;
 use App\Mcp\Tools\Personal\GetAgent;
 use App\Mcp\Tools\Personal\GetAgentRun;
 use App\Mcp\Tools\Personal\GetDashboard;
+use App\Mcp\Tools\Personal\GetGitHubApp;
+use App\Mcp\Tools\Personal\GetNotificationSettings;
 use App\Mcp\Tools\Personal\GetRoutine;
 use App\Mcp\Tools\Personal\GetSkill;
 use App\Mcp\Tools\Personal\GetStandup;
@@ -58,6 +62,7 @@ use App\Mcp\Tools\Personal\LinkRepository;
 use App\Mcp\Tools\Personal\ListAgentLanes;
 use App\Mcp\Tools\Personal\ListAgents;
 use App\Mcp\Tools\Personal\ListApprovals;
+use App\Mcp\Tools\Personal\ListBookmarks;
 use App\Mcp\Tools\Personal\ListChats;
 use App\Mcp\Tools\Personal\ListConnections;
 use App\Mcp\Tools\Personal\ListContainers;
@@ -81,10 +86,13 @@ use App\Mcp\Tools\Personal\PostMessage;
 use App\Mcp\Tools\Personal\ReadApprovalFile;
 use App\Mcp\Tools\Personal\ReadConversation;
 use App\Mcp\Tools\Personal\RefreshConnectionTools;
+use App\Mcp\Tools\Personal\RemoveBookmark;
 use App\Mcp\Tools\Personal\RemoveMember;
 use App\Mcp\Tools\Personal\RenameProjectFile;
+use App\Mcp\Tools\Personal\RenameRuntime;
 use App\Mcp\Tools\Personal\RenameStatusSet;
 use App\Mcp\Tools\Personal\ReopenTodo;
+use App\Mcp\Tools\Personal\ReorderBookmarks;
 use App\Mcp\Tools\Personal\ReorderStatuses;
 use App\Mcp\Tools\Personal\ReReadProjectFile;
 use App\Mcp\Tools\Personal\ResumeRoutine;
@@ -99,6 +107,7 @@ use App\Mcp\Tools\Personal\StartAgentWork;
 use App\Mcp\Tools\Personal\StartChat;
 use App\Mcp\Tools\Personal\UpdateAgent;
 use App\Mcp\Tools\Personal\UpdateChatTasks;
+use App\Mcp\Tools\Personal\UpdateNotificationSettings;
 use App\Mcp\Tools\Personal\UpdatePersonalityPreset;
 use App\Mcp\Tools\Personal\UpdateRoutine;
 use App\Mcp\Tools\Personal\UpdateSkill;
@@ -194,6 +203,12 @@ class PersonalServer extends Server
         ReopenTodo::class,
         ListForYou::class,
         ClearNotification::class,
+        GetNotificationSettings::class,
+        UpdateNotificationSettings::class,
+        ListBookmarks::class,
+        AddBookmark::class,
+        RemoveBookmark::class,
+        ReorderBookmarks::class,
         ListConversations::class,
         ReadConversation::class,
         PostMessage::class,
@@ -207,6 +222,7 @@ class PersonalServer extends Server
         UpdateAgent::class,
         DeleteAgent::class,
         ListRuntimes::class,
+        RenameRuntime::class,
         ListConnections::class,
         AddConnection::class,
         RefreshConnectionTools::class,
@@ -253,5 +269,7 @@ class PersonalServer extends Server
         CreateTeam::class,
         ListRepositories::class,
         AddRepository::class,
+        GetGitHubApp::class,
+        DisconnectGitHubApp::class,
     ];
 }

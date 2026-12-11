@@ -54,6 +54,20 @@ describe('runtime pairing', function (): void {
         );
     });
 
+    it('names the runtime what the approver typed, or keeps the machine\'s own name', function (?string $typed, string $expected): void {
+        $user = User::factory()->create();
+        $started = app(StartPairing::class)->handle(StartPairingData::from(['name' => 'kofoed-laptop (desktop app)']));
+
+        app(ApprovePairing::class)->handle($user, ApprovePairingData::from(['user_code' => $started->user_code, 'name' => $typed]));
+        $status = app(PollPairing::class)->handle(PollPairingData::from(['device_code' => $started->device_code]));
+
+        expect(AiRuntime::where('public_id', $status->runtime_public_id)->value('name'))->toBe($expected);
+    })->with([
+        'a typed name' => ['  Work laptop ', 'Work laptop'],
+        'no name' => [null, 'kofoed-laptop (desktop app)'],
+        'only spaces' => ['   ', 'kofoed-laptop (desktop app)'],
+    ]);
+
     it('rejects an unknown or expired code', function (): void {
         Date::setTestNow(CarbonImmutable::parse('2026-07-01 12:00:00'));
         $user = User::factory()->create();

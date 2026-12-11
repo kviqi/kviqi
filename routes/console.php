@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // API machines never sync, so their agents' due routines and follow-ups are started here. Needs
 // the scheduler (`schedule:run` every minute); without it, nothing else changes.
 Schedule::command('kviqi:start-due-api-work')->everyMinute()->withoutOverlapping();
+
+// Send due daily notification digests and sweep any overdue batched notification emails.
+Schedule::command('kviqi:send-notification-digests')->everyFifteenMinutes()->withoutOverlapping();

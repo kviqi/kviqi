@@ -6,6 +6,12 @@
 //! review on the pull request with `gh`. After a planning run, it does nothing:
 //! the server posts the plan on the task.
 //!
+//! `git` and `gh` sign in with your `gh` login, unless a run comes with a
+//! login for kviqi's GitHub App (a shared agent's run): then they use its
+//! token for that run, and commits are made as the app's bot. Only `gh` and
+//! the `git` commands that reach GitHub get the token, and only while the
+//! repository's config is safe (see `safe_config`).
+//!
 //! ```text
 //! <data>/repos/<owner>__<repo>.git            the bare clone; each run fetches only the branches it needs
 //! <data>/worktrees/<owner>__<repo>/<task>     the task's worktree
@@ -25,6 +31,7 @@
 //! bare clone, and never follows the worktree's own `.git` file.
 
 mod git;
+mod login;
 mod plan;
 mod plan_spec;
 mod prepare;
@@ -33,19 +40,23 @@ mod read_only;
 mod repository;
 mod review;
 mod review_spec;
+mod safe_config;
 mod skills;
 #[cfg(test)]
 mod tests;
 mod worktree;
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 pub use self::git::StepError;
 use self::git::Tools;
+use self::login::Renewal;
+pub use self::login::{GitHubLoginSource, RunLogin};
 pub use self::plan::PlanCopy;
 pub use self::plan_spec::PlanSpec;
 pub use self::publish::Published;
@@ -77,16 +88,22 @@ pub fn data_dir(config_dir: &Path) -> PathBuf {
     kviqi_api::data_home().map_or_else(|| config_dir.join("work"), |dir| dir.join("kviqi"))
 }
 
-/// The working copies of this runtime, and which are in use.
-#[derive(Debug)]
+/// The working copies of this runtime, and which are in use. A clone, such
+/// as one run's from [`WorkingCopies::for_run`], shares the locks.
+#[derive(Clone, Debug)]
 pub struct WorkingCopies {
     /// `None` runs no coding or review agents with a repository.
     data_dir: Option<PathBuf>,
     tools: Tools,
+    /// Who asked for a run signed in as kviqi's GitHub App, for its pull
+    /// request's description, when the server said.
+    requested_by: Option<String>,
+    /// Where a run signed in as kviqi's GitHub App gets a fresh login.
+    renewal: Option<Renewal>,
     /// Worktrees a run is working in or reviewing. A second run fails fast.
-    worktree_locks: Locks,
+    worktree_locks: Arc<Locks>,
     /// Bare clones being made or fetched. A second run waits.
-    repo_locks: Locks,
+    repo_locks: Arc<Locks>,
 }
 
 impl WorkingCopies {
@@ -99,9 +116,53 @@ impl WorkingCopies {
         Self {
             data_dir,
             tools: Tools::new(git, gh, env),
-            worktree_locks: Locks::default(),
-            repo_locks: Locks::default(),
+            requested_by: None,
+            renewal: None,
+            worktree_locks: Arc::default(),
+            repo_locks: Arc::default(),
         }
+    }
+
+    /// These working copies for one run: signed in to GitHub as kviqi's
+    /// GitHub App, when the run has a login (see [`Tools::signed_in_as`]),
+    /// else as they are. The push and `gh` late in the run get a fresh token
+    /// from the login's source. Fails when the login is missing its token,
+    /// name or email, rather than fall back to your `gh` login.
+    pub fn for_run(&self, login: Option<RunLogin<'_>>) -> Result<Cow<'_, Self>, StepError> {
+        let Some(RunLogin {
+            login,
+            attempt,
+            source,
+        }) = login
+        else {
+            return Ok(Cow::Borrowed(self));
+        };
+        if [&login.token, &login.name, &login.email]
+            .iter()
+            .any(|value| value.trim().is_empty())
+        {
+            return Err(StepError::failed(
+                "The run's GitHub App login has no token, name or email, so kviqi did not run it.",
+                "github_login_invalid",
+            ));
+        }
+
+        Ok(Cow::Owned(Self {
+            data_dir: self.data_dir.clone(),
+            tools: self.tools.signed_in_as(login),
+            requested_by: login
+                .requested_by
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(String::from),
+            renewal: Some(Renewal {
+                attempt: attempt.into(),
+                source,
+            }),
+            worktree_locks: Arc::clone(&self.worktree_locks),
+            repo_locks: Arc::clone(&self.repo_locks),
+        }))
     }
 }
 
@@ -116,7 +177,9 @@ pub struct WorkingCopy<'a> {
     ready: PathBuf,
     /// GitHub had no task branch when this run fetched, so it has no open pull request.
     had_remote_branch: bool,
-    /// `git` has no name or email set, so kviqi's own is used.
+    /// `git` has no name or email set, so kviqi's own is used. A run signed in
+    /// as kviqi's GitHub App commits as its bot anyway: the identity in its
+    /// environment wins over config.
     needs_identity: bool,
     owner: &'a WorkingCopies,
     _lock: LockGuard<'a>,
@@ -124,10 +187,18 @@ pub struct WorkingCopy<'a> {
 
 impl WorkingCopy<'_> {
     /// The environment for `claude` in this worktree: the one `git` gets,
-    /// without variables that would point it at another repository.
+    /// without variables that would point it at another repository, and
+    /// without the run's GitHub token.
     pub fn env(&self) -> &[(OsString, OsString)] {
         &self.owner.tools.env
     }
+}
+
+/// Where `gh` runs for the repository whose bare clone is `bare`: the folder
+/// of the bare clones, which is no repository, so `gh` reads no repository's
+/// config. Every `gh` command names its repository with `--repo`.
+fn gh_dir(bare: &Path) -> &Path {
+    bare.parent().unwrap_or(bare)
 }
 
 /// Paths in use, held by a [`LockGuard`].

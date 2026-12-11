@@ -145,7 +145,12 @@ export function ConnectComputerSetup({
                             kviqi desktop app
                         </a>
                         . It runs your agents while it's open, with nothing else
-                        to install.
+                        to install. In the app, press Ctrl+Shift+A and turn
+                        agents on. It shows a code: approve it with{' '}
+                        <strong className="font-medium text-foreground">
+                            I have a code
+                        </strong>{' '}
+                        below, and give the computer a name you'll recognise.
                     </p>
                 ) : null}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -168,7 +173,7 @@ export function ConnectComputerSetup({
                                 <code className="font-mono">
                                     kviqi setup --server {serverUrl}
                                 </code>{' '}
-                                and approve its code.
+                                and approve the code it shows.
                             </>
                         ) : (
                             'Paired with kviqi setup instead? Approve the code it shows.'

@@ -414,12 +414,14 @@ declare namespace App {
                     readonly daemon_version: string | null;
                     readonly last_seen_at: string | null;
                     readonly revoked_at: string | null;
+                    readonly is_online: boolean;
                     readonly tools: App.Actions.AgentRuntime.Data.RuntimeToolData[];
                     readonly unavailable_tools: string[];
                     readonly default_model: string | null;
                 };
                 export type ApprovePairingData = {
                     readonly user_code: string;
+                    readonly name: string | null;
                 };
                 export type CreateInstallTokenData = {
                     readonly shared: boolean;
@@ -444,10 +446,19 @@ declare namespace App {
                     readonly device_code: string;
                     readonly name: string | null;
                 };
+                export type RenameRuntimeData = {
+                    readonly name: string;
+                };
                 export type RunGatewayData = {
                     readonly path: string;
                     readonly token: string;
                     readonly tools: string[];
+                };
+                export type RunGitHubData = {
+                    readonly token: string;
+                    readonly name: string;
+                    readonly email: string;
+                    readonly requested_by: string | null;
                 };
                 export type RunManifestData = {
                     readonly run: string;
@@ -459,6 +470,7 @@ declare namespace App {
                     readonly skills:
                         | App.Actions.AgentRuntime.Data.RunSkillData[]
                         | null;
+                    readonly github: App.Actions.AgentRuntime.Data.RunGitHubData | null;
                 };
                 export type RunSkillData = {
                     readonly name: string;
@@ -1038,6 +1050,27 @@ declare namespace App {
         }
         namespace GitHub {
             namespace Data {
+                export type GitHubAppData = {
+                    readonly name: string;
+                    readonly slug: string;
+                    readonly bot_name: string;
+                    readonly owner_login: string;
+                    readonly html_url: string;
+                    readonly install_url: string;
+                    readonly installations:
+                        | App.Actions.GitHub.Data.GitHubAppInstallationData[]
+                        | null;
+                    readonly key_unreadable: boolean;
+                };
+                export type GitHubAppInstallationData = {
+                    readonly account: string;
+                    readonly repository_selection: string;
+                    readonly html_url: string | null;
+                };
+                export type GitHubAppManifestData = {
+                    readonly url: string;
+                    readonly manifest: string;
+                };
                 export type GitHubRepositoryData = {
                     readonly name: string;
                     readonly default_branch: string;
@@ -1048,6 +1081,10 @@ declare namespace App {
                     readonly token_login: string | null;
                     readonly token_verified_at: string | null;
                     readonly token_unreadable: boolean;
+                };
+                export type StartGitHubAppSetupData = {
+                    readonly name: string;
+                    readonly organization: string | null;
                 };
                 export type UpdateGitHubTokenData = {
                     readonly token: string;
@@ -1061,6 +1098,37 @@ declare namespace App {
                     readonly protocol_version: number;
                     readonly api_version: number;
                     readonly min_desktop_version: string;
+                };
+            }
+        }
+        namespace MailSettings {
+            namespace Data {
+                export type StackMailSettingsData = {
+                    readonly configured: boolean;
+                    readonly is_usable: boolean;
+                    readonly provider: App.Enums.MailProvider | null;
+                    readonly from_address: string | null;
+                    readonly from_name: string | null;
+                    readonly host: string | null;
+                    readonly port: number | null;
+                    readonly scheme: string | null;
+                    readonly username: string | null;
+                    readonly has_secret: boolean;
+                    readonly secret_unreadable: boolean;
+                    readonly verified_at: string | null;
+                    readonly shared_mailer_available: boolean;
+                    readonly shared_daily_limit: number | null;
+                    readonly shared_sent_today: number;
+                };
+                export type UpdateStackMailSettingsData = {
+                    readonly provider: App.Enums.MailProvider;
+                    readonly from_address: string;
+                    readonly from_name: string | null;
+                    readonly host: string | null;
+                    readonly port: number | null;
+                    readonly scheme: string | null;
+                    readonly username: string | null;
+                    readonly secret: string | null;
                 };
             }
         }
@@ -1101,6 +1169,29 @@ declare namespace App {
                     readonly key: string;
                     readonly name: string;
                     readonly statuses: App.Actions.Navigation.Data.NavigationStatusData[];
+                };
+            }
+        }
+        namespace NotificationSettings {
+            namespace Data {
+                export type NotificationSettingsData = {
+                    readonly email_assigned: boolean;
+                    readonly email_mentioned: boolean;
+                    readonly email_replied: boolean;
+                    readonly email_agent_waiting: boolean;
+                    readonly email_mode: App.Enums.EmailNotificationMode;
+                    readonly digest_hour: number;
+                    readonly digest_timezone: string;
+                    readonly email_available: boolean;
+                };
+                export type UpdateNotificationSettingsData = {
+                    readonly email_assigned: boolean | null;
+                    readonly email_mentioned: boolean | null;
+                    readonly email_replied: boolean | null;
+                    readonly email_agent_waiting: boolean | null;
+                    readonly email_mode: App.Enums.EmailNotificationMode | null;
+                    readonly digest_hour: number | null;
+                    readonly digest_timezone: string | null;
                 };
             }
         }
@@ -2199,6 +2290,12 @@ declare namespace App {
             | 'approval';
         export type ConversationNotifications = 'all' | 'mentions' | 'muted';
         export type ConversationVisibility = 'public' | 'private';
+        export type EmailNotificationKind =
+            | 'assigned'
+            | 'mentioned'
+            | 'replied'
+            | 'agent_waiting';
+        export type EmailNotificationMode = 'batched' | 'daily_digest';
         export type ForYouView =
             | 'everything'
             | 'needs_you'
@@ -2243,6 +2340,7 @@ declare namespace App {
             | 'assignees'
             | 'watchers'
             | 'channel';
+        export type MailProvider = 'smtp' | 'resend';
         export type ProjectFilePreview = 'text' | 'markdown' | 'pdf' | 'image';
         export type ProjectFileReader = 'text' | 'office' | 'ai';
         export type ProjectFileStatus =

@@ -2,11 +2,13 @@
 
 use std::time::Duration;
 
-use kviqi_api::generated::agent_runtime::{RuntimeSyncData, RuntimeSyncResultData};
-use kviqi_api::{ApiError, Client};
+use kviqi_api::generated::agent_runtime::{RunGitHubData, RuntimeSyncData, RuntimeSyncResultData};
+use kviqi_api::{ApiError, Client, path_segment};
 use serde::Deserialize;
+use serde_json::json;
 
 use crate::types::{DAEMON_VERSION, PROTOCOL_VERSION};
+use crate::working_copy::GitHubLoginSource;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -30,6 +32,19 @@ impl SyncApi for Client {
 #[derive(Debug, Deserialize)]
 struct ServerProtocol {
     protocol_version: i64,
+}
+
+/// `POST /api/v1/agent-runtime/attempts/{attempt}/github-login`: a fresh
+/// login for kviqi's GitHub App, for a run of this runtime signed in as it.
+impl GitHubLoginSource for Client {
+    fn fresh_login(&self, attempt: &str) -> Result<RunGitHubData, String> {
+        let path = format!(
+            "/agent-runtime/attempts/{}/github-login",
+            path_segment(attempt)
+        );
+        self.post(&path, &json!({}))
+            .map_err(|error| describe(&error))
+    }
 }
 
 /// The sync protocol version the server speaks.
@@ -143,6 +158,32 @@ mod tests {
         assert_eq!(
             retry_message(&ApiError::Redirected { location: None }, 5),
             "The server answered with a redirect. Check the address, for example https:// instead of http://. Retrying in 5s."
+        );
+    }
+
+    #[test]
+    fn renews_a_runs_github_login_or_says_why_not() {
+        let (client, requests) = fake_server(vec![
+            (
+                200,
+                r#"{"token":"ghs_fresh","name":"kviqi-agent[bot]","email":"bot@example.com","requested_by":null}"#,
+            ),
+            (422, r#"{"message":"The run has ended.","errors":{}}"#),
+        ]);
+
+        let login = client.fresh_login("att0000001").unwrap();
+        assert_eq!(login.token, "ghs_fresh");
+        assert_eq!(login.name, "kviqi-agent[bot]");
+        let request = requests.recv().unwrap();
+        assert_eq!(request.method, "POST");
+        assert_eq!(
+            request.path,
+            "/api/v1/agent-runtime/attempts/att0000001/github-login"
+        );
+
+        assert_eq!(
+            client.fresh_login("att0000001"),
+            Err("The run has ended.".to_string())
         );
     }
 

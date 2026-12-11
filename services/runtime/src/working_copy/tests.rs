@@ -138,7 +138,8 @@ macro_rules! require_git {
     };
 }
 
-// After `require_git!`, which it uses.
+// After `require_git!`, which they use.
+mod github;
 mod plan;
 
 #[test]

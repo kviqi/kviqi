@@ -1,10 +1,22 @@
 name: CI
 
+# Runs on every push to a branch, so a change is tested before it's merged. In the private repo,
+# pushes to main skip it: Release runs it once, on the commit it's about to deploy. Changes that
+# only touch the changelog, docs or agent instructions skip it too.
 on:
   push:
+    paths-ignore:
+      - 'CHANGELOG.md'
+      - 'docs/**'
+      - '.agents/**'
+      - '.ai/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.cursor/**'
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -18,6 +30,8 @@ permissions:
 jobs:
   checks:
     name: Checks
+    # Pushes to main in the private repo are left to Release. The public kviqi/kviqi tests each release.
+    if: github.event_name != 'push' || github.ref_name != 'main' || github.repository == 'kviqi/kviqi'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     container:
       image: ${{ vars.CI_IMAGE || 'buildpack-deps:noble' }}
@@ -39,6 +53,8 @@ jobs:
 
   postgres:
     name: Tests on Postgres
+    # Pushes to main in the private repo are left to Release. The public kviqi/kviqi tests each release.
+    if: github.event_name != 'push' || github.ref_name != 'main' || github.repository == 'kviqi/kviqi'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     container:
       image: ${{ vars.CI_IMAGE || 'buildpack-deps:noble' }}

@@ -73,7 +73,7 @@ The app can run your kviqi agents here, with the AI tools installed on this comp
 The first time you connect, the app shows **Agents on this computer**. Open it again any time with **Ctrl+Shift+A**.
 
 1. Press **Pair this computer and turn on**.
-2. The window shows kviqi's Runtimes page, asking you to approve this computer. Approve it.
+2. The window shows kviqi's Runtimes page, asking you to approve this computer. Give it a name you'll recognise, such as Work laptop, or leave it empty to use the computer's own name, and approve it. You can rename it later under **Settings → Runtimes**.
 3. The app starts running agents. The page shows whether it's connected, how many agents are running, and which AI tools it found.
 
 Agents run while the app is open. Quitting stops them. Next time you open the app, it starts again by itself. Press **Turn off** to stop running agents here.

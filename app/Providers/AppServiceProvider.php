@@ -183,6 +183,9 @@ class AppServiceProvider extends ServiceProvider
         // Stack GitHub read token — stack admin only.
         Gate::define('manage-stack-github', fn (User $user): bool => $user->isStackAdmin());
 
+        // Stack outgoing mail settings (SMTP / Resend) — stack admin only.
+        Gate::define('manage-stack-mail', fn (User $user): bool => $user->isStackAdmin());
+
         // Runtimes — any stack member can pair a machine of their own.
         Gate::define('pair-runtimes', fn (User $user): bool => $user->hasStack());
 

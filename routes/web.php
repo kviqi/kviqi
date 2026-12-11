@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Web\ActivityController;
 use App\Http\Controllers\Web\AgentApprovalController;
 use App\Http\Controllers\Web\AgentController;
@@ -63,6 +64,8 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function () {
     Route::get('/files/{file}/download/signed', [ProjectFileController::class, 'signedDownload'])->name('files.download.signed');
     Route::get('/routines/{routine}/email-pause', [RoutineController::class, 'confirmEmailPause'])->name('routines.email-pause');
     Route::post('/routines/{routine}/email-pause', [RoutineController::class, 'emailPause'])->name('routines.email-pause.store');
+    Route::get('/notifications/unsubscribe/{user}', [NotificationSettingsController::class, 'confirmUnsubscribe'])->name('notifications.email-unsubscribe');
+    Route::post('/notifications/unsubscribe/{user}', [NotificationSettingsController::class, 'unsubscribe'])->name('notifications.email-unsubscribe.store');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

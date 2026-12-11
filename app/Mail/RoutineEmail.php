@@ -25,11 +25,14 @@ class RoutineEmail extends Mailable
         public readonly string $ownerEmail,
         public readonly string $routineName,
         public readonly ?string $pauseUrl,
+        public readonly ?string $fromAddress = null,
+        public readonly ?string $fromName = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
+            from: $this->fromAddress !== null ? new Address($this->fromAddress, $this->fromName) : null,
             replyTo: [new Address($this->ownerEmail, $this->ownerName)],
             subject: Str::squish($this->subjectLine),
         );

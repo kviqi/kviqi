@@ -19,6 +19,10 @@
 //! `<data>/plans`, with the same limits as a review. kviqi commits, pushes and
 //! posts nothing after it: its answer is the plan.
 //!
+//! A shared agent's run can come with a login for kviqi's GitHub App: then
+//! `git` and `gh` use its token for that run, never the tool (see
+//! [`WorkingCopies::for_run`]).
+//!
 //! What a tool may use in each place is its own [`Tool::ask`]'s business.
 
 mod coding;
@@ -44,7 +48,9 @@ use crate::cancel::CancelToken;
 use crate::redact::without_secrets;
 use crate::temp_dir::TempDir;
 use crate::types::{AdapterError, AdapterResult, AgentAdapter, Emitter, agent_kind};
-use crate::working_copy::{PlanSpec, RepositorySpec, ReviewSpec, StepError, WorkingCopies};
+use crate::working_copy::{
+    GitHubLoginSource, PlanSpec, RepositorySpec, ReviewSpec, RunLogin, StepError, WorkingCopies,
+};
 
 /// The longest a coding, review or planning run in a working copy may take.
 pub const CODING_TIME_LIMIT: Duration = Duration::from_secs(30 * 60);
@@ -176,6 +182,9 @@ pub struct ToolAdapter<T> {
     pub(crate) options: ToolOptions,
     tool: T,
     working_copies: Arc<WorkingCopies>,
+    /// Where runs signed in as kviqi's GitHub App renew their login. `None`
+    /// fails their push or review post.
+    github_logins: Option<Arc<dyn GitHubLoginSource>>,
 }
 
 impl<T: Tool + Default> ToolAdapter<T> {
@@ -197,6 +206,15 @@ impl<T: Tool + Default> ToolAdapter<T> {
             options,
             tool: T::default(),
             working_copies,
+            github_logins: None,
+        }
+    }
+
+    /// This adapter, renewing GitHub App logins from `github_logins`.
+    pub fn with_github_logins(self, github_logins: Arc<dyn GitHubLoginSource>) -> Self {
+        Self {
+            github_logins: Some(github_logins),
+            ..self
         }
     }
 }
@@ -250,19 +268,42 @@ impl<T: Tool> AgentAdapter for ToolAdapter<T> {
             kviqi: kviqi.as_ref(),
         };
         let invalid = |message: String| Ok(fail(emit, &message, "repository_invalid"));
+        let login = manifest.github.as_ref().map(|login| RunLogin {
+            login,
+            attempt: &manifest.attempt,
+            source: self.github_logins.clone(),
+        });
+        let working_copies = match self.working_copies.for_run(login) {
+            Ok(working_copies) => working_copies,
+            Err(error) => return step_failed(error, emit),
+        };
 
         match agent_kind(manifest) {
             Some(AgentKind::Coding) => {
                 match PlanSpec::from_manifest(manifest) {
                     Ok(Some(spec)) => {
-                        return self.plan(manifest, &spec, run_folder, emit, cancel);
+                        return self.plan(
+                            manifest,
+                            &spec,
+                            &working_copies,
+                            run_folder,
+                            emit,
+                            cancel,
+                        );
                     }
                     Ok(None) => {}
                     Err(message) => return invalid(message),
                 }
                 match RepositorySpec::from_manifest(manifest) {
                     Ok(Some(spec)) => {
-                        return self.code(manifest, &spec, run_folder, emit, cancel);
+                        return self.code(
+                            manifest,
+                            &spec,
+                            &working_copies,
+                            run_folder,
+                            emit,
+                            cancel,
+                        );
                     }
                     Ok(None) => {}
                     Err(message) => return invalid(message),
@@ -270,7 +311,7 @@ impl<T: Tool> AgentAdapter for ToolAdapter<T> {
             }
             Some(AgentKind::CodeReview) => match ReviewSpec::from_manifest(manifest) {
                 Ok(Some(spec)) => {
-                    return self.review(manifest, &spec, run_folder, emit, cancel);
+                    return self.review(manifest, &spec, &working_copies, run_folder, emit, cancel);
                 }
                 Ok(None) => {}
                 Err(message) => return invalid(message),

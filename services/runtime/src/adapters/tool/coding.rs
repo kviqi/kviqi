@@ -9,7 +9,7 @@ use super::{Invocation, RunFolder, Tool, ToolAdapter, step_failed};
 use crate::adapters::workspace::{Root, Workspace};
 use crate::cancel::CancelToken;
 use crate::types::{AdapterError, AdapterResult, Emitter};
-use crate::working_copy::{Published, RepositorySpec};
+use crate::working_copy::{Published, RepositorySpec, WorkingCopies};
 
 /// Added to the summary when the branch has nothing beyond the default branch.
 pub const NO_CHANGES: &str = "No changes were made.";
@@ -19,6 +19,7 @@ impl<T: Tool> ToolAdapter<T> {
         &self,
         manifest: &RunManifestData,
         spec: &RepositorySpec,
+        working_copies: &WorkingCopies,
         run_folder: RunFolder<'_>,
         emit: &Emitter,
         cancel: &CancelToken,
@@ -33,7 +34,7 @@ impl<T: Tool> ToolAdapter<T> {
             );
         }
 
-        let working_copy = match self.working_copies.prepare(spec, emit, cancel) {
+        let working_copy = match working_copies.prepare(spec, emit, cancel) {
             Ok(working_copy) => working_copy,
             Err(error) => return step_failed(error, emit),
         };
@@ -65,7 +66,7 @@ impl<T: Tool> ToolAdapter<T> {
         }
 
         let summary = result.summary.clone().unwrap_or_default();
-        let published = match working_copy.publish(spec, &summary, emit.secrets(), emit, cancel) {
+        let published = match working_copy.publish(spec, &summary, &emit.secrets(), emit, cancel) {
             Ok(published) => published,
             Err(error) => {
                 // A failed run still reports what the tool used.

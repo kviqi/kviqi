@@ -69,6 +69,7 @@ mod tests {
             context: None,
             gateway: None,
             skills: None,
+            github: None,
         }
     }
 

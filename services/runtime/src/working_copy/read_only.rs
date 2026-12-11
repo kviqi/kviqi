@@ -160,7 +160,8 @@ impl ReadOnlyCopy<'_> {
 
     /// The environment for the agent's tool in this worktree: the one `git` gets,
     /// without variables that would point it at another repository, and with
-    /// symlinks kept as plain files, so `git status` shows no changes.
+    /// symlinks kept as plain files, so `git status` shows no changes. Never
+    /// with the run's GitHub token.
     pub fn env(&self) -> Vec<(OsString, OsString)> {
         checkout_env(&self.owner.tools.env)
     }

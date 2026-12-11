@@ -68,6 +68,9 @@ Route::prefix('v1/agent-runtime')->group(function () {
     Route::post('/sync', [AgentRuntimeController::class, 'sync'])
         ->middleware('runtime')
         ->name('api.agent-runtime.sync');
+    Route::post('/attempts/{attempt}/github-login', [AgentRuntimeController::class, 'gitHubLogin'])
+        ->middleware('runtime')
+        ->name('api.agent-runtime.github-login');
 });
 
 Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function () {
@@ -135,6 +138,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::delete('/routines/{routine}', [RoutineController::class, 'destroy'])->name('api.routines.destroy');
 
         Route::get('/agent-runtimes', [AgentRuntimeController::class, 'index'])->name('api.agent-runtimes.index');
+        Route::patch('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'update'])->name('api.agent-runtimes.update');
         Route::delete('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'destroy'])->name('api.agent-runtimes.destroy');
 
         Route::get('/agent-connections', [AgentConnectionController::class, 'index'])->name('api.agent-connections.index');

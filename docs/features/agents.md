@@ -39,7 +39,7 @@ cargo install --path services/runtime --locked
 kviqi setup --server https://your-server.example
 ```
 
-Open the link it prints and approve the code. kviqi then runs in the background and starts by itself whenever you log in. Background running works on Linux (a systemd user service), macOS (a launchd agent) and Windows (the Run key). On other systems, run `kviqi start` and leave it open.
+Open the link it prints and approve the code. You can give the machine a name there, such as Work laptop; leave it empty to use its own name. kviqi then runs in the background and starts by itself whenever you log in. Background running works on Linux (a systemd user service), macOS (a launchd agent) and Windows (the Run key). On other systems, run `kviqi start` and leave it open.
 
 Run `setup` from a terminal where `claude` works, because the background service uses that terminal's `PATH`.
 
@@ -67,7 +67,7 @@ The log starts with the version that's running.
 
 To update, run the install command again without the token part: `curl -fsSL https://your-server.example/kviqi/install | sh`, or `irm https://your-server.example/kviqi/install.ps1 | iex` on Windows. It replaces the program and restarts kviqi on the new version, still paired.
 
-Your machines are listed under **Your runtimes** in **Settings → Runtimes**, with the AI tools each one found. You can also revoke one there.
+Your machines are listed under **Your runtimes** in **Settings → Runtimes**, with the AI tools each one found. You can rename or revoke one there. When you create an agent, **Runs on** lists your own machines first, then shared ones, each with its tools, and says which are offline.
 
 ## Create an agent
 
@@ -196,7 +196,7 @@ During a run, an agent can use kviqi itself:
 | `change_task_status` | Proposes moving its task, or one of its subtasks, to another status. Nothing changes until you [approve](#approvals) |
 | `propose_task_changes` | Proposes changing the status, priority, due date, assignee or type of up to 20 tasks at once, in one card: the tasks a chat is about, its own task, or their subtasks. It always asks first, even for a routine set to Do it. Nothing changes until you [approve](#approvals) |
 
-It only sees what you can see, the person who started it, and only in your stack. Asked in a project's channel or on its Ask tab, it can also reach that project. In a chat about selected tasks, it can also reach those tasks and their projects; a comment it wants to add to one of them comes to you as an approval first. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
+It only sees what you can see, the person who started it, and only in your stack. Asked in your [inbox](#your-inbox), it can reach every project you can see, since only you read its answers there. Asked in a project's channel or on its Ask tab, it can also reach that project. In a chat about selected tasks, it can also reach those tasks and their projects; a comment it wants to add to one of them comes to you as an approval first. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
 
 Anything else it wants to change, it has to propose, and you decide. It can't edit fields, assign or delete anything.
 
@@ -221,7 +221,7 @@ An answer from another service is information, not instructions, and the agent i
 **Inbox** in the sidebar shows how many unread messages you have. It holds one conversation with each of your agents.
 
 - **Messages and questions.** While it works, an agent can send you a message, or ask a question, which has a **Question** badge. A message about a task links to it. Only the person who started the run gets its messages, and a run can send at most 5.
-- **Replying.** Your reply starts your agent again. It reads the last 20 messages, and the task if its last message was about one. Its answer arrives in the same conversation, not as a comment, and you get no todo. An agent doesn't wait for your answer, so take as long as you like.
+- **Replying.** Your reply starts your agent again. It reads the last 20 messages, and the task if its last message was about one. It can see every project you can see, so you can ask it to look something up or propose tasks anywhere. Its answer arrives in the same conversation, not as a comment, and you get no todo. An agent doesn't wait for your answer, so take as long as you like.
 - **Follow-ups.** An agent can ask to come back to something later, such as "check this again in a week". After that time, it starts the next time kviqi on your machine checks in, and its answer arrives in your inbox. If your machine is off, it waits until it's back. An agent can have at most 5 follow-ups waiting for you.
 
 Only you can see your conversations. Replying to someone else's agent isn't possible, and messages written by agents never start one.
@@ -247,7 +247,8 @@ If your machine is off, the run waits until it comes back. If kviqi stops during
 A shared agent is one everyone in the stack can use, such as a reviewer anyone can tag. It runs on a **shared machine**: a server or Coder workspace that belongs to the stack, not on anyone's laptop.
 
 - **Add a shared machine:** stack admins open **Runtimes** and choose **A shared server** under **Add a runtime**, then **Make a shared install token**. Run the Linux command it shows on a server, or paste the token into a workspace made from the [Coder template](../../services/coder/kviqi-docker/README.md). The machine shows as **Shared** to everyone in the stack.
-- **Its logins should be the company's:** an Anthropic API key or a Vertex AI project, and a GitHub bot account, since everyone's shared agents run on them. They are signed in on the machine itself; kviqi and the Coder template never hold them. A Claude subscription is meant for its owner, so use yours only on your own machine.
+- **Its logins should be the company's:** an Anthropic API key or a Vertex AI project, since everyone's shared agents run on them. They are signed in on the machine itself; kviqi and the Coder template never hold them. A Claude subscription is meant for its owner, so use yours only on your own machine.
+- **On GitHub it works as the kviqi GitHub App:** a stack admin makes the app under **Stack settings → GitHub** with **Create on GitHub**, then installs it on the repositories shared agents work on. Shared agents then push, open pull requests and post reviews as the app's bot, so it's clear an agent made them, and each pull request says who asked for it. Each run gets a token for its one repository that lasts an hour, and a fresh one just before it pushes or posts a review; the agent's own tool never sees them. Once there's an app, a shared agent whose repository doesn't have it installed stops with a note saying so, rather than use the machine's login. It needs the runtime 0.10.0 or later on the shared machine. Without an app, shared agents use the machine's own `gh` login. Personal agents always use their owner's own `gh` login.
 - **Make a shared agent:** a stack admin creates an agent and picks the shared machine. Every agent on a shared machine is shared.
 - **Who can do what:** anyone in the stack can assign a shared agent, tag it in a comment, add it to a chat and chat with it. Only stack admins change or remove it, and it can only move to another shared machine.
 - **What a run sees:** what the person who started it sees, as with your own agents. Nobody gets more through a shared agent than they have themselves. Approvals go to that person too.
@@ -313,7 +314,7 @@ An agent set to Gemini CLI runs your own `gemini`, for any kind of agent.
 
 ## Antigravity
 
-An agent set to Antigravity runs your own `agy`, Google's agent for personal Google AI plans, for any kind of agent.
+An agent set to Antigravity runs your own `agy`, Google's agent for personal Google AI plans, for any kind of agent. It needs runtime 0.9.1 or the desktop app 0.1.1.
 
 - **Your own machine only.** Google's terms allow another program to run the unmodified `agy` headlessly, but not to share one person's plan with others. So kviqi runs it only for your own agents on your own machine. A shared machine can't run it, even if `agy` is installed there.
 - **Its own settings for each run,** given with `--settings` and never saved. There's no terminal sandbox, so a command runs only if kviqi allows it. Anything else the run would have to ask about is refused, since nobody can answer.

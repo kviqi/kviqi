@@ -23,6 +23,8 @@ env:
 jobs:
   rust:
     name: Rust
+    # As in ci.yml: in the private repo, a change is tested on its branch, not again on main.
+    if: github.ref_name != 'main' || github.repository == 'kviqi/kviqi'
     # Same runner choice as ci.yml: the self-hosted `ci` runner in the private repo, GitHub's elsewhere.
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     container:

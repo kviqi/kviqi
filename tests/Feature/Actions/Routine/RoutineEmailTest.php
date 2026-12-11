@@ -15,6 +15,7 @@ use App\Jobs\SendRoutineEmail;
 use App\Mail\RoutineEmail;
 use App\Models\AiRoutine;
 use App\Models\AiRoutineEmail;
+use App\Models\StackMailSetting;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
@@ -244,5 +245,96 @@ describe('rendering an email', function (): void {
 
         expect($html)->not->toContain('<script>')->not->toContain('<b>')->not->toContain('javascript:');
         expect($html)->toContain('Hello');
+    });
+});
+
+describe('per-stack mail settings and shared sender limits', function (): void {
+    it('allows routine emails with stack mail settings even when the server mailer is log', function (): void {
+        Mail::fake();
+        config(['mail.default' => 'log']);
+        $fixture = routineFixture(['delivery' => ['kind' => 'email', 'addresses' => ['anna@example.com'], 'conversation' => null, 'task' => null]]);
+        StackMailSetting::factory()->create([
+            'stack_id' => $fixture['stack']->id,
+            'from_address' => 'routines@acme.example',
+            'from_name' => 'Acme Routines',
+        ]);
+
+        expect(app(RoutineMail::class)->isAvailable($fixture['stack']->id))->toBeTrue();
+        expect(app(GetRoutineSettings::class)->handle($fixture['user'])->email_available)->toBeTrue();
+
+        $created = app(CreateRoutine::class)->handle($fixture['user'], emailRoutineInput($fixture, [
+            'delivery' => ['kind' => 'email', 'addresses' => ['anna@example.com']],
+        ]));
+        expect($created->delivery->addresses)->toBe(['anna@example.com']);
+
+        finishRoutineRun($fixture, AgentRunStatus::Succeeded, 'All clear.');
+
+        $email = AiRoutineEmail::query()->where('routine_id', $fixture['routine']->id)->sole();
+        expect($email->status)->toBe(RoutineEmailStatus::Sent)
+            ->and($email->used_shared_sender)->toBeFalse();
+
+        Mail::assertSent(RoutineEmail::class, fn (RoutineEmail $mail): bool => $mail->hasFrom('routines@acme.example', 'Acme Routines')
+            && $mail->hasTo('anna@example.com'));
+    });
+
+    it('enforces the shared daily limit only when using the shared server mailer', function (): void {
+        Mail::fake();
+        config(['mail.default' => 'resend', 'mail.shared_daily_limit' => 2]);
+        $fixture = routineFixture();
+
+        // Yesterday's shared email does not count toward today's cap.
+        AiRoutineEmail::factory()->create([
+            'stack_id' => $fixture['stack']->id,
+            'routine_id' => $fixture['routine']->id,
+            'status' => RoutineEmailStatus::Sent,
+            'used_shared_sender' => true,
+            'sent_at' => now()->subDay(),
+        ]);
+
+        $first = AiRoutineEmail::factory()->create(['stack_id' => $fixture['stack']->id, 'routine_id' => $fixture['routine']->id]);
+        $second = AiRoutineEmail::factory()->create(['stack_id' => $fixture['stack']->id, 'routine_id' => $fixture['routine']->id]);
+        $third = AiRoutineEmail::factory()->create(['stack_id' => $fixture['stack']->id, 'routine_id' => $fixture['routine']->id]);
+
+        app()->call([new SendRoutineEmail($first->id), 'handle']);
+        app()->call([new SendRoutineEmail($second->id), 'handle']);
+        app()->call([new SendRoutineEmail($third->id), 'handle']);
+
+        expect($first->fresh()->status)->toBe(RoutineEmailStatus::Sent)
+            ->and($first->fresh()->used_shared_sender)->toBeTrue()
+            ->and($second->fresh()->status)->toBe(RoutineEmailStatus::Sent)
+            ->and($third->fresh()->status)->toBe(RoutineEmailStatus::Failed)
+            ->and($third->fresh()->error)->toContain('shared email limit (2/day)');
+        Mail::assertSentCount(2);
+
+        // Once the stack sets up its own SMTP or Resend account, the shared limit no longer applies.
+        StackMailSetting::factory()->resend()->create([
+            'stack_id' => $fixture['stack']->id,
+            'from_address' => 'bot@acme.example',
+        ]);
+        $fourth = AiRoutineEmail::factory()->create(['stack_id' => $fixture['stack']->id, 'routine_id' => $fixture['routine']->id]);
+
+        app()->call([new SendRoutineEmail($fourth->id), 'handle']);
+
+        expect($fourth->fresh()->status)->toBe(RoutineEmailStatus::Sent)
+            ->and($fourth->fresh()->used_shared_sender)->toBeFalse();
+        Mail::assertSentCount(3);
+    });
+
+    it('redacts the stack mail secret if a routine email failure message includes it', function (): void {
+        $fixture = routineFixture();
+        StackMailSetting::factory()->create([
+            'stack_id' => $fixture['stack']->id,
+            'secret' => 'smtp_top_secret_pw',
+        ]);
+        $email = AiRoutineEmail::factory()->create([
+            'stack_id' => $fixture['stack']->id,
+            'routine_id' => $fixture['routine']->id,
+        ]);
+
+        (new SendRoutineEmail($email->id))->failed(new RuntimeException('Failed to authenticate with smtp_top_secret_pw'));
+
+        expect($email->fresh()->status)->toBe(RoutineEmailStatus::Failed)
+            ->and($email->fresh()->error)->toContain('[redacted]')
+            ->not->toContain('smtp_top_secret_pw');
     });
 });

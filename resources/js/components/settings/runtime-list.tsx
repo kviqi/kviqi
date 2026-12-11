@@ -3,6 +3,7 @@ import { Cpu } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDestructiveDialog } from '@/components/confirm-destructive-dialog';
+import { RuntimeRenameDialog } from '@/components/settings/runtime-rename-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PRETEND_AGENT_TOOL, runtimeToolLabel } from '@/lib/agent-tools';
@@ -24,9 +25,10 @@ export interface IRuntimeListProps {
     runtimes: TAgentRuntimeData[];
 }
 
-/** Your runtimes and the stack's shared ones, each with the tools it found and a way to revoke it. */
+/** Your runtimes and the stack's shared ones, each with the tools it found and a way to rename or revoke it. */
 export function RuntimeList({ runtimes }: IRuntimeListProps) {
     const [revoking, setRevoking] = useState<TAgentRuntimeData | null>(null);
+    const [renaming, setRenaming] = useState<TAgentRuntimeData | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
 
     const revoke = (): void => {
@@ -94,17 +96,31 @@ export function RuntimeList({ runtimes }: IRuntimeListProps) {
                             </p>
                         </div>
                         {runtime.revoked_at === null && runtime.can_revoke ? (
-                            <Button
-                                variant="outline"
-                                className="min-h-11 sm:min-h-9"
-                                onClick={() => setRevoking(runtime)}
-                            >
-                                Revoke
-                            </Button>
+                            <div className="flex shrink-0 gap-2">
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11 sm:min-h-9"
+                                    onClick={() => setRenaming(runtime)}
+                                >
+                                    Rename
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11 sm:min-h-9"
+                                    onClick={() => setRevoking(runtime)}
+                                >
+                                    Revoke
+                                </Button>
+                            </div>
                         ) : null}
                     </li>
                 ))}
             </ul>
+
+            <RuntimeRenameDialog
+                runtime={renaming}
+                onClose={() => setRenaming(null)}
+            />
 
             <ConfirmDestructiveDialog
                 open={revoking !== null}

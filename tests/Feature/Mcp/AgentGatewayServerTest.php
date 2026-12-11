@@ -409,6 +409,58 @@ describe('search_workspace', function (): void {
     });
 });
 
+describe('a run answering in the requester\'s direct conversation', function (): void {
+    it('reaches the requester\'s invited containers, but not ones they are not in', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $other = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        $hidden = gatewayContainer($fixture, ContainerVisibility::Invited);
+        gatewayRunInDirectConversation($fixture);
+
+        AgentGatewayServer::tool(GetContainer::class, ['container' => $other['container']->public_id])
+            ->assertOk()
+            ->assertSee($other['container']->name);
+        AgentGatewayServer::tool(GetContainer::class, ['container' => $hidden['container']->public_id])
+            ->assertHasErrors(['is visible to this run'])
+            ->assertDontSee($hidden['container']->name);
+    });
+
+    it('finds tasks in the requester\'s invited containers, but not in ones they are not in', function (): void {
+        config(['scout.driver' => 'collection']);
+        $word = 'gw'.uniqid();
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $otherTask = gatewayTaskIn(gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true), ['title' => "{$word} other project task"]);
+        gatewayTaskIn(gatewayContainer($fixture, ContainerVisibility::Invited), ['title' => "{$word} hidden task"]);
+        gatewayTaskIn(taskFixture(), ['title' => "{$word} other stack task"]);
+        gatewayRunInDirectConversation($fixture);
+
+        AgentGatewayServer::tool(SearchWorkspace::class, ['query' => $word])
+            ->assertOk()
+            ->assertStructuredContentPath('tasks.*.public_id', [$otherTask->public_id]);
+    });
+
+    it('keeps a run with its own grant to its scope', function (): void {
+        $fixture = agentGatewayFixture([
+            'task_id' => null,
+            'tool_modes' => [GatewayTool::GetContainer->value => RoutinePermission::DoIt->value],
+        ]);
+        $fixture['run']->update(['scope_container_id' => $fixture['container']->id]);
+        $other = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        gatewayRunInDirectConversation($fixture);
+
+        AgentGatewayServer::tool(GetContainer::class, ['container' => $other['container']->public_id])
+            ->assertHasErrors(['is visible to this run']);
+    });
+
+    it('does not widen a run answering in a group chat', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $other = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        gatewayRunInChat($fixture);
+
+        AgentGatewayServer::tool(GetContainer::class, ['container' => $other['container']->public_id])
+            ->assertHasErrors(['is visible to this run']);
+    });
+});
+
 describe('add_task_comment', function (): void {
     it('posts a comment as the agent', function (): void {
         $fixture = agentGatewayFixture();
@@ -630,9 +682,7 @@ describe('schedule_follow_up', function (): void {
     it('stores a follow-up due at a given time, in the run\'s conversation', function (): void {
         $this->freezeSecond();
         $fixture = agentGatewayFixture();
-        $conversation = Conversation::factory()->between($fixture['requester'], $fixture['agent']->user)->create();
-        $fixture['run']->update(['conversation_id' => $conversation->id]);
-        actForGatewayRun($fixture);
+        $conversation = gatewayRunInDirectConversation($fixture);
         $dueAt = now()->addDays(3);
 
         AgentGatewayServer::tool(ScheduleFollowUp::class, ['note' => 'Ask again.', 'due_at' => $dueAt->toIso8601String()])

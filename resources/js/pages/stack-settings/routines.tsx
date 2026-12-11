@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { RoutinesEnabledSwitch } from '@/components/settings/routines-enabled-switch';
 import { SettingsCard, SettingsRow } from '@/components/settings/settings-card';
 import { SettingsPageHeader } from '@/components/settings/settings-page-header';
+import { edit as editMailSettings } from '@/routes/mail-settings';
 import { edit as editRoutineSettings } from '@/routes/routine-settings';
 import { index as routinesIndex } from '@/routes/routines';
 
@@ -62,8 +63,15 @@ export default function RoutineSettings({
                 <SettingsRow label="Email">
                     <p className="pt-0 text-sm text-muted-foreground sm:pt-2">
                         {settings.email_available
-                            ? 'Routines can send email, from kviqi, with replies going to the routine’s owner.'
-                            : 'No mail server is set up, so routines can’t send email.'}
+                            ? 'Routines can send email, with replies going to the routine’s owner. '
+                            : 'No mail server is set up, so routines can’t send email. '}
+                        <Link
+                            href={editMailSettings()}
+                            className="font-medium text-foreground underline underline-offset-4"
+                        >
+                            Configure workspace mail
+                        </Link>
+                        .
                     </p>
                 </SettingsRow>
             </SettingsCard>

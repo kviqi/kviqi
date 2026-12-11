@@ -1,4 +1,8 @@
-import { Head } from '@inertiajs/react';
+import { Deferred, Head } from '@inertiajs/react';
+import {
+    GitHubAppCard,
+    GitHubAppCardSkeleton,
+} from '@/components/settings/github-app-card';
 import { GitHubSetupNotice } from '@/components/settings/github-setup-notice';
 import { GitHubTokenForm } from '@/components/settings/github-token-form';
 import { SettingsPageHeader } from '@/components/settings/settings-page-header';
@@ -7,18 +11,26 @@ import { edit as editGitHubSettings } from '@/routes/github-settings';
 
 export interface IGitHubSettingsPageProps {
     settings: App.Actions.GitHub.Data.GitHubSettingsData;
+    /** Deferred: GitHub is asked where the app is installed. */
+    app?: App.Actions.GitHub.Data.GitHubAppData | null;
 }
 
-export default function GitHubSettings({ settings }: IGitHubSettingsPageProps) {
+export default function GitHubSettings({
+    settings,
+    app,
+}: IGitHubSettingsPageProps) {
     return (
         <>
             <Head title="GitHub" />
 
             <SettingsPageHeader
                 title="GitHub"
-                description="A read-only token that shows pull request status on tasks"
+                description="How shared agents and kviqi itself work with GitHub"
             />
 
+            <Deferred data="app" fallback={<GitHubAppCardSkeleton />}>
+                <GitHubAppCard app={app ?? null} />
+            </Deferred>
             <GitHubTokenForm settings={settings} />
             <GitHubSetupNotice />
         </>

@@ -23,7 +23,7 @@ class GetRoutineSettings
         return new RoutineSettingsData(
             enabled: (bool) Stack::query()->whereKey($viewer->stack_id)->value('routines_enabled'),
             can_change: $viewer->can('manage-stack-routines'),
-            email_available: $this->routineMail->isAvailable(),
+            email_available: $this->routineMail->isAvailable((int) $viewer->stack_id),
             max_active_per_person: EnsureRoutineLimits::MAX_ACTIVE_PER_PERSON,
             max_active_per_stack: EnsureRoutineLimits::MAX_ACTIVE_PER_STACK,
         );

@@ -7,11 +7,12 @@ use std::process::Command;
 
 use std::sync::{Arc, Mutex};
 
-use kviqi_api::generated::agent_runtime::RunManifestData;
+use kviqi_api::generated::agent_runtime::{RunGitHubData, RunManifestData};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
 use crate::types::Emitter;
+use crate::working_copy::GitHubLoginSource;
 
 /// `manifest`, with a `plan` on `kviqi/tsk0000001` in place of its branch and
 /// pull request: a coding agent's planning run.
@@ -243,4 +244,32 @@ pub fn gh_calls(folder: &Path) -> Vec<Vec<String>> {
         .filter(|call| !call.is_empty())
         .map(|call| call.lines().map(String::from).collect())
         .collect()
+}
+
+/// A [`GitHubLoginSource`] that answers every renewal with `answer`, and
+/// keeps the attempts it was asked for.
+pub struct FakeGitHubLogins {
+    answer: Result<RunGitHubData, String>,
+    asked: Mutex<Vec<String>>,
+}
+
+impl FakeGitHubLogins {
+    pub fn new(answer: Result<RunGitHubData, String>) -> Arc<Self> {
+        Arc::new(Self {
+            answer,
+            asked: Mutex::default(),
+        })
+    }
+
+    /// The attempts it was asked to renew a login for.
+    pub fn asked(&self) -> Vec<String> {
+        self.asked.lock().unwrap().clone()
+    }
+}
+
+impl GitHubLoginSource for FakeGitHubLogins {
+    fn fresh_login(&self, attempt: &str) -> Result<RunGitHubData, String> {
+        self.asked.lock().unwrap().push(attempt.into());
+        self.answer.clone()
+    }
 }

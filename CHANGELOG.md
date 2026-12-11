@@ -2,6 +2,30 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.2 - 2026-12-11
+
+Shared agents work on GitHub as your own kviqi GitHub App, and kviqi can send you email.
+
+### New
+
+- **The kviqi GitHub App.** Stack admins make the stack's own GitHub App in **Stack settings → GitHub** and install it on their repositories. Shared agents then push, open pull requests and post reviews as its bot, so it's clear an agent made them, and each pull request says who asked for it. Personal agents keep using your own GitHub login.
+- **Email notifications.** Choose to get an email when you're assigned, mentioned or replied to, or when an agent is waiting on you. Get them bundled every few minutes or as one daily summary. Everything is off until you turn it on.
+- **Your stack's own mail server.** Stack admins can send the stack's routine emails through their own SMTP server or Resend account.
+- **Name your runtimes.** Rename a machine on the Runtimes page, or give it a name when you approve it.
+- Your own AI can manage your bookmarks through the kviqi MCP.
+
+### Improved
+
+- **Runs on** groups each machine's tools under it, with yours first, so it's easy to pick the right one.
+- An agent you chat with in your inbox can find tasks in every project you can see.
+- Checklists in task descriptions show the box beside its text, and checked items are struck through.
+
+### Self-hosting
+
+- The kviqi GitHub App needs the runtime 0.10.0 on shared machines. Once a stack has an app, shared runs on repositories stop on older runtimes with a note to update.
+- Daily email summaries need the scheduler. Bundled emails go through the `ai` worker.
+- New optional settings, as `.env.example` describes: `TRUSTED_PROXIES` for a reverse proxy in front of kviqi, `MAIL_SHARED_DAILY_LIMIT` to cap routine emails sent through your server's own mailer, and `MAIL_ALLOW_PRIVATE_SMTP_HOSTS` to let stacks use a mail server on your own network.
+
 ## 0.2.1 - 2026-12-09
 
 A desktop app for Linux that runs your agents, and agents with Google's Antigravity.

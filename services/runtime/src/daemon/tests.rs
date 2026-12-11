@@ -31,6 +31,7 @@ fn manifest() -> RunManifestData {
             tools: vec![],
         }),
         skills: None,
+        github: None,
     }
 }
 
@@ -517,6 +518,26 @@ fn hands_the_adapter_the_runs_secrets_and_its_own_and_removes_both() {
     );
     assert_eq!(report.summary.as_deref(), Some("Token [redacted]."));
     assert!(!gateway_token.is_empty());
+}
+
+#[test]
+fn removes_a_secret_the_run_added_while_it_ran() {
+    // Like a renewed GitHub App token: no shape the generic patterns would know.
+    let renewed = "renewed-token-without-a-known-shape";
+    let report = report_from(move |emit| {
+        emit.add_secret(renewed.into());
+        emit.emit(
+            "run.note",
+            json!({ "message": format!("Pushed with {renewed}") }),
+        );
+        AdapterResult::succeeded(format!("Token {renewed}."))
+    });
+
+    assert_eq!(
+        report.events.unwrap()[0].payload,
+        Some(json!({ "message": "Pushed with [redacted]" }))
+    );
+    assert_eq!(report.summary.as_deref(), Some("Token [redacted]."));
 }
 
 #[test]

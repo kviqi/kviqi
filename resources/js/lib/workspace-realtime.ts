@@ -81,6 +81,8 @@ const SUBJECT_PAGE_PROPS: Record<string, string[]> = {
     ],
     ai_settings: ['settings', 'providers'],
     github_settings: ['settings', 'github'],
+    // The stack's kviqi GitHub App was made or disconnected.
+    github_app: ['app'],
     repository: ['repositories', 'container_repository'],
     // A skill was added, changed or deleted: the skills pages and an agent's Skills card.
     skill: ['skills'],

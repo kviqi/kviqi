@@ -45,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token', 'api_key']);
+        $exceptions->dontFlash(['token', 'api_key', 'secret']);
 
         // The API and MCP always answer in JSON. So does a page's own request for data (Inertia's
         // `useHttp`), which asks for JSON without being a page visit and reads a 422's errors.

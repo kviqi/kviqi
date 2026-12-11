@@ -48,6 +48,7 @@ class PollPairing
                 'stack_id' => $pairing->stack_id,
                 'owner_user_id' => $pairing->approved_by,
                 'is_shared' => $pairing->is_shared,
+                // Only an install token's poll sends a name; a code pairing keeps the one it started or was approved with.
                 'name' => $data->name ?? $pairing->name,
                 'token_hash' => hash('sha256', $token),
             ]);

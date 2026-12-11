@@ -115,4 +115,30 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'kviqi')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Shared Sender Daily Limit (Routine Emails)
+    |--------------------------------------------------------------------------
+    |
+    | Maximum routine emails a single stack may send per UTC day through the
+    | server's shared mailer. Leave unset or empty for no limit. Stacks that
+    | configure their own SMTP server or mail provider are never limited here.
+    |
+    */
+
+    'shared_daily_limit' => ($limit = env('MAIL_SHARED_DAILY_LIMIT')) !== null && $limit !== '' ? (int) $limit : null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allow Private SMTP Hosts
+    |--------------------------------------------------------------------------
+    |
+    | By default, per-stack SMTP hosts that are or resolve to local or private
+    | IP addresses are rejected to prevent SSRF. Self-hosted installs that relay
+    | through an internal mail server may opt in here.
+    |
+    */
+
+    'allow_private_smtp_hosts' => (bool) env('MAIL_ALLOW_PRIVATE_SMTP_HOSTS', false),
+
 ];

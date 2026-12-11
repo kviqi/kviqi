@@ -27,7 +27,7 @@ use crate::detect::{command_for, detect_tools};
 use crate::redact::secret_values;
 use crate::temp_dir;
 use crate::types::{AgentAdapter, DAEMON_VERSION};
-use crate::working_copy::{self, WorkingCopies};
+use crate::working_copy::{self, GitHubLoginSource, WorkingCopies};
 
 #[cfg(not(test))]
 const RETRY_SECONDS: u64 = 5;
@@ -81,7 +81,7 @@ pub fn connect(
     extra_env: Vec<(OsString, OsString)>,
     capacity: i64,
 ) -> Result<Daemon> {
-    let client = runtime_client(&connection.server, Some(&connection.token));
+    let client = Arc::new(runtime_client(&connection.server, Some(&connection.token)));
 
     ensure_same_protocol(&client)?;
 
@@ -105,6 +105,7 @@ pub fn connect(
         base.gh.clone(),
         &env,
     ));
+    let github_logins: Arc<dyn GitHubLoginSource> = client.clone();
     let adapter = |id: &str| ToolOptions {
         command: command_for(id).into(),
         version: tools
@@ -118,12 +119,12 @@ pub fn connect(
             "pretend".to_string(),
             Arc::new(FakeAdapter::default()) as Arc<dyn AgentAdapter>,
         ),
-        entry::<Claude>(adapter, &working_copies),
-        entry::<Gemini>(adapter, &working_copies),
-        entry::<Codex>(adapter, &working_copies),
-        entry::<Cursor>(adapter, &working_copies),
-        entry::<Qwen>(adapter, &working_copies),
-        entry::<Antigravity>(adapter, &working_copies),
+        entry::<Claude>(adapter, &working_copies, &github_logins),
+        entry::<Gemini>(adapter, &working_copies, &github_logins),
+        entry::<Codex>(adapter, &working_copies, &github_logins),
+        entry::<Cursor>(adapter, &working_copies, &github_logins),
+        entry::<Qwen>(adapter, &working_copies, &github_logins),
+        entry::<Antigravity>(adapter, &working_copies, &github_logins),
     ]
     .into();
 
@@ -133,27 +134,25 @@ pub fn connect(
     secrets.sort_unstable();
     secrets.dedup();
 
-    Ok(Daemon::new(
-        Arc::new(client),
-        &connection.server,
-        adapters,
-        tools,
-        capacity,
+    Ok(
+        Daemon::new(client, &connection.server, adapters, tools, capacity)
+            .with_runtime_secrets(secrets),
     )
-    .with_runtime_secrets(secrets))
 }
 
-/// `T`'s adapter, under its id, with `options(id)` and the shared working copies.
+/// `T`'s adapter, under its id, with `options(id)`, the shared working
+/// copies, and where its runs renew GitHub App logins.
 fn entry<T: Tool + Default + 'static>(
     options: impl Fn(&str) -> ToolOptions,
     working_copies: &Arc<WorkingCopies>,
+    github_logins: &Arc<dyn GitHubLoginSource>,
 ) -> (String, Arc<dyn AgentAdapter>) {
     (
         T::ID.to_string(),
-        Arc::new(ToolAdapter::<T>::sharing(
-            options(T::ID),
-            working_copies.clone(),
-        )),
+        Arc::new(
+            ToolAdapter::<T>::sharing(options(T::ID), working_copies.clone())
+                .with_github_logins(github_logins.clone()),
+        ),
     )
 }
 

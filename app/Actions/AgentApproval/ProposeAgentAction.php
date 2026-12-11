@@ -439,7 +439,7 @@ class ProposeAgentAction
             throw new AuthorizationException('Only a routine\'s run may send email.');
         }
 
-        $this->routineMail->ensureAvailable('to');
+        $this->routineMail->ensureAvailable('to', (int) $run->stack_id);
         $this->ensureWithinGrant($run, $to);
 
         return $this->actOrPropose($mode, $run, $requester, $agentUser, AgentApprovalKind::SendEmail, [

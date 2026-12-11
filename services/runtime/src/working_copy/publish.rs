@@ -7,7 +7,8 @@ use std::time::Duration;
 use serde_json::json;
 
 use super::git::{Input, StepError, pinned};
-use super::{LOCAL_TIME_LIMIT, NETWORK_TIME_LIMIT, RepositorySpec, WorkingCopy};
+use super::safe_config::Remote;
+use super::{LOCAL_TIME_LIMIT, RepositorySpec, WorkingCopy, gh_dir};
 use crate::cancel::CancelToken;
 use crate::redact::{contains_secret, redact_with, truncate_chars};
 use crate::types::Emitter;
@@ -145,10 +146,17 @@ impl WorkingCopy<'_> {
         // No lock on the bare clone: this updates only the task's own
         // remote-tracking branch, and `git` locks each ref it writes.
         let target = format!("HEAD:refs/heads/{}", spec.branch);
-        let pushed = tools.git(
+        let remote = Remote {
+            git_dir: &self.git_dir,
+            clone_url: &spec.clone_url,
+        };
+        // The push and `gh` after it run late in the run, so a run signed in
+        // as kviqi's GitHub App gets a fresh token for them.
+        let network = self.owner.renewed_tools(emit)?;
+        let pushed = network.git_network(
             path,
             git(&["push", "--quiet", "origin", &target]),
-            NETWORK_TIME_LIMIT,
+            &remote,
             cancel,
         )?;
         if !pushed.success() {
@@ -170,11 +178,11 @@ impl WorkingCopy<'_> {
         );
 
         // Without a task branch on GitHub before this push, there is no pull
-        // request to find. `gh` is told the repository, so it needs nothing
-        // from the worktree.
+        // request to find. `gh` is told the repository, and runs outside it:
+        // see [`gh_dir`].
         if self.had_remote_branch {
-            let existing = tools.gh_ok(
-                &self.bare,
+            let existing = network.gh_ok(
+                gh_dir(&self.bare),
                 [
                     "pr",
                     "list",
@@ -200,9 +208,13 @@ impl WorkingCopy<'_> {
             }
         }
 
-        let body = format!("{summary}\n\nOpened by kviqi for task {}.", spec.task_id);
-        let created = tools.gh_ok(
-            &self.bare,
+        let mut body = format!("{summary}\n\nOpened by kviqi for task {}.", spec.task_id);
+        // The app's bot opens it, so the description says who asked.
+        if let Some(requested_by) = &self.owner.requested_by {
+            body.push_str(&format!("\nRequested by {requested_by} in kviqi."));
+        }
+        let created = network.gh_ok(
+            gh_dir(&self.bare),
             [
                 "pr".to_string(),
                 "create".into(),

@@ -102,6 +102,7 @@ mod tests {
             context: None,
             gateway: None,
             skills: Some(skills),
+            github: None,
         }
     }
 

@@ -29,6 +29,8 @@ class AgentRuntimeData extends Data
         public readonly ?string $daemon_version,
         public readonly ?string $last_seen_at,
         public readonly ?string $revoked_at,
+        /** Whether it checked in within the last 90 seconds; a hosted runtime always is. */
+        public readonly bool $is_online,
         #[DataCollectionOf(RuntimeToolData::class)]
         public readonly array $tools,
         public readonly array $unavailable_tools,
@@ -52,6 +54,7 @@ class AgentRuntimeData extends Data
             daemon_version: $runtime->daemon_version,
             last_seen_at: $runtime->last_seen_at?->toIso8601String(),
             revoked_at: $runtime->revoked_at?->toIso8601String(),
+            is_online: $runtime->isOnline(),
             tools: RuntimeToolData::collect($runtime->tools()),
             unavailable_tools: $runtime->unavailableTools(),
             default_model: $runtime->defaultModel(),

@@ -2,7 +2,7 @@
 //! with a local bare repository as `origin` and a fake `gh`.
 
 use super::*;
-use crate::test_support::{Origin, fake_gh, gh_calls, has_git};
+use crate::test_support::{FakeGitHubLogins, Origin, fake_gh, gh_calls, has_git};
 
 /// A coding agent's manifest for a run on `acme/web` at `clone_url`.
 fn coding_manifest(clone_url: &str) -> RunManifestData {
@@ -48,12 +48,18 @@ fn works_in_the_worktree_then_pushes_and_opens_a_draft_pull_request() {
         reply_with(SUCCESS, 0)
     ));
     let (emit, events) = collect_events();
+    let github_logins = FakeGitHubLogins::new(Err("unused".into()));
 
     let result = coding_adapter(&fake.command(), &gh, &origin, data.path())
+        .with_github_logins(github_logins.clone())
         .run(&coding_manifest(&origin.url()), &emit, &CancelToken::new())
         .unwrap();
 
     assert_eq!(result.state, AgentRunStatus::Succeeded, "{events:?}");
+    assert!(
+        github_logins.asked().is_empty(),
+        "a run without a login renewed one"
+    );
     assert_eq!(result.summary.as_deref(), Some("Start with the timeout."));
     assert_eq!(
         result.pull_request_url.as_deref(),

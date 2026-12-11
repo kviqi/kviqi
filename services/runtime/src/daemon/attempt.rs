@@ -15,7 +15,7 @@ use crate::cancel::CancelToken;
 use crate::redact::{
     as_in_json, redact_payload, redact_payload_within, redact_with, truncate_chars,
 };
-use crate::types::{AdapterError, AdapterResult, AgentAdapter, Emitter};
+use crate::types::{AdapterError, AdapterResult, AgentAdapter, Emitter, Secrets};
 
 const MAX_SUMMARY_LENGTH: usize = 10_000;
 
@@ -35,10 +35,9 @@ pub(super) struct ActiveAttempt {
     pub(super) cancel: CancelToken,
     pub(super) state: Arc<Mutex<AttemptState>>,
     /// The run's own secrets, such as its gateway token, and this runtime's
-    /// token, removed from everything it reports and posts.
-    secrets: Arc<[String]>,
-    /// [`Self::secrets`] as written inside JSON, for payloads.
-    secrets_in_json: Arc<[String]>,
+    /// token, removed from everything it reports and posts. The run can add
+    /// one, such as a renewed GitHub App token.
+    secrets: Secrets,
 }
 
 pub(super) fn lock(state: &Mutex<AttemptState>) -> MutexGuard<'_, AttemptState> {
@@ -49,8 +48,7 @@ impl ActiveAttempt {
     pub(super) fn new(id: String, secrets: Vec<String>) -> Self {
         Self {
             id,
-            secrets_in_json: as_in_json(&secrets).into(),
-            secrets: secrets.into(),
+            secrets: Secrets::new(secrets),
             cancel: CancelToken::new(),
             state: Arc::new(Mutex::new(AttemptState {
                 next_seq: 1,
@@ -66,11 +64,11 @@ impl ActiveAttempt {
     /// Numbers each event, removes secrets from it and replaces one too large to send.
     pub(super) fn emitter(&self) -> Emitter {
         let state = self.state.clone();
-        let secrets_in_json = self.secrets_in_json.clone();
-
         let secrets = self.secrets.clone();
+        let known = self.secrets.clone();
 
         Emitter::new(move |event_type, payload| {
+            let secrets_in_json = as_in_json(&known.list());
             let payload = redact_payload_within(payload, MAX_PAYLOAD_BYTES, &secrets_in_json);
             let mut state = lock(&state);
             let seq = state.next_seq;
@@ -102,8 +100,9 @@ impl ActiveAttempt {
 
         let failure = match outcome {
             Ok(Ok(result)) => {
+                let secrets = self.secrets.list();
                 lock(&self.state).result =
-                    Some(clean_result(result, &self.secrets, &self.secrets_in_json));
+                    Some(clean_result(result, &secrets, &as_in_json(&secrets)));
                 None
             }
             Ok(Err(AdapterError::Cancelled)) => None,

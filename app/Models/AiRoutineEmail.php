@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $subject
  * @property string|null $body Markdown as the agent wrote it; null for a delivery, whose body is the run's answer
  * @property RoutineEmailStatus $status
+ * @property bool $used_shared_sender whether this email was sent via the server's shared mailer rather than the stack's own
  * @property string|null $error
  * @property Carbon|null $sent_at
  * @property Carbon $created_at
@@ -46,6 +47,7 @@ class AiRoutineEmail extends Model
         return [
             'source' => RoutineEmailSource::class,
             'status' => RoutineEmailStatus::class,
+            'used_shared_sender' => 'boolean',
             'to' => 'array',
             'sent_at' => 'datetime',
         ];

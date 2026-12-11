@@ -9,7 +9,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Reads from the GitHub REST API with a short timeout, with a token or, for public data only,
+ * Talks to the GitHub REST API with a short timeout, with a token or, for public data only,
  * without one. Every failure (a refused token, a missing pull request, an unreachable GitHub)
  * comes back as null, so callers fall back to "status unavailable".
  */
@@ -31,6 +31,23 @@ class GitHubClient
     {
         try {
             $response = $this->configure(Http::createPendingRequest(), $token)->get($path, $query);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        return $this->decode($response);
+    }
+
+    /**
+     * POST a JSON body to a path on the GitHub API and return the decoded JSON, or null on any failure.
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<array-key, mixed>|null
+     */
+    public function post(?string $token, string $path, array $body = []): ?array
+    {
+        try {
+            $response = $this->configure(Http::createPendingRequest(), $token)->post($path, (object) $body);
         } catch (ConnectionException) {
             return null;
         }

@@ -1,7 +1,7 @@
 //! What the daemon and the adapters share.
 
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 
 use kviqi_api::generated::agent_runtime::RunManifestData;
 use kviqi_api::generated::enums::{AgentKind, AgentRunStatus};
@@ -73,13 +73,47 @@ pub enum AdapterError {
 
 type EventSink = dyn Fn(&str, Value) + Send + Sync;
 
+/// A run's secrets and this runtime's, which never leave this machine. A run
+/// can add one while it runs, such as a renewed GitHub App token. Clones
+/// share them.
+#[derive(Clone, Default)]
+pub struct Secrets(Arc<RwLock<Vec<String>>>);
+
+/// Shows only how many there are.
+impl fmt::Debug for Secrets {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Secrets({})", self.list().len())
+    }
+}
+
+impl Secrets {
+    pub fn new(secrets: Vec<String>) -> Self {
+        Self(Arc::new(RwLock::new(secrets)))
+    }
+
+    /// Adds `secret`, unless it is empty or known already.
+    pub fn add(&self, secret: String) {
+        let mut secrets = self.0.write().unwrap_or_else(PoisonError::into_inner);
+        if !secret.is_empty() && !secrets.contains(&secret) {
+            secrets.push(secret);
+        }
+    }
+
+    pub fn list(&self) -> Vec<String> {
+        self.0
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
 /// Records an event of a run. The daemon numbers it and removes secrets.
 #[derive(Clone)]
 pub struct Emitter {
     sink: Arc<EventSink>,
     /// The run's secrets and this runtime's, which never leave this machine
     /// in what an adapter posts elsewhere, such as on GitHub.
-    secrets: Arc<[String]>,
+    secrets: Secrets,
 }
 
 impl fmt::Debug for Emitter {
@@ -92,18 +126,24 @@ impl Emitter {
     pub fn new(sink: impl Fn(&str, Value) + Send + Sync + 'static) -> Self {
         Self {
             sink: Arc::new(sink),
-            secrets: Arc::new([]),
+            secrets: Secrets::default(),
         }
     }
 
     /// This emitter, for a run whose `secrets` are these.
-    pub fn with_secrets(self, secrets: Arc<[String]>) -> Self {
+    pub fn with_secrets(self, secrets: Secrets) -> Self {
         Self { secrets, ..self }
     }
 
     /// The secrets to remove from anything the adapter sends elsewhere.
-    pub fn secrets(&self) -> &[String] {
-        &self.secrets
+    pub fn secrets(&self) -> Vec<String> {
+        self.secrets.list()
+    }
+
+    /// Adds a secret the run got while it ran, such as a renewed GitHub App
+    /// token, so it is removed from everything the run reports and posts.
+    pub fn add_secret(&self, secret: String) {
+        self.secrets.add(secret);
     }
 
     /// An event with a payload, which should be a JSON object.
@@ -141,11 +181,45 @@ pub fn agent_kind(manifest: &RunManifestData) -> Option<AgentKind> {
         .and_then(|kind| AgentKind::deserialize(kind).ok())
 }
 
-/// The secrets a run was given, which never appear in what it reports.
+/// The secrets a run was given, which never appear in what it reports: the
+/// kviqi tools' token and the GitHub App's.
 pub fn run_secrets(manifest: &RunManifestData) -> Vec<String> {
-    manifest
-        .gateway
-        .iter()
-        .map(|gateway| gateway.token.clone())
-        .collect()
+    let gateway = manifest.gateway.iter().map(|gateway| &gateway.token);
+    let github = manifest.github.iter().map(|login| &login.token);
+
+    gateway.chain(github).cloned().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use kviqi_api::generated::agent_runtime::{RunGatewayData, RunGitHubData};
+
+    use super::*;
+
+    #[test]
+    fn a_runs_secrets_are_its_gateway_and_github_tokens() {
+        let mut manifest = RunManifestData {
+            run: "run0000001".into(),
+            attempt: "att0000001".into(),
+            prompt: "Do it".into(),
+            agent: json!({ "tool": "claude", "kind": "coding" }),
+            context: None,
+            gateway: Some(RunGatewayData {
+                path: "/mcp/agents".into(),
+                token: "gateway-token".into(),
+                tools: vec![],
+            }),
+            skills: None,
+            github: None,
+        };
+        assert_eq!(run_secrets(&manifest), ["gateway-token"]);
+
+        manifest.github = Some(RunGitHubData {
+            token: "ghs_runtoken".into(),
+            name: "kviqi-agent[bot]".into(),
+            email: "bot@users.noreply.github.com".into(),
+            requested_by: Some("Morten".into()),
+        });
+        assert_eq!(run_secrets(&manifest), ["gateway-token", "ghs_runtoken"]);
+    }
 }

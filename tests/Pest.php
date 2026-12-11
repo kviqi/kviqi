@@ -599,6 +599,21 @@ function agentGatewayFixture(array $runAttributes = []): array
 }
 
 /**
+ * Point the fixture's run at the requester's direct conversation with the agent, as when someone
+ * messages the agent from their inbox, and act for it again.
+ *
+ * @param  array<string, mixed>  $fixture
+ */
+function gatewayRunInDirectConversation(array $fixture): Conversation
+{
+    $direct = Conversation::factory()->between($fixture['requester'], $fixture['agent']->user)->create();
+    $fixture['run']->update(['conversation_id' => $direct->id]);
+    actForGatewayRun($fixture);
+
+    return $direct;
+}
+
+/**
  * Act for the fixture's run token as it is stored now, signed in as its agent,
  * as the middleware does on each request.
  *

@@ -715,6 +715,7 @@ pub mod agent_runtime {
         pub last_seen_at: Option<String>,
         #[serde(default)]
         pub revoked_at: Option<String>,
+        pub is_online: bool,
         pub tools: Vec<RuntimeToolData>,
         pub unavailable_tools: Vec<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -725,6 +726,8 @@ pub mod agent_runtime {
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ApprovePairingData {
         pub user_code: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub name: Option<String>,
     }
 
     /// `App\Actions\AgentRuntime\Data\CreateInstallTokenData`
@@ -809,6 +812,12 @@ pub mod agent_runtime {
         }
     }
 
+    /// `App\Actions\AgentRuntime\Data\RenameRuntimeData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct RenameRuntimeData {
+        pub name: String,
+    }
+
     /// `App\Actions\AgentRuntime\Data\RunGatewayData`
     #[derive(Clone, PartialEq, Serialize, Deserialize)]
     pub struct RunGatewayData {
@@ -827,6 +836,27 @@ pub mod agent_runtime {
         }
     }
 
+    /// `App\Actions\AgentRuntime\Data\RunGitHubData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct RunGitHubData {
+        pub token: String,
+        pub name: String,
+        pub email: String,
+        #[serde(default)]
+        pub requested_by: Option<String>,
+    }
+
+    impl std::fmt::Debug for RunGitHubData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("RunGitHubData");
+            debug.field("token", &"<redacted>");
+            debug.field("name", &self.name);
+            debug.field("email", &self.email);
+            debug.field("requested_by", &self.requested_by);
+            debug.finish()
+        }
+    }
+
     /// `App\Actions\AgentRuntime\Data\RunManifestData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct RunManifestData {
@@ -840,6 +870,8 @@ pub mod agent_runtime {
         pub gateway: Option<RunGatewayData>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub skills: Option<Vec<RunSkillData>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub github: Option<RunGitHubData>,
     }
 
     /// `App\Actions\AgentRuntime\Data\RunSkillData`
@@ -2155,6 +2187,34 @@ pub mod enums {
         Unknown,
     }
 
+    /// `App\Enums\EmailNotificationKind`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum EmailNotificationKind {
+        #[serde(rename = "assigned")]
+        Assigned,
+        #[serde(rename = "mentioned")]
+        Mentioned,
+        #[serde(rename = "replied")]
+        Replied,
+        #[serde(rename = "agent_waiting")]
+        AgentWaiting,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\EmailNotificationMode`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum EmailNotificationMode {
+        #[serde(rename = "batched")]
+        Batched,
+        #[serde(rename = "daily_digest")]
+        DailyDigest,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
     /// `App\Enums\ForYouView`
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum ForYouView {
@@ -2256,6 +2316,18 @@ pub mod enums {
         Watchers,
         #[serde(rename = "channel")]
         Channel,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\MailProvider`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum MailProvider {
+        #[serde(rename = "smtp")]
+        Smtp,
+        #[serde(rename = "resend")]
+        Resend,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -2914,6 +2986,36 @@ pub mod for_you {
 pub mod git_hub {
     use serde::{Deserialize, Serialize};
 
+    /// `App\Actions\GitHub\Data\GitHubAppData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubAppData {
+        pub name: String,
+        pub slug: String,
+        pub bot_name: String,
+        pub owner_login: String,
+        pub html_url: String,
+        pub install_url: String,
+        #[serde(default)]
+        pub installations: Option<Vec<GitHubAppInstallationData>>,
+        pub key_unreadable: bool,
+    }
+
+    /// `App\Actions\GitHub\Data\GitHubAppInstallationData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubAppInstallationData {
+        pub account: String,
+        pub repository_selection: String,
+        #[serde(default)]
+        pub html_url: Option<String>,
+    }
+
+    /// `App\Actions\GitHub\Data\GitHubAppManifestData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubAppManifestData {
+        pub url: String,
+        pub manifest: String,
+    }
+
     /// `App\Actions\GitHub\Data\GitHubRepositoryData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct GitHubRepositoryData {
@@ -2944,6 +3046,14 @@ pub mod git_hub {
         }
     }
 
+    /// `App\Actions\GitHub\Data\StartGitHubAppSetupData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct StartGitHubAppSetupData {
+        pub name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub organization: Option<String>,
+    }
+
     /// `App\Actions\GitHub\Data\UpdateGitHubTokenData`
     #[derive(Clone, PartialEq, Serialize, Deserialize)]
     pub struct UpdateGitHubTokenData {
@@ -2970,6 +3080,81 @@ pub mod instance {
         pub protocol_version: i64,
         pub api_version: i64,
         pub min_desktop_version: String,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod mail_settings {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\MailSettings\Data\StackMailSettingsData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct StackMailSettingsData {
+        pub configured: bool,
+        pub is_usable: bool,
+        #[serde(default)]
+        pub provider: Option<super::enums::MailProvider>,
+        #[serde(default)]
+        pub from_address: Option<String>,
+        #[serde(default)]
+        pub from_name: Option<String>,
+        #[serde(default)]
+        pub host: Option<String>,
+        #[serde(default)]
+        pub port: Option<i64>,
+        #[serde(default)]
+        pub scheme: Option<String>,
+        #[serde(default)]
+        pub username: Option<String>,
+        pub has_secret: bool,
+        pub secret_unreadable: bool,
+        #[serde(default)]
+        pub verified_at: Option<String>,
+        pub shared_mailer_available: bool,
+        #[serde(default)]
+        pub shared_daily_limit: Option<i64>,
+        pub shared_sent_today: i64,
+    }
+
+    impl std::fmt::Debug for StackMailSettingsData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("StackMailSettingsData");
+            debug.field("configured", &self.configured);
+            debug.field("is_usable", &self.is_usable);
+            debug.field("provider", &self.provider);
+            debug.field("from_address", &self.from_address);
+            debug.field("from_name", &self.from_name);
+            debug.field("host", &self.host);
+            debug.field("port", &self.port);
+            debug.field("scheme", &self.scheme);
+            debug.field("username", &self.username);
+            debug.field("has_secret", &"<redacted>");
+            debug.field("secret_unreadable", &self.secret_unreadable);
+            debug.field("verified_at", &self.verified_at);
+            debug.field("shared_mailer_available", &self.shared_mailer_available);
+            debug.field("shared_daily_limit", &self.shared_daily_limit);
+            debug.field("shared_sent_today", &self.shared_sent_today);
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\MailSettings\Data\UpdateStackMailSettingsData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateStackMailSettingsData {
+        pub provider: super::enums::MailProvider,
+        pub from_address: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub from_name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub host: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub port: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub scheme: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub username: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub secret: Option<String>,
     }
 }
 
@@ -3046,6 +3231,43 @@ pub mod navigation {
         pub key: String,
         pub name: String,
         pub statuses: Vec<NavigationStatusData>,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod notification_settings {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\NotificationSettings\Data\NotificationSettingsData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct NotificationSettingsData {
+        pub email_assigned: bool,
+        pub email_mentioned: bool,
+        pub email_replied: bool,
+        pub email_agent_waiting: bool,
+        pub email_mode: super::enums::EmailNotificationMode,
+        pub digest_hour: i64,
+        pub digest_timezone: String,
+        pub email_available: bool,
+    }
+
+    /// `App\Actions\NotificationSettings\Data\UpdateNotificationSettingsData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateNotificationSettingsData {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email_assigned: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email_mentioned: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email_replied: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email_agent_waiting: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email_mode: Option<super::enums::EmailNotificationMode>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub digest_hour: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub digest_timezone: Option<String>,
     }
 }
 

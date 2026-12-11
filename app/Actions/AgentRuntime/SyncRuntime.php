@@ -15,8 +15,10 @@ use App\Actions\AgentRuntime\Data\RuntimeAttemptReportData;
 use App\Actions\AgentRuntime\Data\RuntimeEventData;
 use App\Actions\AgentRuntime\Data\RuntimeSyncData;
 use App\Actions\AgentRuntime\Data\RuntimeSyncResultData;
+use App\Actions\AgentRuntime\Helpers\IssueRunGitHubLogin;
 use App\Actions\AgentRuntime\Helpers\RunSkills;
 use App\Actions\AgentRuntime\Helpers\RuntimeAttention;
+use App\Actions\GitHub\Helpers\GitHubAppUnavailable;
 use App\Actions\PullRequest\AttachAgentPullRequest;
 use App\Actions\Routine\DeliverRoutineAnswer;
 use App\Actions\Routine\RecordRoutineRunResult;
@@ -33,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SyncRuntime
 {
@@ -66,6 +69,7 @@ class SyncRuntime
         private readonly ReadReviewVerdict $readReviewVerdict,
         private readonly RunSkills $runSkills,
         private readonly RuntimeAttention $runtimeAttention,
+        private readonly IssueRunGitHubLogin $issueRunGitHubLogin,
     ) {}
 
     /**
@@ -364,7 +368,9 @@ class SyncRuntime
     /**
      * Only the daemon whose update changes the row wins the run. The winner also
      * gets a run token for the tool gateway, which lives and dies with the attempt,
-     * and the agent's skills, read once the run is claimed. kviqi's server claims runs this way
+     * and the agent's skills, read once the run is claimed. A shared agent's run on a repository
+     * also gets the stack's GitHub App login (`IssueRunGitHubLogin`); when it can't, the run fails
+     * at once rather than use the machine's own login. kviqi's server claims runs this way
      * for a runtime it works for itself, such as Cursor Cloud.
      */
     public function claimRun(AiRuntime $runtime, AiRun $run): ?RunManifestData
@@ -397,9 +403,39 @@ class SyncRuntime
             return null;
         }
 
+        [$attempt, $gateway] = $claim;
+
+        try {
+            $github = $this->issueRunGitHubLogin->handle($runtime, $run);
+        } catch (GitHubAppUnavailable $unavailable) {
+            $this->failClaimedAttempt($runtime, $attempt, $unavailable->getMessage());
+
+            return null;
+        } catch (Throwable $error) {
+            report($error);
+            $this->failClaimedAttempt($runtime, $attempt, __('kviqi could not get the run a GitHub login. Try again.'));
+
+            return null;
+        }
+
         rescue(fn () => $this->moveAgentRunTask->started($run));
         $this->broadcastAgentRunChange->handle($run, startedOrEnded: true);
 
-        return RunManifestData::fromModels($run, ...$claim, skills: $this->runSkills->handle($run));
+        return RunManifestData::fromModels($run, $attempt, $gateway, skills: $this->runSkills->handle($run), github: $github);
+    }
+
+    /**
+     * End a run this server claimed but can't hand over, as if its runtime reported the failure.
+     */
+    private function failClaimedAttempt(AiRuntime $runtime, AiRunAttempt $attempt, string $message): void
+    {
+        $errorCode = 'github_app_unavailable';
+
+        $this->applyReport($runtime, RuntimeAttemptReportData::from([
+            'attempt' => $attempt->public_id,
+            'events' => [['seq' => 1, 'type' => 'run.failed', 'payload' => ['message' => $message, 'error_code' => $errorCode]]],
+            'state' => AgentRunStatus::Failed->value,
+            'error_code' => $errorCode,
+        ]));
     }
 }

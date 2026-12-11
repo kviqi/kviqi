@@ -1,7 +1,7 @@
 //! A code review agent's run with a pull request: a fake `claude` in a real
 //! detached worktree, with a local bare repository as `origin` and a fake `gh`.
 
-use std::sync::Arc;
+use crate::types::Secrets;
 
 use super::*;
 use crate::test_support::{Origin, answer_pr_view, fake_gh, gh_calls, has_git};
@@ -80,7 +80,10 @@ fn reviews_a_detached_checkout_and_posts_one_comment_review() {
     let fake = recording_claude(data.path(), &review);
     let adapter = review_adapter(&fake.command(), &gh, &origin, data.path());
     let (emit, events) = collect_events();
-    let emit = emit.with_secrets(Arc::from([GATEWAY_TOKEN.to_string(), RUNTIME_TOKEN.into()]));
+    let emit = emit.with_secrets(Secrets::new(vec![
+        GATEWAY_TOKEN.to_string(),
+        RUNTIME_TOKEN.into(),
+    ]));
 
     let result = adapter
         .run(

@@ -11,7 +11,7 @@ use super::git::StepError;
 use super::publish::{GH_TIME_LIMIT, MAX_BODY_CHARS};
 use super::read_only::ReadOnlyCopy;
 use super::repository::is_plain_branch;
-use super::{ReviewSpec, WorkingCopies};
+use super::{ReviewSpec, WorkingCopies, gh_dir};
 use crate::cancel::CancelToken;
 use crate::redact::{redact_with, truncate_chars};
 use crate::types::Emitter;
@@ -164,8 +164,10 @@ impl ReadOnlyCopy<'_> {
             "{review}\n\nReviewed by kviqi for task {}.",
             spec.repository.task_id
         );
-        self.owner.tools.gh_ok(
-            &self.bare,
+        // The review is posted late in the run, so a run signed in as kviqi's
+        // GitHub App gets a fresh token for it.
+        self.owner.renewed_tools(emit)?.gh_ok(
+            gh_dir(&self.bare),
             [
                 "pr",
                 "review",

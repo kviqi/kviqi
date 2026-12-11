@@ -21,7 +21,6 @@ use App\Mcp\Tools\SaveProjectFile;
 use App\Models\AiApproval;
 use App\Models\AiRun;
 use App\Models\AiRunAttempt;
-use App\Models\Conversation;
 use App\Models\ProjectFile;
 use App\Models\ProjectFileChunk;
 use App\Models\ProjectFileVersion;
@@ -123,11 +122,9 @@ describe('save_project_file on an ordinary run', function (): void {
 
     it('refuses a run in a direct conversation, which has no project', function (): void {
         Storage::fake();
-        $fixture = agentGatewayFixture();
-        $direct = Conversation::factory()->between($fixture['requester'], $fixture['agent']->user)->create();
-        $fixture['run']->update(['task_id' => null, 'conversation_id' => $direct->id]);
+        $fixture = agentGatewayFixture(['task_id' => null]);
         $stackWide = gatewayContainer($fixture, ContainerVisibility::Stack);
-        actForGatewayRun($fixture);
+        gatewayRunInDirectConversation($fixture);
 
         AgentGatewayServer::tool(SaveProjectFile::class, saveFileArguments($fixture, ['project' => $stackWide['container']->public_id]))
             ->assertHasErrors(["This run may not save files in {$stackWide['container']->name}. It saves in its task's project, the project whose chat it answers in, or its routine's scope."]);

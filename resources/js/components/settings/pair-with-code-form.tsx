@@ -16,7 +16,7 @@ export function PairWithCodeForm({ code }: IPairWithCodeFormProps) {
         <Form {...approve.form()} disableWhileProcessing>
             {({ processing, errors }) => (
                 <>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Input
                             id="user_code"
                             name="user_code"
@@ -27,7 +27,18 @@ export function PairWithCodeForm({ code }: IPairWithCodeFormProps) {
                             autoFocus={code === ''}
                             required
                             aria-invalid={errors.user_code ? true : undefined}
-                            className="bg-background"
+                            className="w-36 bg-background"
+                        />
+                        <Input
+                            id="runtime_name"
+                            name="name"
+                            placeholder="Name, such as Work laptop"
+                            aria-label="Name for this computer"
+                            aria-describedby="runtime_name_hint"
+                            autoComplete="off"
+                            maxLength={255}
+                            aria-invalid={errors.name ? true : undefined}
+                            className="min-w-0 flex-1 bg-background"
                         />
                         <Button
                             type="submit"
@@ -38,6 +49,14 @@ export function PairWithCodeForm({ code }: IPairWithCodeFormProps) {
                             Approve
                         </Button>
                     </div>
+                    <p
+                        id="runtime_name_hint"
+                        className="mt-1.5 text-xs text-muted-foreground"
+                    >
+                        The name you'll pick it by when an agent should run
+                        there. Leave it empty to use the computer's own name.
+                    </p>
+                    <InputError className="mt-1.5" message={errors.name} />
                     <InputError className="mt-1.5" message={errors.user_code} />
                 </>
             )}

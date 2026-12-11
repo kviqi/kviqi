@@ -8,8 +8,10 @@ use App\Actions\AgentRuntime\BuildWindowsInstallScript;
 use App\Actions\AgentRuntime\CreateInstallToken;
 use App\Actions\AgentRuntime\Data\ApprovePairingData;
 use App\Actions\AgentRuntime\Data\CreateInstallTokenData;
+use App\Actions\AgentRuntime\Data\RenameRuntimeData;
 use App\Actions\AgentRuntime\ListRuntimeDownloads;
 use App\Actions\AgentRuntime\ListRuntimes;
+use App\Actions\AgentRuntime\RenameRuntime;
 use App\Actions\AgentRuntime\RevokeRuntime;
 use App\Actions\ApiRuntime\AddApiRuntime;
 use App\Actions\ApiRuntime\Data\AddApiRuntimeData;
@@ -32,6 +34,7 @@ class AgentRuntimeController extends Controller
         private readonly ListRuntimes $listRuntimes,
         private readonly ApprovePairing $approvePairing,
         private readonly RevokeRuntime $revokeRuntime,
+        private readonly RenameRuntime $renameRuntime,
         private readonly ListRuntimeDownloads $listRuntimeDownloads,
         private readonly CreateInstallToken $createInstallToken,
         private readonly BuildRuntimeInstallScript $buildRuntimeInstallScript,
@@ -86,6 +89,16 @@ class AgentRuntimeController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name added.', ['name' => $runtime->name])]);
 
         return redirect()->route('runtimes.index');
+    }
+
+    /** Rename a runtime. */
+    public function update(AiRuntime $runtime, RenameRuntimeData $data): RedirectResponse
+    {
+        Gate::authorize('update', $runtime);
+
+        $this->renameRuntime->handle($runtime, $data);
+
+        return redirect()->back();
     }
 
     /** Revoke a runtime. */

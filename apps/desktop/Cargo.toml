@@ -1,6 +1,6 @@
 [package]
 name = "kviqi-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "The kviqi desktop app."
 edition.workspace = true
 rust-version.workspace = true

@@ -11,7 +11,8 @@ use Illuminate\Validation\ValidationException;
 class ApprovePairing
 {
     /**
-     * Approve a daemon for the signed-in person. The runtime belongs to them.
+     * Approve a daemon for the signed-in person. The runtime belongs to them, and gets the name
+     * they give it, or else the one the machine sent.
      *
      * @throws ValidationException when the code is unknown, expired or already used
      */
@@ -24,6 +25,7 @@ class ApprovePairing
             ->update([
                 'approved_by' => $actor->id,
                 'stack_id' => $actor->stack_id,
+                ...(filled($data->name) ? ['name' => trim($data->name)] : []),
             ]);
 
         if ($approved === 0) {

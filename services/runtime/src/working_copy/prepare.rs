@@ -8,7 +8,8 @@ use std::time::Duration;
 use serde_json::json;
 
 use super::git::{StepError, pinned};
-use super::{LOCAL_TIME_LIMIT, NETWORK_TIME_LIMIT, RepositorySpec, WorkingCopies, WorkingCopy};
+use super::safe_config::Remote;
+use super::{LOCAL_TIME_LIMIT, RepositorySpec, WorkingCopies, WorkingCopy};
 use crate::cancel::CancelToken;
 use crate::private_fs::create_private_dir;
 use crate::types::Emitter;
@@ -164,13 +165,16 @@ impl WorkingCopies {
         }
 
         emit.emit("git.fetching", json!({ "repository": name }));
-        tools.git_ok(
+        tools.git_network_ok(
             bare,
             ["fetch", "--quiet", "--no-tags", "--prune", "origin"]
                 .into_iter()
                 .chain(refspecs.iter().map(String::as_str)),
+            &Remote {
+                git_dir: bare,
+                clone_url,
+            },
             &format!("Fetching {name}"),
-            NETWORK_TIME_LIMIT,
             cancel,
         )?;
 

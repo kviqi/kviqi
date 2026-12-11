@@ -351,7 +351,6 @@ describe('what others and the run may read', function (): void {
     it('hides a routine\'s private parts when its scope is out of the run\'s reach', function (): void {
         $fixture = proposalFixture();
         $fixture['container']->update(['visibility' => ContainerVisibility::Invited]);
-        $fixture['container']->users()->attach($fixture['member']);
         $routine = AiRoutine::factory()->forAgent($fixture['agent'])->create(['instructions' => 'Secret plan', 'container_id' => $fixture['container']->id]);
 
         AgentGatewayServer::tool(GetRoutine::class, ['routine' => $routine->public_id])->assertOk()->assertDontSee(['Secret plan']);

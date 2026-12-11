@@ -64,6 +64,7 @@ mod tests {
             })),
             gateway: None,
             skills: None,
+            github: None,
         }
     }
 

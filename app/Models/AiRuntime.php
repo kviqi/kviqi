@@ -153,6 +153,17 @@ class AiRuntime extends Model
     }
 
     /**
+     * Whether the machine's kviqi reported `$version` or later. A runtime that never said is older.
+     */
+    public function runsAtLeast(string $version): bool
+    {
+        $running = $this->daemon_version;
+
+        return is_string($running) && preg_match('/^\d+\.\d+\.\d+/', $running) === 1
+            && version_compare($running, $version, '>=');
+    }
+
+    /**
      * An idle daemon syncs every 30 seconds, so a longer silence means it is off.
      */
     public function isOnline(): bool

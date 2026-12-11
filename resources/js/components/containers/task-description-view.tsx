@@ -1,9 +1,16 @@
 import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
-import type { Options as ReactMarkdownOptions } from 'react-markdown';
+import type {
+    ExtraProps,
+    Options as ReactMarkdownOptions,
+} from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
+import {
+    TaskDescriptionCheckbox,
+    TaskDescriptionTaskItem,
+} from '@/components/containers/task-description-task-item';
 import { cn } from '@/lib/utils';
 
 const descriptionSchema = {
@@ -62,29 +69,21 @@ const descriptionComponents = {
     li: ({
         children,
         className,
+        node,
     }: {
         children?: ReactNode;
         className?: string;
-    }) => (
-        <li
-            className={cn(
-                'text-foreground',
-                className?.includes('task-list-item') &&
-                    'flex items-start gap-2',
-            )}
-        >
-            {children}
-        </li>
-    ),
+    } & ExtraProps) =>
+        className?.includes('task-list-item') ? (
+            <TaskDescriptionTaskItem node={node}>
+                {children}
+            </TaskDescriptionTaskItem>
+        ) : (
+            <li className="text-foreground">{children}</li>
+        ),
     input: ({ type, checked }: { type?: string; checked?: boolean }) =>
         type === 'checkbox' ? (
-            <input
-                type="checkbox"
-                checked={Boolean(checked)}
-                disabled
-                readOnly
-                className="mt-1"
-            />
+            <TaskDescriptionCheckbox checked={checked} />
         ) : null,
     a: ({ children, href }: { children?: ReactNode; href?: string }) => (
         <a

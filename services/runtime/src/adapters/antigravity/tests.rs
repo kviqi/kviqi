@@ -35,6 +35,7 @@ fn manifest(kind: &str) -> RunManifestData {
             tools: vec!["get_task".into(), "add_task_comment".into()],
         }),
         skills: None,
+        github: None,
     }
 }
 
