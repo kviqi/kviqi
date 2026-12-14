@@ -9,7 +9,7 @@ use Illuminate\Auth\AuthenticationException;
  */
 abstract class AdminTool extends PersonalTool
 {
-    public function shouldRegister(): bool
+    protected function registersForCaller(): bool
     {
         try {
             return $this->person()->isStackAdmin();

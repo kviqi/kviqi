@@ -2,10 +2,13 @@
 
 namespace App\Actions\Standup\Helpers;
 
+use App\Actions\Task\Helpers\ApplyVisibleTasksScope;
+use App\Models\Task;
 use App\Models\TaskActivityLog;
 use App\Models\TaskComment;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -15,9 +18,14 @@ class CollectStandupActivity
 
     public const int MAX_COMMENTS = 50;
 
+    public function __construct(
+        private readonly ApplyVisibleTasksScope $applyVisibleTasksScope,
+    ) {}
+
     /**
      * Gather the user's task activity since the last standup window: the newest
-     * events and comments, oldest first.
+     * events and comments, oldest first. Only tasks the user can still see count, so a
+     * guest, or someone taken off a project, isn't told about tasks they can't open.
      *
      * @return array{
      *     since: string,
@@ -67,10 +75,7 @@ class CollectStandupActivity
                         fn ($assigneeQuery) => $assigneeQuery->where('users.id', $user->id),
                     );
             })
-            ->whereHas(
-                'task.container',
-                fn ($containerQuery) => $containerQuery->where('stack_id', $user->stack_id),
-            )
+            ->whereHas('task', fn ($taskQuery) => $this->visibleTasks($taskQuery, $user))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(self::MAX_EVENTS)
@@ -100,10 +105,7 @@ class CollectStandupActivity
             ->with(['task:id,public_id,title,container_id', 'task.container:id,name,stack_id'])
             ->where('user_id', $user->id)
             ->where('created_at', '>=', $since)
-            ->whereHas(
-                'task.container',
-                fn ($containerQuery) => $containerQuery->where('stack_id', $user->stack_id),
-            )
+            ->whereHas('task', fn ($taskQuery) => $this->visibleTasks($taskQuery, $user))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(self::MAX_COMMENTS)
@@ -117,5 +119,21 @@ class CollectStandupActivity
                 'container' => $comment->task?->container?->name,
                 'body' => Str::limit($comment->body, 280),
             ]);
+    }
+
+    /**
+     * Tasks in the user's own stack that they can still see. A platform admin sees every
+     * stack, so their standup is kept to their own.
+     *
+     * @param  Builder<Task>  $query
+     * @return Builder<Task>
+     */
+    private function visibleTasks(Builder $query, User $user): Builder
+    {
+        return $this->applyVisibleTasksScope->handle($query, $user)
+            ->when($user->is_admin, fn (Builder $builder) => $builder->whereHas(
+                'container',
+                fn ($containerQuery) => $containerQuery->where('stack_id', $user->stack_id),
+            ));
     }
 }

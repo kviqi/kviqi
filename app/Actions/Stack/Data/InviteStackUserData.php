@@ -3,6 +3,7 @@
 namespace App\Actions\Stack\Data;
 
 use App\Enums\StackRole;
+use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -22,7 +23,7 @@ class InviteStackUserData extends Data
     {
         return [
             'email' => ['bail', 'required', 'string', 'email', 'max:255'],
-            'stack_role' => ['sometimes', 'string', 'in:admin,member'],
+            'stack_role' => ['sometimes', 'string', Rule::enum(StackRole::class)],
         ];
     }
 }

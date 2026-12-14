@@ -27,35 +27,35 @@ class ContainerPolicy
     }
 
     /**
-     * Any stack member may create containers in their stack.
+     * Any stack member may create containers in their stack. Guests may not.
      */
     public function create(User $user): bool
     {
-        return $user->hasStack();
+        return $user->hasStack() && $user->canManageContainers();
     }
 
     /**
-     * Any stack member may update containers in their stack.
+     * Any stack member may update containers in their stack. Guests may not.
      */
     public function update(User $user, Container $container): bool
     {
-        return $container->stack_id === $user->stack_id;
+        return $user->canManageContainers() && $container->stack_id === $user->stack_id;
     }
 
     /**
-     * Any stack member may delete containers in their stack.
+     * Any stack member may delete containers in their stack. Guests may not.
      */
     public function delete(User $user, Container $container): bool
     {
-        return $container->stack_id === $user->stack_id;
+        return $user->canManageContainers() && $container->stack_id === $user->stack_id;
     }
 
     /**
-     * Any stack member may sync container membership in their stack.
+     * Any stack member may sync container membership in their stack. Guests may not.
      */
     public function syncUsers(User $user, Container $container): bool
     {
-        return $container->stack_id === $user->stack_id;
+        return $user->canManageContainers() && $container->stack_id === $user->stack_id;
     }
 
     /**

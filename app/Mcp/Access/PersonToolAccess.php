@@ -2,6 +2,20 @@
 
 namespace App\Mcp\Access;
 
+use App\Mcp\Tools\AddTaskComment;
+use App\Mcp\Tools\GetContainer;
+use App\Mcp\Tools\GetProject;
+use App\Mcp\Tools\GetProjectFile;
+use App\Mcp\Tools\GetTask;
+use App\Mcp\Tools\KviqiTool;
+use App\Mcp\Tools\ListProjectFiles;
+use App\Mcp\Tools\ListSubtasks;
+use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\Personal;
+use App\Mcp\Tools\ReadProjectChat;
+use App\Mcp\Tools\ReadProjectFile;
+use App\Mcp\Tools\SearchProjectFiles;
+use App\Mcp\Tools\SearchWorkspace;
 use App\Models\Container;
 use App\Models\Task;
 use App\Models\User;
@@ -20,11 +34,76 @@ use Illuminate\Support\Facades\Gate;
  */
 class PersonToolAccess extends ToolAccess
 {
+    /**
+     * The only tools a guest gets: reading and working on tasks, comments, files and chats in
+     * the projects they are a member of, and their own todos, bookmarks and notifications.
+     * Not deleting tasks (`TaskPolicy::delete`); deleting comments is only their own, and
+     * assigning only reaches the project's members, whom a guest already sees.
+     * Every other tool, including any added later, stays hidden from guests until it is
+     * listed here.
+     *
+     * @var list<class-string<KviqiTool>>
+     */
+    public const array GUEST_TOOLS = [
+        Personal\WhoAmI::class,
+        SearchWorkspace::class,
+        Personal\ListContainers::class,
+        GetContainer::class,
+        GetProject::class,
+        ReadProjectChat::class,
+        ListProjectFiles::class,
+        GetProjectFile::class,
+        SearchProjectFiles::class,
+        ReadProjectFile::class,
+        Personal\UploadProjectFile::class,
+        Personal\UploadProjectFileVersion::class,
+        Personal\RenameProjectFile::class,
+        Personal\ReReadProjectFile::class,
+        Personal\AttachProjectFile::class,
+        Personal\DownloadProjectFile::class,
+        Personal\ListTasks::class,
+        GetTask::class,
+        ListSubtasks::class,
+        Personal\CreateTask::class,
+        Personal\UpdateTask::class,
+        Personal\ChangeTaskStatus::class,
+        Personal\AssignTask::class,
+        ListTaskComments::class,
+        AddTaskComment::class,
+        Personal\DeleteTaskComment::class,
+        Personal\ListTodos::class,
+        Personal\CreateTodo::class,
+        Personal\CompleteTodo::class,
+        Personal\ReopenTodo::class,
+        Personal\ListForYou::class,
+        Personal\ClearNotification::class,
+        Personal\GetNotificationSettings::class,
+        Personal\UpdateNotificationSettings::class,
+        Personal\ListBookmarks::class,
+        Personal\AddBookmark::class,
+        Personal\RemoveBookmark::class,
+        Personal\ReorderBookmarks::class,
+        Personal\ListMembers::class,
+        Personal\ListConversations::class,
+        Personal\ReadConversation::class,
+        Personal\PostMessage::class,
+    ];
+
     private ?User $viewer = null;
 
     public function grants(string $tool): bool
     {
         return true;
+    }
+
+    /**
+     * A guest only gets the tools in `GUEST_TOOLS`.
+     */
+    public function grantsClass(string $toolClass): bool
+    {
+        $user = auth()->user();
+
+        return ! ($user instanceof User && ! $user->canUseStackTools()) || in_array($toolClass, self::GUEST_TOOLS, true);
     }
 
     /**

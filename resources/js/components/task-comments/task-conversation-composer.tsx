@@ -21,6 +21,8 @@ export interface ITaskConversationComposerProps {
         create(payload: ITaskCommentBodyPayload): Promise<boolean>;
         /** A way to attach a file, beside the @ button. */
         attachment?: ReactNode;
+        /** Attaches screenshots pasted into the comment box. */
+        onPasteFiles?(files: File[]): void;
     };
     agentRuns: IUseAgentRunsReturn;
     onModeChange(mode: TTaskComposerMode): void;
@@ -61,6 +63,7 @@ export function TaskConversationComposer({
                     errors={comment.errors}
                     toolbarStart={modeSwitch}
                     attachment={comment.attachment}
+                    onPasteFiles={comment.onPasteFiles}
                     onSubmit={comment.create}
                 />
             </div>

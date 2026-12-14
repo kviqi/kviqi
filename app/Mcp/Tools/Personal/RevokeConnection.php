@@ -24,8 +24,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class RevokeConnection extends AgentConnectionTool
 {
-    /** Agent owners may revoke too, so every member sees it. */
-    public function shouldRegister(): bool
+    /** Agent owners may revoke too, so every member sees it, but a guest doesn't. */
+    protected function registersForCaller(): bool
     {
         try {
             return $this->person()->hasStack();

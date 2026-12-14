@@ -12,7 +12,7 @@ class ContainerViewer
     /**
      * Platform admins see every container. Stack admins see every container in
      * their stack. Other members see stack-visible containers and containers
-     * they are invited to.
+     * they are invited to. Guests see only containers they are invited to.
      */
     public function allows(User $user, Container $container): bool
     {
@@ -28,7 +28,7 @@ class ContainerViewer
             return true;
         }
 
-        if ($container->visibility === ContainerVisibility::Stack) {
+        if ($container->visibility === ContainerVisibility::Stack && $user->seesWholeStack()) {
             return true;
         }
 
@@ -47,6 +47,13 @@ class ContainerViewer
      */
     public function restrict(Builder $query, User $user): Builder
     {
+        if (! $user->seesWholeStack()) {
+            return $query->whereHas(
+                'users',
+                fn (Builder $memberQuery) => $memberQuery->where('users.id', $user->id),
+            );
+        }
+
         return $query->where(function (Builder $visible) use ($user): void {
             $visible
                 ->where('visibility', ContainerVisibility::Stack->value)

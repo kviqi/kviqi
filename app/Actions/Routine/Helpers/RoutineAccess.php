@@ -130,6 +130,10 @@ class RoutineAccess
             return 'its owner is no longer in the workspace';
         }
 
+        if (! $owner->canUseRoutines()) {
+            return 'its owner can no longer use routines';
+        }
+
         $agent = $this->usableAgents($owner)->whereKey($routine->agent_id)->first();
 
         if ($agent === null) {

@@ -4,6 +4,7 @@ namespace App\Mcp\Tools\Personal;
 
 use App\Actions\Stack\Data\InviteStackUserData;
 use App\Actions\Stack\InviteStackUser;
+use App\Enums\StackRole;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -30,7 +31,7 @@ class InviteMember extends AdminTool
     {
         return [
             'email' => $schema->string()->required(),
-            'stack_role' => $schema->string()->enum(['member', 'admin'])->description('Defaults to member.'),
+            'stack_role' => $schema->string()->enum(StackRole::values())->description('Defaults to member. A guest sees only the projects they are added to.'),
         ];
     }
 

@@ -132,6 +132,13 @@ export function TaskSheetForm(props: ITaskSheetFormProps) {
                     }
                     agentRuns={agentRuns}
                     currentUserEmail={props.currentUser?.email ?? null}
+                    isActive={
+                        !props.isNestedOpen &&
+                        !moveDialogOpen &&
+                        !closeGuard.unsavedDialogOpen &&
+                        !addToTodosOpen &&
+                        !deleteDialogOpen
+                    }
                 />
             </div>
 

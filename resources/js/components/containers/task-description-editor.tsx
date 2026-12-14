@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DragEvent as ReactDragEvent } from 'react';
 import { toast } from 'sonner';
 import { TaskDescriptionToolbar } from '@/components/containers/task-description-toolbar';
+import { clipboardImageFiles } from '@/lib/clipboard-files';
 import { dragHasFiles, isMarkdownFile } from '@/lib/markdown-file';
 import { cn } from '@/lib/utils';
 
@@ -50,7 +51,7 @@ const extensions = [
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
-        placeholder: 'Write here, or drop a .md file',
+        placeholder: 'Write here, drop a .md file, or paste a screenshot',
     }),
     Markdown.configure({
         markedOptions: { gfm: true },
@@ -60,6 +61,7 @@ const extensions = [
 export interface ITaskDescriptionEditorProps {
     value: string;
     onChange(value: string): void;
+    onPasteImages?(files: File[]): void;
     id?: string;
     className?: string;
 }
@@ -67,11 +69,18 @@ export interface ITaskDescriptionEditorProps {
 export function TaskDescriptionEditor({
     value,
     onChange,
+    onPasteImages,
     id,
     className,
 }: ITaskDescriptionEditorProps) {
     const markdownRef = useRef(normalizeMarkdown(value));
+    const onPasteImagesRef = useRef(onPasteImages);
     const [isDraggingFile, setIsDraggingFile] = useState(false);
+
+    useEffect(() => {
+        onPasteImagesRef.current = onPasteImages;
+    });
+
     const editor = useEditor({
         immediatelyRender: false,
         extensions,
@@ -85,6 +94,24 @@ export function TaskDescriptionEditor({
             },
             handleDrop(_view, event) {
                 return dragHasFiles(event.dataTransfer);
+            },
+            handlePaste(_view, event) {
+                const handleImages = onPasteImagesRef.current;
+
+                if (!handleImages) {
+                    return false;
+                }
+
+                const images = clipboardImageFiles(event.clipboardData);
+
+                if (images.length === 0) {
+                    return false;
+                }
+
+                event.preventDefault();
+                handleImages(images);
+
+                return true;
             },
         },
         onUpdate: ({ editor: current }) => {

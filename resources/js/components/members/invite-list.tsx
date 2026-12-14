@@ -43,6 +43,9 @@ export function InviteList({ invites }: IInviteListProps) {
                             {invite.stack_role === 'admin' ? (
                                 <Badge variant="outline">Admin</Badge>
                             ) : null}
+                            {invite.stack_role === 'guest' ? (
+                                <Badge variant="outline">Guest</Badge>
+                            ) : null}
                         </div>
                         <p className="text-xs text-muted-foreground">
                             Invited by {invite.invited_by_name}

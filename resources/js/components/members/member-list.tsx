@@ -40,7 +40,7 @@ export function MemberList({ members }: IMemberListProps) {
                 only: ['members'],
                 onSuccess: () =>
                     toast.success(
-                        `${member.name} is now ${stackRole === 'admin' ? 'an admin' : 'a member'}`,
+                        `${member.name} is now ${{ admin: 'an admin', member: 'a member', guest: 'a guest' }[stackRole]}`,
                     ),
                 onError: (errors) =>
                     toastFirstError(errors, 'The role was not changed'),

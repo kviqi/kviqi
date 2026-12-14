@@ -6,7 +6,7 @@ export type User = {
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     is_admin?: boolean;
-    stack_role?: 'admin' | 'member' | null;
+    stack_role?: App.Enums.StackRole | null;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

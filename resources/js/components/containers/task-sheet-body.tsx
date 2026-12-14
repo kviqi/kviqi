@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import type {
     ITaskSheetFormState,
     TTaskSheetField,
@@ -16,9 +17,12 @@ import {
 } from '@/components/project-files/task-files-context';
 import { TaskConversationPanel } from '@/components/task-comments/task-conversation-panel';
 import type { IUseAgentRunsReturn } from '@/hooks/use-agent-runs';
+import { useClipboardImagePaste } from '@/hooks/use-clipboard-image-paste';
+import { useFileUploads } from '@/hooks/use-file-uploads';
 import { useTaskFiles } from '@/hooks/use-task-files';
 import { useTaskViewPreference } from '@/hooks/use-task-view-preference';
 import { cn } from '@/lib/utils';
+import { store as storeTaskFile } from '@/routes/tasks/files';
 
 export interface ITaskSheetBodyProps {
     task: TContainerTaskData;
@@ -36,6 +40,8 @@ export interface ITaskSheetBodyProps {
     saveBar: ReactNode;
     agentRuns: IUseAgentRunsReturn;
     currentUserEmail: string | null;
+    /** Whether this task is the topmost interactive layer (no nested task or dialog over it). */
+    isActive?: boolean;
 }
 
 /**
@@ -55,21 +61,58 @@ export function TaskSheetBody({
     saveBar,
     agentRuns,
     currentUserEmail,
+    isActive = true,
 }: ITaskSheetBodyProps) {
     const { taskViewPreference } = useTaskViewPreference();
     const taskFiles = useTaskFiles(task.public_id);
+    const bodyRef = useRef<HTMLDivElement>(null);
     const [openFileId, setOpenFileId] = useState<string | null>(null);
+    const [isCommentDialogOpen, setIsCommentDialogOpen] = useState(false);
     const { put, attachToComment, refetch } = taskFiles;
+    const uploads = useFileUploads(
+        storeTaskFile.url({ task: task.public_id }),
+        put,
+    );
+    const { upload: uploadFiles } = uploads;
+    const uploadPastedImages = useCallback(
+        (images: File[]): void => {
+            void uploadFiles(images, {
+                onUploaded: (file) => toast.success(`Attached ${file.name}`),
+                onError: (file, message) =>
+                    toast.error(`${file.name}: ${message}`),
+            });
+        },
+        [uploadFiles],
+    );
+
+    useClipboardImagePaste(
+        isActive && openFileId === null && !isCommentDialogOpen,
+        uploadPastedImages,
+        bodyRef,
+    );
+
+    const filesContextValue = useMemo(
+        () => ({ ...taskFiles, uploads }),
+        [taskFiles, uploads],
+    );
     // Stays the same while the files change, so the conversation doesn't re-render for them.
     const fileActions = useMemo(
-        () => ({ openFile: setOpenFileId, put, attachToComment }),
-        [attachToComment, put],
+        () => ({
+            openFile: setOpenFileId,
+            put,
+            attachToComment,
+            uploadPastedImages,
+        }),
+        [attachToComment, put, uploadPastedImages],
     );
 
     return (
         <TaskFilesActionsContext.Provider value={fileActions}>
-            <TaskFilesContext.Provider value={taskFiles}>
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-border @4xl/task:flex-row @4xl/task:overflow-hidden">
+            <TaskFilesContext.Provider value={filesContextValue}>
+                <div
+                    ref={bodyRef}
+                    className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-border @4xl/task:flex-row @4xl/task:overflow-hidden"
+                >
                     <form
                         aria-label="Task details"
                         onSubmit={(event) => {
@@ -101,6 +144,7 @@ export function TaskSheetBody({
                             currentUserEmail={currentUserEmail}
                             initialCommentsCount={task.comments_count}
                             agentRuns={agentRuns}
+                            onDialogOpenChange={setIsCommentDialogOpen}
                         />
                     </div>
                 </div>

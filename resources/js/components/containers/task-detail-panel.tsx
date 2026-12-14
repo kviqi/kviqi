@@ -121,6 +121,7 @@ export function TaskDetailPanel({
                     descriptionId={descriptionId}
                     onOpenSubtask={handleOpenSubtask}
                     subtasksRefreshToken={subtasksRefreshToken}
+                    isNestedOpen={nestedTask !== null}
                 />
             </div>
             <TaskDetail

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { CircleDashed } from 'lucide-react';
 import { useState } from 'react';
 import { SidebarContainerNav } from '@/components/containers/sidebar-container-nav';
@@ -8,6 +9,7 @@ import { SidebarPanelSearch } from '@/components/sidebar/sidebar-panel-search';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useSidebarData } from '@/hooks/use-sidebar-data';
+import { isGuest } from '@/lib/can-manage-stack';
 import { filterSidebarContainers } from '@/lib/sidebar-container-groups';
 import { index as statusSetsIndex } from '@/routes/status-sets';
 
@@ -19,12 +21,17 @@ export function ProjectsPanel() {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { containers, statusSets } = useSidebarData();
     const [query, setQuery] = useState('');
+    const guest = isGuest(usePage().props.auth.user);
 
     return (
         <>
             <SidebarPanelHeader
                 title={<WorkspaceSwitcher />}
-                action={<SidebarCreateMenu statusSets={statusSets} />}
+                action={
+                    guest ? undefined : (
+                        <SidebarCreateMenu statusSets={statusSets} />
+                    )
+                }
             />
             <SidebarPanelSearch
                 value={query}
@@ -40,16 +47,18 @@ export function ProjectsPanel() {
                     query={query}
                 />
             </nav>
-            <div className="border-t border-sidebar-border p-2.5">
-                <SidebarPanelLink
-                    href={statusSetsIndex()}
-                    prefetch
-                    icon={CircleDashed}
-                    isActive={isCurrentOrParentUrl(statusSetsIndex())}
-                >
-                    Status sets
-                </SidebarPanelLink>
-            </div>
+            {guest ? null : (
+                <div className="border-t border-sidebar-border p-2.5">
+                    <SidebarPanelLink
+                        href={statusSetsIndex()}
+                        prefetch
+                        icon={CircleDashed}
+                        isActive={isCurrentOrParentUrl(statusSetsIndex())}
+                    >
+                        Status sets
+                    </SidebarPanelLink>
+                </div>
+            )}
         </>
     );
 }

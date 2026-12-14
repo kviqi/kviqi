@@ -28,4 +28,6 @@ export interface ITaskSheetFormProps {
     descriptionId?: string;
     onOpenSubtask?(subtask: App.Actions.Task.Data.TaskData): void;
     subtasksRefreshToken?: number;
+    /** Whether a nested subtask sheet or modal is currently open over this task. */
+    isNestedOpen?: boolean;
 }

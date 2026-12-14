@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationVisibility;
 use App\Models\Concerns\BelongsToStack;
@@ -138,14 +139,20 @@ class Conversation extends Model
     }
 
     /**
-     * Conversations this user takes part in.
+     * Conversations this user takes part in. A guest takes part in a chat or channel only while
+     * they can see its project, so one made a guest, or taken off a project, loses it at once,
+     * before `LeaveConversationsOutsideProjects` removes them.
      *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
     public function scopeWithParticipant(Builder $query, User $user): Builder
     {
-        return $query->whereHas('participants', fn (Builder $participants) => $participants->where('user_id', $user->id));
+        return $query
+            ->whereHas('participants', fn (Builder $participants) => $participants->where('user_id', $user->id))
+            ->when($user->isGuest(), fn (Builder $guestQuery) => $guestQuery->where(fn (Builder $visible) => $visible
+                ->whereNot(fn (Builder $kinds) => $kinds->groups())
+                ->orWhereHas('container', fn (Builder $containers) => app(ContainerViewer::class)->restrict($containers, $user))));
     }
 
     /**
@@ -232,9 +239,12 @@ class Conversation extends Model
         return $this->participants()->{$scope}()->count();
     }
 
+    /**
+     * Whether the user takes part in it, as `withParticipant()` decides.
+     */
     public function hasParticipant(User $user): bool
     {
-        return $this->participants()->where('user_id', $user->id)->exists();
+        return static::query()->withoutGlobalScope('stack')->whereKey($this->getKey())->withParticipant($user)->exists();
     }
 
     /**

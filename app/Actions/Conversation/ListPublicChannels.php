@@ -2,6 +2,7 @@
 
 namespace App\Actions\Conversation;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Conversation\Data\BrowseChannelData;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationVisibility;
@@ -17,10 +18,14 @@ class ListPublicChannels
      */
     public const int LIMIT = 200;
 
+    public function __construct(
+        private readonly ContainerViewer $containerViewer,
+    ) {}
+
     /**
      * The public channels in the person's stack, by name, each with how many people are in it and
      * whether the person is one of them. Read on the (stack_id, kind, visibility) index, with the
-     * counts as subqueries.
+     * counts as subqueries. A guest only gets the channels of projects they are a member of.
      *
      * @return Collection<int, BrowseChannelData>
      */
@@ -31,6 +36,10 @@ class ListPublicChannels
             ->where('stack_id', $person->stack_id)
             ->where('kind', ConversationKind::Channel->value)
             ->where('visibility', ConversationVisibility::Public->value)
+            ->unless($person->seesWholeStack(), fn ($channels) => $channels->whereHas(
+                'container',
+                fn ($containers) => $this->containerViewer->restrict($containers, $person),
+            ))
             ->withCount(['participants as people_count' => fn ($participants) => $participants->mergeConstraintsFrom(ConversationParticipant::query()->people())])
             ->withExists(['participants as joined' => fn ($participants) => $participants->where('user_id', $person->id)])
             ->orderByRaw('lower(title)')

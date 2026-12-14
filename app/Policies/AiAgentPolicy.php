@@ -7,9 +7,12 @@ use App\Models\User;
 
 class AiAgentPolicy
 {
+    /**
+     * Guests can't use agents, so the agents page is closed to them.
+     */
     public function viewAny(User $user): bool
     {
-        return $user->hasStack();
+        return $user->hasStack() && $user->canStartSharedAgents();
     }
 
     /**
@@ -23,7 +26,7 @@ class AiAgentPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasStack();
+        return $user->hasStack() && $user->canStartSharedAgents();
     }
 
     /**

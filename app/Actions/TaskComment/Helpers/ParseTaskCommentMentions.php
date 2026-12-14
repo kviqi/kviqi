@@ -3,6 +3,7 @@
 namespace App\Actions\TaskComment\Helpers;
 
 use App\Actions\Shared\Helpers\FindTypedMentions;
+use App\Actions\Task\Helpers\ResolveTaskViewContainer;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
@@ -13,6 +14,7 @@ class ParseTaskCommentMentions
 {
     public function __construct(
         private readonly FindTypedMentions $findTypedMentions,
+        private readonly ResolveTaskViewContainer $resolveTaskViewContainer,
     ) {}
 
     /**
@@ -30,10 +32,14 @@ class ParseTaskCommentMentions
 
         $stackId = $task->container->stack_id;
 
+        // A guest who can't see the task can't be mentioned on it, so they aren't told about it.
         $stackUsers = User::query()
             ->where('stack_id', $stackId)
             ->withoutIntegrations()
-            ->get();
+            ->get()
+            ->filter(fn (User $user): bool => $user->seesWholeStack()
+                || $this->resolveTaskViewContainer->find($task, $user) !== null)
+            ->values();
 
         $resolved = collect();
 

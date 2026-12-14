@@ -2,6 +2,7 @@
 
 namespace App\Actions\TaskComment\Helpers;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Shared\Helpers\FindGroupMentions;
 use App\Enums\ContainerVisibility;
 use App\Enums\GroupMention;
@@ -18,6 +19,7 @@ class FindTaskGroupMentions
 {
     public function __construct(
         private readonly FindGroupMentions $findGroupMentions,
+        private readonly ContainerViewer $containerViewer,
     ) {}
 
     /**
@@ -60,7 +62,12 @@ class FindTaskGroupMentions
         $task->loadMissing('container');
 
         return $task->container->visibility === ContainerVisibility::Stack
-            ? User::query()->where('stack_id', $task->container->stack_id)->withoutIntegrations()->get()
+            ? User::query()
+                ->where('stack_id', $task->container->stack_id)
+                ->withoutIntegrations()
+                ->get()
+                ->filter(fn (User $user): bool => $this->containerViewer->allows($user, $task->container))
+                ->values()
             : $task->container->users()->get();
     }
 }

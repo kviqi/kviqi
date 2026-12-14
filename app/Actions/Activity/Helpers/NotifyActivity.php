@@ -14,7 +14,9 @@ use Illuminate\Support\Str;
 
 /**
  * Tells people about something on a task: a line in their activity list, and a toast that
- * opens the task. Only people are told, never agents or tools, and never the person who did it.
+ * opens the task. Only people who can see the task are told, never agents or tools, and never
+ * the person who did it. So a guest, or someone taken off a project, who is still an assignee,
+ * a watcher or in a comment thread hears nothing about a task they can no longer open.
  */
 class NotifyActivity
 {
@@ -33,9 +35,10 @@ class NotifyActivity
      */
     public function handle(iterable $recipients, ?User $actor, ActivityKind $kind, Task $task, string $title, ?string $body = null, ?int $todoId = null): void
     {
+        $task->loadMissing('container.users');
         $people = Collection::make($recipients)
-            ->filter(fn (User $user): bool => $user->isPerson() && $user->hasStack() && ! $user->is($actor))
             ->unique('id')
+            ->filter(fn (User $user): bool => $user->isPerson() && $user->hasStack() && ! $user->is($actor) && $user->can('view', $task))
             ->values();
 
         if ($people->isEmpty()) {

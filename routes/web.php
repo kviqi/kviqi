@@ -85,35 +85,92 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/search', [SearchController::class, 'show'])->name('search.show');
         Route::get('/search/tasks', [SearchController::class, 'tasks'])->name('search.tasks');
 
-        Route::post('/stack/invites', [StackController::class, 'storeInvite'])->name('stack.invites.store');
-
         Route::post('/api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
         Route::delete('/api-tokens/{personalAccessToken}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
 
-        Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
-        Route::put('/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
-        Route::delete('/teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+        // Guests work only inside the projects they're added to: no invites, teams, status
+        // sets, project settings, agents, skills or routines.
+        Route::middleware('not.guest')->group(function () {
+            Route::post('/stack/invites', [StackController::class, 'storeInvite'])->name('stack.invites.store');
 
-        Route::get('/status-sets', [StatusSetController::class, 'index'])->name('status-sets.index');
-        Route::post('/status-sets', [StatusSetController::class, 'store'])->name('status-sets.store');
-        Route::put('/status-sets/{statusSet}', [StatusSetController::class, 'update'])->name('status-sets.update');
-        Route::delete('/status-sets/{statusSet}', [StatusSetController::class, 'destroy'])->name('status-sets.destroy');
+            Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+            Route::put('/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+            Route::delete('/teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
-        Route::post('/status-sets/{statusSet}/statuses', [StatusSetController::class, 'storeStatus'])->name('status-sets.statuses.store');
-        Route::put('/status-sets/{statusSet}/statuses/order', [StatusSetController::class, 'reorderStatuses'])->name('status-sets.statuses.reorder');
-        Route::put('/statuses/{status}', [StatusSetController::class, 'updateStatus'])->name('statuses.update');
-        Route::delete('/statuses/{status}', [StatusSetController::class, 'destroyStatus'])->name('statuses.destroy');
+            Route::get('/status-sets', [StatusSetController::class, 'index'])->name('status-sets.index');
+            Route::post('/status-sets', [StatusSetController::class, 'store'])->name('status-sets.store');
+            Route::put('/status-sets/{statusSet}', [StatusSetController::class, 'update'])->name('status-sets.update');
+            Route::delete('/status-sets/{statusSet}', [StatusSetController::class, 'destroy'])->name('status-sets.destroy');
+
+            Route::post('/status-sets/{statusSet}/statuses', [StatusSetController::class, 'storeStatus'])->name('status-sets.statuses.store');
+            Route::put('/status-sets/{statusSet}/statuses/order', [StatusSetController::class, 'reorderStatuses'])->name('status-sets.statuses.reorder');
+            Route::put('/statuses/{status}', [StatusSetController::class, 'updateStatus'])->name('statuses.update');
+            Route::delete('/statuses/{status}', [StatusSetController::class, 'destroyStatus'])->name('statuses.destroy');
+
+            Route::get('/containers/{container}/ask', [ProjectAskController::class, 'show'])->name('containers.ask.show');
+            Route::post('/containers/{container}/ask', [ProjectAskController::class, 'store'])->name('containers.ask.store');
+            Route::post('/containers/{container}/chat', [ProjectChannelController::class, 'store'])->name('containers.channel.store');
+            Route::put('/containers/{container}/chat', [ProjectChannelController::class, 'update'])->name('containers.channel.update');
+            Route::delete('/containers/{container}/chat', [ProjectChannelController::class, 'destroy'])->name('containers.channel.destroy');
+            Route::get('/containers/{container}/settings', [ContainerController::class, 'settings'])->name('containers.settings');
+            Route::get('/containers/{container}/settings/status-set', [ContainerController::class, 'settingsStatusSet'])->name('containers.settings.status-set');
+            Route::get('/containers/{container}/settings/delete', [ContainerController::class, 'settingsDelete'])->name('containers.settings.delete');
+            Route::get('/containers/{container}/settings/repository', [ContainerController::class, 'settingsRepository'])->name('containers.settings.repository');
+            Route::get('/containers/{container}/settings/agents', [ContainerController::class, 'settingsAgents'])->name('containers.settings.agents');
+            Route::get('/containers/{container}/settings/skills', [ContainerController::class, 'settingsSkills'])->name('containers.settings.skills');
+            Route::post('/containers/{container}/skills', [SkillController::class, 'store'])->name('containers.skills.store');
+            Route::put('/containers/{container}/agent-lanes/{agent}', [AgentLaneController::class, 'update'])->name('containers.agent-lanes.update');
+            Route::put('/containers/{container}/repository', [RepositoryController::class, 'link'])->name('containers.repository.link');
+            Route::delete('/containers/{container}/repository', [RepositoryController::class, 'unlink'])->name('containers.repository.unlink');
+            Route::post('/containers/{container}/tags', [TagController::class, 'store'])->name('tags.store');
+            Route::patch('/tags/{tag}', [TagController::class, 'update'])->name('tags.update');
+            Route::post('/tags/{tag}/promote', [TagController::class, 'promote'])->name('tags.promote');
+
+            Route::post('/sprint-series', [SprintSeriesController::class, 'store'])->name('sprint-series.store');
+            Route::get('/sprint-series/{sprintSeries}/settings', [SprintSeriesController::class, 'settings'])->name('sprint-series.settings');
+            Route::put('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'update'])->name('sprint-series.update');
+            Route::delete('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'destroy'])->name('sprint-series.destroy');
+            Route::post('/sprint-series/{sprintSeries}/next-sprint', [SprintSeriesController::class, 'storeNextSprint'])->name('sprint-series.next-sprint.store');
+            Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('sprint-series.carry-over-tasks');
+
+            Route::get('/agents', [AgentController::class, 'index'])->name('agents.index');
+            Route::post('/agents', [AgentController::class, 'store'])->name('agents.store');
+            Route::get('/agents/skills', [SkillController::class, 'index'])->name('skills.index');
+            Route::get('/agents/{agent}', [AgentController::class, 'show'])->name('agents.show');
+            Route::post('/agents/{agent}/skills', [SkillController::class, 'store'])->name('agents.skills.store');
+            Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
+            Route::post('/skills/import', [SkillController::class, 'import'])->middleware('throttle:30,1')->name('skills.import');
+            Route::put('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
+            Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
+            Route::put('/agents/{agent}', [AgentController::class, 'update'])->name('agents.update');
+            Route::patch('/agents/{agent}/avatar', [AgentController::class, 'updateAvatar'])->name('agents.avatar.update');
+            Route::delete('/agents/{agent}', [AgentController::class, 'destroy'])->name('agents.destroy');
+
+            Route::get('/routines', [RoutineController::class, 'index'])->name('routines.index');
+            Route::post('/routines', [RoutineController::class, 'store'])->name('routines.store');
+            Route::get('/routines/{routine}', [RoutineController::class, 'show'])->name('routines.show');
+            Route::put('/routines/{routine}', [RoutineController::class, 'update'])->name('routines.update');
+            Route::post('/routines/{routine}/pause', [RoutineController::class, 'pause'])->name('routines.pause');
+            Route::post('/routines/{routine}/resume', [RoutineController::class, 'resume'])->name('routines.resume');
+            Route::post('/routines/{routine}/run', [RoutineController::class, 'run'])->name('routines.run');
+            Route::delete('/routines/{routine}', [RoutineController::class, 'destroy'])->name('routines.destroy');
+
+            Route::post('/tasks/{task}/agent-runs', [AgentRunController::class, 'store'])->name('tasks.agent-runs.store');
+            Route::post('/tasks/{task}/agent-runs/start-work', [AgentRunController::class, 'startWork'])->name('tasks.agent-runs.start-work');
+            Route::post('/agent-runs/{run}/cancel', [AgentRunController::class, 'cancel'])->name('agent-runs.cancel');
+
+            Route::post('/inbox/channels', [ConversationController::class, 'storeChannel'])->name('inbox.channels.store');
+            Route::post('/inbox/{conversation}/agents', [ConversationController::class, 'storeAgent'])->name('inbox.agents.store');
+            Route::delete('/inbox/{conversation}/agents/{agent}', [ConversationController::class, 'destroyAgent'])->name('inbox.agents.destroy');
+            Route::post('/inbox/{conversation}/tools', [ConversationController::class, 'storeTool'])->name('inbox.tools.store');
+            Route::delete('/inbox/{conversation}/tools/{tool}', [ConversationController::class, 'destroyTool'])->name('inbox.tools.destroy');
+        });
 
         Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
         Route::get('/containers/{container}/tasks', [ContainerController::class, 'tasks'])->name('containers.tasks');
         Route::get('/containers/{container}/notes', [ProjectNoteController::class, 'index'])->name('containers.notes.index');
         Route::post('/containers/{container}/chats', [ConversationController::class, 'storeContainerChat'])->name('containers.chats.store');
-        Route::get('/containers/{container}/ask', [ProjectAskController::class, 'show'])->name('containers.ask.show');
-        Route::post('/containers/{container}/ask', [ProjectAskController::class, 'store'])->name('containers.ask.store');
         Route::get('/containers/{container}/chat', [ProjectChannelController::class, 'show'])->name('containers.channel.show');
-        Route::post('/containers/{container}/chat', [ProjectChannelController::class, 'store'])->name('containers.channel.store');
-        Route::put('/containers/{container}/chat', [ProjectChannelController::class, 'update'])->name('containers.channel.update');
-        Route::delete('/containers/{container}/chat', [ProjectChannelController::class, 'destroy'])->name('containers.channel.destroy');
         Route::post('/containers/{container}/chat/join', [ProjectChannelController::class, 'join'])->name('containers.channel.join');
         Route::post('/containers/{container}/notes', [ProjectNoteController::class, 'store'])->name('containers.notes.store');
         Route::put('/notes/{note}', [ProjectNoteController::class, 'update'])->name('notes.update');
@@ -135,20 +192,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/files/{file}', [ProjectFileController::class, 'destroy'])->name('files.destroy');
         Route::get('/containers/{container}/statuses', [ContainerController::class, 'statuses'])->name('containers.statuses.index');
         Route::post('/containers/{container}/brief', [ContainerBriefController::class, 'store'])->name('containers.brief.store');
-        Route::get('/containers/{container}/settings', [ContainerController::class, 'settings'])->name('containers.settings');
-        Route::get('/containers/{container}/settings/status-set', [ContainerController::class, 'settingsStatusSet'])->name('containers.settings.status-set');
-        Route::get('/containers/{container}/settings/delete', [ContainerController::class, 'settingsDelete'])->name('containers.settings.delete');
-        Route::get('/containers/{container}/settings/repository', [ContainerController::class, 'settingsRepository'])->name('containers.settings.repository');
-        Route::get('/containers/{container}/settings/agents', [ContainerController::class, 'settingsAgents'])->name('containers.settings.agents');
-        Route::get('/containers/{container}/settings/skills', [ContainerController::class, 'settingsSkills'])->name('containers.settings.skills');
-        Route::post('/containers/{container}/skills', [SkillController::class, 'store'])->name('containers.skills.store');
-        Route::put('/containers/{container}/agent-lanes/{agent}', [AgentLaneController::class, 'update'])->name('containers.agent-lanes.update');
-        Route::put('/containers/{container}/repository', [RepositoryController::class, 'link'])->name('containers.repository.link');
-        Route::delete('/containers/{container}/repository', [RepositoryController::class, 'unlink'])->name('containers.repository.unlink');
         Route::get('/containers/{container}/tags', [TagController::class, 'index'])->name('tags.index');
-        Route::post('/containers/{container}/tags', [TagController::class, 'store'])->name('tags.store');
-        Route::patch('/tags/{tag}', [TagController::class, 'update'])->name('tags.update');
-        Route::post('/tags/{tag}/promote', [TagController::class, 'promote'])->name('tags.promote');
         Route::post('/containers', [ContainerController::class, 'store'])->name('containers.store');
         Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('containers.update');
         Route::delete('/containers/{container}', [ContainerController::class, 'destroy'])->name('containers.destroy');
@@ -157,13 +201,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/containers/{container}/views', [ContainerSavedViewController::class, 'store'])->name('containers.views.store');
         Route::put('/containers/{container}/views/{view}', [ContainerSavedViewController::class, 'update'])->name('containers.views.update');
         Route::delete('/containers/{container}/views/{view}', [ContainerSavedViewController::class, 'destroy'])->name('containers.views.destroy');
-
-        Route::post('/sprint-series', [SprintSeriesController::class, 'store'])->name('sprint-series.store');
-        Route::get('/sprint-series/{sprintSeries}/settings', [SprintSeriesController::class, 'settings'])->name('sprint-series.settings');
-        Route::put('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'update'])->name('sprint-series.update');
-        Route::delete('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'destroy'])->name('sprint-series.destroy');
-        Route::post('/sprint-series/{sprintSeries}/next-sprint', [SprintSeriesController::class, 'storeNextSprint'])->name('sprint-series.next-sprint.store');
-        Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('sprint-series.carry-over-tasks');
 
         Route::patch('/tasks/bulk', [TaskController::class, 'bulkUpdate'])->name('tasks.bulk.update');
         Route::delete('/tasks/bulk', [TaskController::class, 'bulkDestroy'])->name('tasks.bulk.destroy');
@@ -200,33 +237,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/tasks/{task}/pull-requests', [TaskPullRequestController::class, 'store'])->middleware('throttle:30,1')->name('tasks.pull-requests.store');
         Route::delete('/tasks/{task}/pull-requests/{pullRequest}', [TaskPullRequestController::class, 'destroy'])->scopeBindings()->name('tasks.pull-requests.destroy');
 
-        Route::get('/agents', [AgentController::class, 'index'])->name('agents.index');
-        Route::post('/agents', [AgentController::class, 'store'])->name('agents.store');
-        Route::get('/agents/skills', [SkillController::class, 'index'])->name('skills.index');
-        Route::get('/agents/{agent}', [AgentController::class, 'show'])->name('agents.show');
-        Route::post('/agents/{agent}/skills', [SkillController::class, 'store'])->name('agents.skills.store');
-        Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
-        Route::post('/skills/import', [SkillController::class, 'import'])->middleware('throttle:30,1')->name('skills.import');
-        Route::put('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
-        Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
-        Route::put('/agents/{agent}', [AgentController::class, 'update'])->name('agents.update');
-        Route::patch('/agents/{agent}/avatar', [AgentController::class, 'updateAvatar'])->name('agents.avatar.update');
-        Route::delete('/agents/{agent}', [AgentController::class, 'destroy'])->name('agents.destroy');
-
-        Route::get('/routines', [RoutineController::class, 'index'])->name('routines.index');
-        Route::post('/routines', [RoutineController::class, 'store'])->name('routines.store');
-        Route::get('/routines/{routine}', [RoutineController::class, 'show'])->name('routines.show');
-        Route::put('/routines/{routine}', [RoutineController::class, 'update'])->name('routines.update');
-        Route::post('/routines/{routine}/pause', [RoutineController::class, 'pause'])->name('routines.pause');
-        Route::post('/routines/{routine}/resume', [RoutineController::class, 'resume'])->name('routines.resume');
-        Route::post('/routines/{routine}/run', [RoutineController::class, 'run'])->name('routines.run');
-        Route::delete('/routines/{routine}', [RoutineController::class, 'destroy'])->name('routines.destroy');
-
         Route::get('/tasks/{task}/agent-runs', [AgentRunController::class, 'index'])->name('tasks.agent-runs.index');
-        Route::post('/tasks/{task}/agent-runs', [AgentRunController::class, 'store'])->name('tasks.agent-runs.store');
-        Route::post('/tasks/{task}/agent-runs/start-work', [AgentRunController::class, 'startWork'])->name('tasks.agent-runs.start-work');
         Route::get('/agent-runs/{run}/events', [AgentRunController::class, 'events'])->name('agent-runs.events');
-        Route::post('/agent-runs/{run}/cancel', [AgentRunController::class, 'cancel'])->name('agent-runs.cancel');
 
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
         Route::post('/activity/read', [ActivityController::class, 'markAllRead'])->name('activity.read');
@@ -243,7 +255,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/inbox/chats', [ConversationController::class, 'storeChat'])->name('inbox.chats.store');
         Route::post('/inbox/task-chats', [ConversationController::class, 'storeTasksChat'])->name('inbox.task-chats.store');
         Route::post('/inbox/direct', [ConversationController::class, 'storeDirect'])->name('inbox.direct.store');
-        Route::post('/inbox/channels', [ConversationController::class, 'storeChannel'])->name('inbox.channels.store');
         Route::post('/inbox/channels/{channel}/join', [ConversationController::class, 'joinChannel'])->name('inbox.channels.join');
         Route::get('/inbox/{conversation}', [ConversationController::class, 'show'])->name('inbox.show');
         Route::patch('/inbox/{conversation}', [ConversationController::class, 'update'])->name('inbox.update');
@@ -255,10 +266,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/inbox/{conversation}/channel', [ConversationController::class, 'updateChannel'])->name('inbox.channel.update');
         Route::post('/inbox/{conversation}/members', [ConversationController::class, 'storeMembers'])->name('inbox.members.store');
         Route::delete('/inbox/{conversation}/members', [ConversationController::class, 'destroyMember'])->name('inbox.members.destroy');
-        Route::post('/inbox/{conversation}/agents', [ConversationController::class, 'storeAgent'])->name('inbox.agents.store');
-        Route::delete('/inbox/{conversation}/agents/{agent}', [ConversationController::class, 'destroyAgent'])->name('inbox.agents.destroy');
-        Route::post('/inbox/{conversation}/tools', [ConversationController::class, 'storeTool'])->name('inbox.tools.store');
-        Route::delete('/inbox/{conversation}/tools/{tool}', [ConversationController::class, 'destroyTool'])->name('inbox.tools.destroy');
         Route::patch('/inbox/{conversation}/messages/{message}', [ConversationController::class, 'updateMessage'])->scopeBindings()->name('inbox.messages.update');
         Route::delete('/inbox/{conversation}/messages/{message}', [ConversationController::class, 'destroyMessage'])->scopeBindings()->name('inbox.messages.destroy');
         Route::post('/inbox/{conversation}/messages/{message}/reactions', [ConversationController::class, 'react'])->scopeBindings()->name('inbox.messages.reactions.store');

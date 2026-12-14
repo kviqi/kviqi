@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUploadFile } from '@/hooks/use-upload-file';
 import { formatFileSize } from '@/lib/project-files';
 import type { TProjectFileData } from '@/lib/project-files';
@@ -13,12 +13,17 @@ export interface IFileUpload {
     error: string | null;
 }
 
+export interface IFileUploadCallbacks {
+    onUploaded?(file: TProjectFileData): void;
+    onError?(file: File, message: string): void;
+}
+
 export interface IUseFileUploadsReturn {
     uploads: IFileUpload[];
     isUploading: boolean;
     /** The workspace's upload limit, in MB. */
     maxSizeMb: number;
-    upload(files: File[]): Promise<void>;
+    upload(files: File[], callbacks?: IFileUploadCallbacks): Promise<void>;
     dismiss(id: number): void;
 }
 
@@ -35,6 +40,11 @@ export function useFileUploads(
 ): IUseFileUploadsReturn {
     const { maxSizeMb, uploadFile } = useUploadFile();
     const [uploads, setUploads] = useState<IFileUpload[]>([]);
+    const onUploadedRef = useRef(onUploaded);
+
+    useEffect(() => {
+        onUploadedRef.current = onUploaded;
+    });
 
     const patch = useCallback(
         (id: number, changes: Partial<IFileUpload>): void =>
@@ -46,49 +56,64 @@ export function useFileUploads(
         [],
     );
 
-    const upload = async (files: File[]): Promise<void> => {
-        const queued = files.map((file) => ({
-            file,
-            item: {
-                id: nextUploadId++,
-                name: file.name,
-                size: formatFileSize(file.size),
-                percent: 0,
-                error: null,
-            },
-        }));
+    const upload = useCallback(
+        async (
+            files: File[],
+            callbacks?: IFileUploadCallbacks,
+        ): Promise<void> => {
+            const queued = files.map((file) => ({
+                file,
+                item: {
+                    id: nextUploadId++,
+                    name: file.name,
+                    size: formatFileSize(file.size),
+                    percent: 0,
+                    error: null,
+                },
+            }));
 
-        setUploads((current) => [
-            ...current,
-            ...queued.map(({ item }) => item),
-        ]);
+            setUploads((current) => [
+                ...current,
+                ...queued.map(({ item }) => item),
+            ]);
 
-        for (const { file, item } of queued) {
-            try {
-                const uploaded = await uploadFile(url, file, (percent) =>
-                    patch(item.id, { percent }),
-                );
-                setUploads((current) =>
-                    current.filter((each) => each.id !== item.id),
-                );
-                onUploaded(uploaded);
-            } catch (error) {
-                patch(item.id, {
-                    error:
+            for (const { file, item } of queued) {
+                try {
+                    const uploaded = await uploadFile(url, file, (percent) =>
+                        patch(item.id, { percent }),
+                    );
+                    setUploads((current) =>
+                        current.filter((each) => each.id !== item.id),
+                    );
+                    onUploadedRef.current(uploaded);
+                    callbacks?.onUploaded?.(uploaded);
+                } catch (error) {
+                    const message =
                         error instanceof Error
                             ? error.message
-                            : 'Could not upload it',
-                });
+                            : 'Could not upload it';
+                    patch(item.id, { error: message });
+                    callbacks?.onError?.(file, message);
+                }
             }
-        }
-    };
+        },
+        [patch, uploadFile, url],
+    );
 
-    return {
-        uploads,
-        isUploading: uploads.some((item) => item.error === null),
-        maxSizeMb,
-        upload,
-        dismiss: (id) =>
+    const dismiss = useCallback(
+        (id: number): void =>
             setUploads((current) => current.filter((item) => item.id !== id)),
-    };
+        [],
+    );
+
+    return useMemo(
+        () => ({
+            uploads,
+            isUploading: uploads.some((item) => item.error === null),
+            maxSizeMb,
+            upload,
+            dismiss,
+        }),
+        [dismiss, maxSizeMb, upload, uploads],
+    );
 }

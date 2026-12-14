@@ -11,9 +11,12 @@ use App\Models\User;
  */
 class AiRoutinePolicy
 {
+    /**
+     * Guests can't use routines.
+     */
     public function viewAny(User $user): bool
     {
-        return $user->hasStack() && $user->isPerson();
+        return $user->hasStack() && $user->isPerson() && $user->canUseRoutines();
     }
 
     public function view(User $user, AiRoutine $routine): bool
@@ -23,7 +26,7 @@ class AiRoutinePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasStack() && $user->isPerson();
+        return $user->hasStack() && $user->isPerson() && $user->canUseRoutines();
     }
 
     public function update(User $user, AiRoutine $routine): bool
@@ -53,7 +56,7 @@ class AiRoutinePolicy
 
     private function isOwner(User $user, AiRoutine $routine): bool
     {
-        return (int) $routine->owner_user_id === (int) $user->id && (int) $routine->stack_id === (int) $user->stack_id;
+        return $user->canUseRoutines() && (int) $routine->owner_user_id === (int) $user->id && (int) $routine->stack_id === (int) $user->stack_id;
     }
 
     private function isStackAdminOf(User $user, AiRoutine $routine): bool

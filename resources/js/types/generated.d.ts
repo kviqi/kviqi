@@ -1015,6 +1015,23 @@ declare namespace App {
                 };
             }
         }
+        namespace Export {
+            namespace Data {
+                export type ExportData = {
+                    id: string;
+                    scope: App.Enums.ExportScope;
+                    status: App.Enums.ExportStatus;
+                    size: number | null;
+                    counts: { [key: string]: number } | null;
+                    error: string | null;
+                    started_by: string;
+                    created_at: string;
+                    finished_at: string | null;
+                    expires_at: string | null;
+                    download_url: string | null;
+                };
+            }
+        }
         namespace ForYou {
             namespace Data {
                 export type ForYouCountsData = {
@@ -2296,6 +2313,8 @@ declare namespace App {
             | 'replied'
             | 'agent_waiting';
         export type EmailNotificationMode = 'batched' | 'daily_digest';
+        export type ExportScope = 'stack' | 'person';
+        export type ExportStatus = 'queued' | 'building' | 'ready' | 'failed';
         export type ForYouView =
             | 'everything'
             | 'needs_you'
@@ -2420,7 +2439,7 @@ declare namespace App {
             | 'note'
             | 'todo';
         export type SkillLevel = 'workspace' | 'project' | 'agent';
-        export type StackRole = 'admin' | 'member';
+        export type StackRole = 'admin' | 'member' | 'guest';
         export type StandupNoteStatus =
             | 'queued'
             | 'processing'

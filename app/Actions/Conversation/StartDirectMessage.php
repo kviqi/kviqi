@@ -27,6 +27,7 @@ class StartDirectMessage
         $other = User::query()
             ->where('stack_id', $person->stack_id)
             ->people()
+            ->knownTo($person)
             ->whereKeyNot($person->id)
             ->whereEmailIn([$data->email])
             ->first();

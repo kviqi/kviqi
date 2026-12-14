@@ -6,6 +6,7 @@ use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Web\AgentConnectionController;
 use App\Http\Controllers\Web\AgentRuntimeController;
 use App\Http\Controllers\Web\AiSettingsController;
+use App\Http\Controllers\Web\ExportController;
 use App\Http\Controllers\Web\GitHubSettingsController;
 use App\Http\Controllers\Web\MailSettingsController;
 use App\Http\Controllers\Web\McpConnectionController;
@@ -46,7 +47,8 @@ Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
     Route::delete('settings/connect-ai/apps/{client}', [McpConnectionController::class, 'revoke'])->name('connect-ai.apps.revoke');
 });
 
-Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
+// The rest of stack settings is closed to guests.
+Route::middleware(['auth', 'verified', 'has.stack', 'not.guest'])->group(function () {
     Route::redirect('stack-settings', '/stack-settings/ai')->name('stack-settings.index');
 
     Route::get('stack-settings/ai', [AiSettingsController::class, 'edit'])->name('ai-settings.edit');
@@ -67,6 +69,18 @@ Route::middleware(['auth', 'verified', 'has.stack'])->group(function () {
     Route::post('stack-settings/mail/test', [MailSettingsController::class, 'test'])
         ->middleware('throttle:6,1')
         ->name('mail-settings.test');
+
+    Route::get('stack-settings/export', [ExportController::class, 'index'])->name('exports.index');
+    Route::post('stack-settings/export', [ExportController::class, 'storeStack'])
+        ->middleware('throttle:6,1')
+        ->name('exports.stack.store');
+    Route::post('settings/export', [ExportController::class, 'storePersonal'])
+        ->middleware('throttle:6,1')
+        ->name('exports.personal.store');
+    // The link in an export's email: signed, and still only for the person who started it.
+    Route::get('exports/{export}/download', [ExportController::class, 'download'])
+        ->middleware(['signed', 'throttle:30,1'])
+        ->name('exports.download');
 
     Route::get('stack-settings/repositories', [RepositoryController::class, 'index'])->name('repositories.index');
     Route::post('stack-settings/repositories', [RepositoryController::class, 'store'])->name('repositories.store');

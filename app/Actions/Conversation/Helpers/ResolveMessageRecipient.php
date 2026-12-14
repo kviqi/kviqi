@@ -105,6 +105,6 @@ class ResolveMessageRecipient
      */
     private function people(User $requester): Builder
     {
-        return User::query()->people()->where('stack_id', $requester->stack_id);
+        return User::query()->people()->where('stack_id', $requester->stack_id)->knownTo($requester);
     }
 }

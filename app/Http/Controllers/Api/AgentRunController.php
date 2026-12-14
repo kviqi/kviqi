@@ -31,13 +31,17 @@ class AgentRunController extends Controller
     ) {}
 
     /**
-     * Return the runs on a task.
+     * Return the runs on a task. A guest, who doesn't see agent runs, gets none.
      *
      * @return Collection<int, AgentRunData>
      */
-    public function index(Task $task): Collection
+    public function index(Task $task, Request $request): Collection
     {
         Gate::authorize('view', $task);
+
+        if (! $request->user()->seesAgentRuns()) {
+            return collect();
+        }
 
         return $this->listTaskAgentRuns->handle($task);
     }

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     ArrowRightLeft,
     ListPlus,
@@ -13,6 +14,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { isGuest } from '@/lib/can-manage-stack';
 
 export interface ITaskSheetMoreActions {
     canMove: boolean;
@@ -33,9 +35,12 @@ export interface ITaskSheetMoreMenuProps {
 
 /**
  * The sheet's less frequent actions: add to my todos, move, the backlog's
- * add-to-sprint actions, and delete, last and set apart.
+ * add-to-sprint actions, and delete, last and set apart. Guests can't delete
+ * tasks, so they don't get delete.
  */
 export function TaskSheetMoreMenu({ actions }: ITaskSheetMoreMenuProps) {
+    const canDelete = !isGuest(usePage().props.auth.user);
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
@@ -87,15 +92,19 @@ export function TaskSheetMoreMenu({ actions }: ITaskSheetMoreMenuProps) {
                         </DropdownMenuItem>
                     </>
                 ) : null}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    variant="destructive"
-                    disabled={actions.isBusy}
-                    onSelect={actions.onOpenDelete}
-                >
-                    <Trash2 aria-hidden />
-                    Delete task
-                </DropdownMenuItem>
+                {canDelete ? (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant="destructive"
+                            disabled={actions.isBusy}
+                            onSelect={actions.onOpenDelete}
+                        >
+                            <Trash2 aria-hidden />
+                            Delete task
+                        </DropdownMenuItem>
+                    </>
+                ) : null}
             </DropdownMenuContent>
         </DropdownMenu>
     );

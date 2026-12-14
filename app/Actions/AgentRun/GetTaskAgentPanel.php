@@ -19,10 +19,15 @@ class GetTaskAgentPanel
     /**
      * The task's runs, which its conversation shows with their steps, and, with `$withAgents`,
      * the person's own agents they can start on it, and where agents are with it, such as
-     * waiting for the person's answer.
+     * waiting for the person's answer. Someone who doesn't see agent runs, a guest, gets an
+     * empty panel, so the task page still opens for them.
      */
     public function handle(User $user, Task $task, bool $withAgents = false): TaskAgentPanelData
     {
+        if (! $user->seesAgentRuns()) {
+            return new TaskAgentPanelData(runs: [], agents: $withAgents ? [] : null, agent_states: []);
+        }
+
         return new TaskAgentPanelData(
             runs: $this->listTaskAgentRuns->handle($task)->all(),
             agents: $withAgents ? $this->listUsableAgents->handle($user)->all() : null,

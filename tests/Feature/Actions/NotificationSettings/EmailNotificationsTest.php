@@ -133,6 +133,7 @@ describe('batched email delivery and anti-spam', function (): void {
         $fixture = taskFixture();
         $recipient = User::factory()->create(['stack_id' => $fixture['stack']->id]);
         UserNotificationSetting::factory()->allEnabled()->create(['user_id' => $recipient->id]);
+        $fixture['container']->users()->attach($recipient->id);
         $task = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
 
         app(NotifyActivity::class)->handle([$recipient], $fixture['user'], ActivityKind::Assigned, $task, 'Assigned to you');

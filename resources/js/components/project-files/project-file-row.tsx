@@ -2,7 +2,11 @@ import { ListChecks } from 'lucide-react';
 import { ProjectFileStatusPill } from '@/components/project-files/project-file-status-pill';
 import { ProjectFileTypeIcon } from '@/components/project-files/project-file-type-icon';
 import { formatRunDay } from '@/lib/format-run-day';
-import { fileAddedByText, formatFileSize } from '@/lib/project-files';
+import {
+    canInlinePreviewImage,
+    fileAddedByText,
+    formatFileSize,
+} from '@/lib/project-files';
 import type { TProjectFileData } from '@/lib/project-files';
 
 export interface IProjectFileRowProps {
@@ -12,6 +16,8 @@ export interface IProjectFileRowProps {
     onOpen(file: TProjectFileData): void;
     /** Names the task it is on; off where the list is a task's own. */
     showsTask?: boolean;
+    /** Auto-loads small image thumbnails; off for large project file lists. */
+    showsThumbnails?: boolean;
 }
 
 /**
@@ -23,6 +29,7 @@ export function ProjectFileRow({
     now,
     onOpen,
     showsTask = true,
+    showsThumbnails = false,
 }: IProjectFileRowProps) {
     return (
         <li>
@@ -31,8 +38,21 @@ export function ProjectFileRow({
                 onClick={() => onOpen(file)}
                 className="flex min-h-11 w-full items-start gap-3 rounded-[7px] px-2.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <ProjectFileTypeIcon file={file} className="size-[18px]" />
+                <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+                    {showsThumbnails && canInlinePreviewImage(file) ? (
+                        <img
+                            src={file.preview_url}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="size-full object-cover"
+                        />
+                    ) : (
+                        <ProjectFileTypeIcon
+                            file={file}
+                            className="size-[18px]"
+                        />
+                    )}
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

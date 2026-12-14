@@ -8,6 +8,7 @@ use App\Enums\AgentApprovalStatus;
 use App\Enums\EmailNotificationMode;
 use App\Mail\ActivityDigestEmail;
 use App\Models\AiApproval;
+use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationParticipant;
 use App\Models\EmailNotificationItem;
@@ -127,9 +128,9 @@ class SendPendingEmailNotifications
             $approvalIds = array_values(array_unique($approvalIds));
 
             $unreadNotifications = $this->unreadAccessibleNotificationIds($user, $notificationIds);
-            $participantReadMarkers = $this->participantReadMarkers($user->id, $conversationIds);
+            $participantReadMarkers = $this->participantReadMarkers($user, $conversationIds);
             $existingMessages = $this->existingMessageIds($messageIds);
-            $pendingApprovals = $this->pendingApprovalIds($approvalIds);
+            $pendingApprovals = $this->pendingApprovalIds($user, $approvalIds);
 
             $skipIds = [];
             $sendItems = [];
@@ -306,21 +307,36 @@ class SendPendingEmailNotifications
     }
 
     /**
-     * Last read message ID per conversation for conversations the user is STILL a participant of.
+     * Last read message ID per conversation for conversations the user STILL takes part in
+     * (including guest project visibility checks).
      *
      * @param  list<int>  $conversationIds
      * @return array<int, int|null>
      */
-    private function participantReadMarkers(int $userId, array $conversationIds): array
+    private function participantReadMarkers(User $user, array $conversationIds): array
     {
         if ($conversationIds === []) {
             return [];
         }
 
+        $visibleConversationIds = $user->isGuest()
+            ? Conversation::query()
+                ->withoutGlobalScope('stack')
+                ->whereIn('id', $conversationIds)
+                ->withParticipant($user)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all()
+            : $conversationIds;
+
+        if ($visibleConversationIds === []) {
+            return [];
+        }
+
         $result = [];
         $rows = ConversationParticipant::query()
-            ->where('user_id', $userId)
-            ->whereIn('conversation_id', $conversationIds)
+            ->where('user_id', $user->id)
+            ->whereIn('conversation_id', $visibleConversationIds)
             ->get(['conversation_id', 'last_read_message_id']);
 
         foreach ($rows as $row) {
@@ -354,9 +370,9 @@ class SendPendingEmailNotifications
      * @param  list<int>  $approvalIds
      * @return array<int, true>
      */
-    private function pendingApprovalIds(array $approvalIds): array
+    private function pendingApprovalIds(User $user, array $approvalIds): array
     {
-        if ($approvalIds === []) {
+        if ($approvalIds === [] || $user->isGuest()) {
             return [];
         }
 

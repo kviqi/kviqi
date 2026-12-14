@@ -2,6 +2,24 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.3 - 2026-12-14
+
+Invite outside guests limited to their own projects, export your stack or personal data, and paste screenshots straight onto tasks.
+
+### New
+
+- **Guest role for outside people.** Invite clients or collaborators as guests who only see and work in the projects, lists and sprints they are added to. Guests see only the people they share a project with, can't manage projects, delete tasks or use agents and routines, and have the same limits in the kviqi MCP.
+- **Export your data.** Stack admins can export the whole stack under **Stack settings → Export**, and anyone can export their own data from **Settings → Profile** or through the kviqi MCP. Exports build a zip of JSON records and project files with a signed download link that lasts 7 days, leaving out secrets.
+- **Paste screenshots onto tasks.** Paste an image straight from your clipboard anywhere on an open task to upload it to Files, or into a comment box to attach it to that comment. Attached screenshots show thumbnail previews in a task's files and inline previews under comments.
+
+### Fixed
+
+- Board settings now line up each agent's lane selectors directly under their labels.
+
+### Self-hosting
+
+- Exports are built on the `ai` worker and expired zips are removed daily by the scheduler. If you override `DB_QUEUE_RETRY_AFTER` or `REDIS_QUEUE_RETRY_AFTER`, keep it above 900 seconds so large exports aren't retried while still building.
+
 ## 0.2.2 - 2026-12-11
 
 Shared agents work on GitHub as your own kviqi GitHub App, and kviqi can send you email.

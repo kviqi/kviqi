@@ -7,6 +7,8 @@ export interface IProjectFileListProps {
     onOpen(file: TProjectFileData): void;
     /** Names the task each is on; off for a task's own files. */
     showsTask?: boolean;
+    /** Auto-loads small image thumbnails; off for large project file lists. */
+    showsThumbnails?: boolean;
     'aria-label': string;
 }
 
@@ -15,6 +17,7 @@ export function ProjectFileList({
     files,
     onOpen,
     showsTask = true,
+    showsThumbnails = false,
     'aria-label': ariaLabel,
 }: IProjectFileListProps) {
     const now = useNow();
@@ -28,6 +31,7 @@ export function ProjectFileList({
                     now={now}
                     onOpen={onOpen}
                     showsTask={showsTask}
+                    showsThumbnails={showsThumbnails}
                 />
             ))}
         </ul>

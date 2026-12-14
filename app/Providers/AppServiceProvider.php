@@ -186,6 +186,9 @@ class AppServiceProvider extends ServiceProvider
         // Stack outgoing mail settings (SMTP / Resend) — stack admin only.
         Gate::define('manage-stack-mail', fn (User $user): bool => $user->isStackAdmin());
 
+        // Exporting everything in the stack — stack admin only. Anyone can export their own data.
+        Gate::define('export-stack', fn (User $user): bool => $user->isStackAdmin());
+
         // Runtimes — any stack member can pair a machine of their own.
         Gate::define('pair-runtimes', fn (User $user): bool => $user->hasStack());
 
@@ -204,8 +207,10 @@ class AppServiceProvider extends ServiceProvider
         // Outside MCP connections and who they are granted to — stack admin only, since one login serves every agent it is granted to.
         Gate::define('manage-connections', fn (User $user): bool => $user->isStackAdmin());
 
-        // Taking a connection away — a stack admin, or the owner of the agent it is taken from.
+        // Taking a connection away — a stack admin, or the owner of the agent it is taken from. Never a
+        // guest, even one who owned the agent before they became a guest.
         Gate::define('revoke-connection', fn (User $user, AiConnection $connection, AiAgent|AiRuntime $grantee): bool => (int) $connection->stack_id === (int) $user->stack_id
+            && $user->canUseStackTools()
             && ($user->isStackAdmin() || ($grantee instanceof AiAgent && (int) $grantee->owner_user_id === (int) $user->id)));
     }
 

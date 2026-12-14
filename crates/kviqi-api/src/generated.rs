@@ -2215,6 +2215,34 @@ pub mod enums {
         Unknown,
     }
 
+    /// `App\Enums\ExportScope`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum ExportScope {
+        #[serde(rename = "stack")]
+        Stack,
+        #[serde(rename = "person")]
+        Person,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\ExportStatus`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum ExportStatus {
+        #[serde(rename = "queued")]
+        Queued,
+        #[serde(rename = "building")]
+        Building,
+        #[serde(rename = "ready")]
+        Ready,
+        #[serde(rename = "failed")]
+        Failed,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
     /// `App\Enums\ForYouView`
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum ForYouView {
@@ -2710,6 +2738,8 @@ pub mod enums {
         Admin,
         #[serde(rename = "member")]
         Member,
+        #[serde(rename = "guest")]
+        Guest,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -2927,6 +2957,33 @@ pub mod enums {
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod export {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\Export\Data\ExportData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ExportData {
+        pub id: String,
+        pub scope: super::enums::ExportScope,
+        pub status: super::enums::ExportStatus,
+        #[serde(default)]
+        pub size: Option<i64>,
+        #[serde(default)]
+        pub counts: Option<serde_json::Value>,
+        #[serde(default)]
+        pub error: Option<String>,
+        pub started_by: String,
+        pub created_at: String,
+        #[serde(default)]
+        pub finished_at: Option<String>,
+        #[serde(default)]
+        pub expires_at: Option<String>,
+        #[serde(default)]
+        pub download_url: Option<String>,
     }
 }
 

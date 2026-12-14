@@ -57,4 +57,26 @@ describe('project file uploads on the web', function (): void {
             ->assertJsonPath('task_public_id', $task->public_id)
             ->assertJsonPath('comment_public_id', $comment->public_id);
     });
+
+    it('uploads a screenshot onto a task with an inline image preview', function (): void {
+        $fixture = taskFixture();
+        $task = Task::factory()->for($fixture['container'])->for($fixture['open'], 'status')->create();
+
+        $uploaded = $this->actingAs($fixture['user'])->post(route('tasks.files.store', $task->public_id), [
+            'file' => UploadedFile::fake()->create('screenshot-2026-12-14-20-30-15.png', 16, 'image/png'),
+        ], ['Accept' => 'application/json'])
+            ->assertSuccessful()
+            ->assertJsonPath('name', 'screenshot-2026-12-14-20-30-15.png')
+            ->assertJsonPath('task_public_id', $task->public_id)
+            ->assertJsonPath('preview', 'image');
+
+        $previewUrl = $uploaded->json('preview_url');
+
+        expect($previewUrl)->toBeString()->toContain('inline=1');
+
+        $this->actingAs($fixture['user'])
+            ->get($previewUrl)
+            ->assertSuccessful()
+            ->assertHeader('Content-Type', 'image/png');
+    });
 });

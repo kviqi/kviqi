@@ -105,6 +105,8 @@ use App\Mcp\Tools\Personal\SetRoutinesEnabled;
 use App\Mcp\Tools\Personal\StartAgentRun;
 use App\Mcp\Tools\Personal\StartAgentWork;
 use App\Mcp\Tools\Personal\StartChat;
+use App\Mcp\Tools\Personal\StartMyExport;
+use App\Mcp\Tools\Personal\StartStackExport;
 use App\Mcp\Tools\Personal\UpdateAgent;
 use App\Mcp\Tools\Personal\UpdateChatTasks;
 use App\Mcp\Tools\Personal\UpdateNotificationSettings;
@@ -205,6 +207,8 @@ class PersonalServer extends Server
         ClearNotification::class,
         GetNotificationSettings::class,
         UpdateNotificationSettings::class,
+        StartMyExport::class,
+        StartStackExport::class,
         ListBookmarks::class,
         AddBookmark::class,
         RemoveBookmark::class,

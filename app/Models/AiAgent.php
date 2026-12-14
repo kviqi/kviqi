@@ -85,7 +85,7 @@ class AiAgent extends Model
      */
     public function scopeUsableBy(Builder $query, User $user): Builder
     {
-        if (! $user->isPerson()) {
+        if (! $user->isPerson() || ! $user->canStartSharedAgents()) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -100,8 +100,9 @@ class AiAgent extends Model
 
     /**
      * Agents this person may open: their own, their stack's shared agents and, for a stack
-     * admin, every agent in their stack. Platform admins see every agent. `isViewableBy()` is
-     * the same rule for one agent.
+     * admin, every agent in their stack. Platform admins see every agent. Someone who may not
+     * use agents, a guest, sees none, not even agents they owned before becoming one: those
+     * stay for the stack's admins to manage. `isViewableBy()` is the same rule for one agent.
      *
      * @param  Builder<static>  $query
      * @return Builder<static>
@@ -110,6 +111,10 @@ class AiAgent extends Model
     {
         if ($user->is_admin) {
             return $query;
+        }
+
+        if (! $user->canStartSharedAgents()) {
+            return $query->whereRaw('1 = 0');
         }
 
         return $query->where(fn (Builder $viewable) => $viewable
@@ -137,10 +142,17 @@ class AiAgent extends Model
      */
     public function isViewableBy(User $user): bool
     {
+        if ($user->is_admin) {
+            return true;
+        }
+
+        if (! $user->canStartSharedAgents()) {
+            return false;
+        }
+
         $inStack = $user->hasStack() && (int) $this->stack_id === (int) $user->stack_id;
 
-        return $user->is_admin
-            || (int) $this->owner_user_id === (int) $user->id
+        return (int) $this->owner_user_id === (int) $user->id
             || ($inStack && ($user->isStackAdmin() || $this->isShared()));
     }
 

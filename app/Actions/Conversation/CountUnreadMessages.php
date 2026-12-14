@@ -34,6 +34,14 @@ class CountUnreadMessages
             ->where(fn (Builder $outside) => $outside
                 ->where('conversations.kind', '!=', ConversationKind::Chat->value)
                 ->orWhereNull('conversations.container_id'))
+            ->when($user->isGuest(), fn (Builder $guestQuery) => $guestQuery->whereIn(
+                'conversations.id',
+                Conversation::query()
+                    ->withoutGlobalScope('stack')
+                    ->where('stack_id', $user->stack_id)
+                    ->withParticipant($user)
+                    ->select('id'),
+            ))
             ->join('conversation_messages', function (JoinClause $messages): void {
                 $messages->on('conversation_messages.conversation_id', '=', 'conversation_participants.conversation_id');
             })
@@ -51,6 +59,7 @@ class CountUnreadMessages
             ->whereIn('conversation_messages.conversation_id', Conversation::query()
                 ->withoutGlobalScope('stack')
                 ->where('stack_id', $user->stack_id)
+                ->withParticipant($user)
                 ->outsideContainers()
                 ->select('id'))
             ->count();

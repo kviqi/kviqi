@@ -4,6 +4,7 @@ use App\Http\Middleware\AuthenticateRuntime;
 use App\Http\Middleware\AuthenticateRunToken;
 use App\Http\Middleware\EnsurePersonalMcpAccess;
 use App\Http\Middleware\EnsureUserHasStack;
+use App\Http\Middleware\EnsureUserIsNotGuest;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MarkKviqiInUse;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'has.stack' => EnsureUserHasStack::class,
+            'not.guest' => EnsureUserIsNotGuest::class,
             'runtime' => AuthenticateRuntime::class,
             'run-token' => AuthenticateRunToken::class,
             'personal-mcp' => EnsurePersonalMcpAccess::class,

@@ -33,9 +33,23 @@ abstract class KviqiTool extends Tool
         protected readonly ToolAccess $access,
     ) {}
 
-    public function shouldRegister(): bool
+    /**
+     * Listed when the call's access grants the tool, such as a guest's short list of tools, and
+     * the tool's own `registersForCaller()` agrees. Final, so no tool can skip the first check.
+     */
+    final public function shouldRegister(): bool
     {
-        return $this->access->grants($this->name());
+        return $this->access->grants($this->name())
+            && $this->access->grantsClass(static::class)
+            && $this->registersForCaller();
+    }
+
+    /**
+     * A tool's own extra condition for being listed, such as being a stack admin.
+     */
+    protected function registersForCaller(): bool
+    {
+        return true;
     }
 
     /**

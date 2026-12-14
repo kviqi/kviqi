@@ -314,6 +314,7 @@ class AiRun extends Model
      * see, and their own runs that answer in a conversation or have no task. `$visibleTasks` is
      * the tasks they can see (from `ApplyVisibleTasksScope`). Platform admins, whom the policy
      * lets through, also see every stack's runs on tasks, but never other people's conversations.
+     * Someone who doesn't see agent runs, a guest, sees only the runs they requested.
      *
      * @param  Builder<static>  $query
      * @param  Builder<Task>  $visibleTasks
@@ -323,13 +324,17 @@ class AiRun extends Model
     {
         return $query
             ->when(! $user->is_admin, fn (Builder $inStack) => $inStack->where($query->qualifyColumn('stack_id'), $user->stack_id))
-            ->where(fn (Builder $viewable) => $viewable
-                ->where(fn (Builder $onTask) => $onTask
-                    ->whereNull('conversation_id')
-                    ->whereIn('task_id', $visibleTasks->select('tasks.id')))
-                ->orWhere(fn (Builder $own) => $own
-                    ->where('requested_by', $user->id)
-                    ->where(fn (Builder $private) => $private->whereNotNull('conversation_id')->orWhereNull('task_id'))));
+            ->when(
+                $user->seesAgentRuns(),
+                fn (Builder $runs) => $runs->where(fn (Builder $viewable) => $viewable
+                    ->where(fn (Builder $onTask) => $onTask
+                        ->whereNull('conversation_id')
+                        ->whereIn('task_id', $visibleTasks->select('tasks.id')))
+                    ->orWhere(fn (Builder $own) => $own
+                        ->where('requested_by', $user->id)
+                        ->where(fn (Builder $private) => $private->whereNotNull('conversation_id')->orWhereNull('task_id')))),
+                fn (Builder $runs) => $runs->where('requested_by', $user->id),
+            );
     }
 
     /**

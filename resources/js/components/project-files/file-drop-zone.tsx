@@ -17,6 +17,8 @@ export interface IFileDropZoneProps {
     children?: ReactNode;
     /** What it does, such as "Upload a new version". */
     label?: string;
+    /** Secondary hint next to the label, such as "or drop or paste a screenshot". */
+    hint?: string;
 }
 
 /** Drop files here, or click to pick them; says the size limit. */
@@ -28,6 +30,7 @@ export function FileDropZone({
     disabled = false,
     children,
     label = compact ? 'Attach a file' : 'Drop files here',
+    hint = compact ? 'or drop it here' : 'or click to pick them',
 }: IFileDropZoneProps) {
     const input = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
@@ -77,7 +80,7 @@ export function FileDropZone({
                 <Upload className="size-4 text-muted-foreground" aria-hidden />
                 <span className="font-medium">{label}</span>
                 <span className="text-[13px] text-muted-foreground">
-                    {compact ? 'or drop it here' : 'or click to pick them'}
+                    {hint}
                     {maxSizeMb === null ? '' : ` · up to ${maxSizeMb} MB`}
                 </span>
             </button>

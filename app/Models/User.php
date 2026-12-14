@@ -86,6 +86,88 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Whether this user is a guest: someone outside the company who only sees
+     * the containers they are a member of. Platform admins are never guests.
+     */
+    public function isGuest(): bool
+    {
+        return ! $this->is_admin && $this->hasStack() && $this->stack_role === StackRole::Guest;
+    }
+
+    /**
+     * Whether a permission of this user's stack role holds. Platform admins and users
+     * outside a stack are not limited by a role, so it holds for them. `stack_role` is
+     * never null: the column defaults to member, agents' identities included.
+     *
+     * @param  callable(StackRole): bool  $permission
+     */
+    private function stackRoleAllows(callable $permission): bool
+    {
+        if ($this->is_admin || ! $this->hasStack()) {
+            return true;
+        }
+
+        return $permission($this->stack_role);
+    }
+
+    /**
+     * Whether stack-visible containers, people and channels are visible to this user.
+     */
+    public function seesWholeStack(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->seesWholeStack());
+    }
+
+    /**
+     * Whether this user may start, mention, chat with or create agents.
+     */
+    public function canStartSharedAgents(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->canStartSharedAgents());
+    }
+
+    /**
+     * Whether this user sees the agent runs on the tasks they can see.
+     */
+    public function seesAgentRuns(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->seesAgentRuns());
+    }
+
+    /**
+     * Whether this user may create, edit or delete containers and change their membership.
+     */
+    public function canManageContainers(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->canManageContainers());
+    }
+
+    /**
+     * Whether this user may delete the tasks they can see.
+     */
+    public function canDeleteTasks(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->canDeleteTasks());
+    }
+
+    /**
+     * Whether this user may use routines.
+     */
+    public function canUseRoutines(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->canUseRoutines());
+    }
+
+    /**
+     * Whether this user may use the stack-wide tools behind the `not.guest` route
+     * middleware: agents, routines, runtimes, invites, teams and settings.
+     */
+    public function canUseStackTools(): bool
+    {
+        return $this->stackRoleAllows(fn (StackRole $role): bool => $role->canUseStackTools());
+    }
+
+    /**
      * Whether this user is the non-login identity of an agent.
      */
     public function isAgent(): bool
@@ -151,6 +233,28 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function scopeWithoutIntegrations(Builder $query): Builder
     {
         return $query->where($query->qualifyColumn('kind'), '!=', UserKind::Integration->value);
+    }
+
+    /**
+     * The users this person may see in people lists. A guest only sees themselves and the
+     * people who share a container with them, and no agents, even ones in their projects;
+     * everyone else is unrestricted here.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeKnownTo(Builder $query, User $viewer): Builder
+    {
+        if ($viewer->seesWholeStack()) {
+            return $query;
+        }
+
+        return $query
+            ->where($query->qualifyColumn('kind'), '!=', UserKind::Agent->value)
+            ->where(fn (Builder $known) => $known
+                ->whereKey($viewer->id)
+                ->orWhereHas('containers', fn (Builder $containers) => $containers
+                    ->whereHas('users', fn (Builder $members) => $members->where('users.id', $viewer->id))));
     }
 
     /**

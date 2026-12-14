@@ -24,6 +24,7 @@ class ListMessageablePeople
         return User::query()
             ->where('stack_id', $person->stack_id)
             ->people()
+            ->knownTo($person)
             ->whereKeyNot($person->id)
             ->orderBy('name')
             ->limit(self::LIMIT)

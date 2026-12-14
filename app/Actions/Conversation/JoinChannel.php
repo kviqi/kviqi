@@ -2,6 +2,7 @@
 
 namespace App\Actions\Conversation;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Conversation\Helpers\AddParticipants;
 use App\Enums\ConversationKind;
 use App\Enums\ConversationVisibility;
@@ -30,6 +31,10 @@ class JoinChannel
             ->where('stack_id', $person->stack_id)
             ->where('kind', ConversationKind::Channel->value)
             ->where('visibility', ConversationVisibility::Public->value)
+            ->unless($person->seesWholeStack(), fn ($channels) => $channels->whereHas(
+                'container',
+                fn ($containers) => app(ContainerViewer::class)->restrict($containers, $person),
+            ))
             ->firstOrFail();
 
         $this->addParticipants->handle($channel, [(int) $person->id], markEarlierMessagesRead: true);

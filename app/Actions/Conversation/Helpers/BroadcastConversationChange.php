@@ -2,6 +2,7 @@
 
 namespace App\Actions\Conversation\Helpers;
 
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Realtime\BroadcastUserChange;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
@@ -38,6 +39,7 @@ class BroadcastConversationChange
 
     public function __construct(
         private readonly BroadcastUserChange $broadcastUserChange,
+        private readonly ContainerViewer $containerViewer,
     ) {}
 
     /**
@@ -55,9 +57,26 @@ class BroadcastConversationChange
      */
     public function peopleIn(Conversation $conversation): array
     {
-        return array_values(ConversationParticipant::query()
+        $participants = ConversationParticipant::query()
             ->where('conversation_id', $conversation->id)
             ->people()
+            ->with('user:id,stack_id,stack_role,is_admin')
+            ->get(['id', 'user_id']);
+
+        if (
+            $conversation->isGroup()
+            && $participants->contains(fn (ConversationParticipant $participant): bool => $participant->user->isGuest())
+        ) {
+            $container = $conversation->container_id !== null
+                ? $conversation->container()->withoutGlobalScope('stack')->first(['id', 'stack_id', 'visibility'])
+                : null;
+            $participants = $participants->filter(
+                fn (ConversationParticipant $participant): bool => ! $participant->user->isGuest()
+                    || ($container !== null && $this->containerViewer->allows($participant->user, $container)),
+            );
+        }
+
+        return array_values($participants
             ->pluck('user_id')
             ->map(fn (mixed $userId): int => (int) $userId)
             ->all());

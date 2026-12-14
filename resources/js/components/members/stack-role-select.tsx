@@ -16,7 +16,7 @@ export interface IStackRoleSelectProps {
     onChange(value: TStackRole): void;
 }
 
-/** Picks admin or member. */
+/** Picks member, admin or guest. A guest sees only the projects they're added to. */
 export function StackRoleSelect({
     value,
     className,
@@ -37,6 +37,7 @@ export function StackRoleSelect({
             <SelectContent>
                 <SelectItem value="member">Member</SelectItem>
                 <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="guest">Guest</SelectItem>
             </SelectContent>
         </Select>
     );

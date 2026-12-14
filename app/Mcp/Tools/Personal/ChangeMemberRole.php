@@ -4,6 +4,7 @@ namespace App\Mcp\Tools\Personal;
 
 use App\Actions\Stack\ChangeStackUserRole;
 use App\Actions\Stack\Data\ChangeStackUserRoleData;
+use App\Enums\StackRole;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -30,7 +31,7 @@ class ChangeMemberRole extends AdminTool
     {
         return [
             'email' => $schema->string()->description('Their email, from list_members.')->required(),
-            'stack_role' => $schema->string()->enum(['member', 'admin'])->required(),
+            'stack_role' => $schema->string()->enum(StackRole::values())->description('A guest sees only the projects they are added to.')->required(),
         ];
     }
 

@@ -1,5 +1,5 @@
 import { Paperclip, X } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { COMPOSER_TOOL_BUTTON_CLASS } from '@/components/task-comments/composer-box';
 import { formatFileSize } from '@/lib/project-files';
 
@@ -11,13 +11,28 @@ export interface ICommentFileAttachProps {
 /** The paperclip in a comment's toolbar, and the picked file as a chip to take off again. */
 export function CommentFileAttach({ file, onChange }: ICommentFileAttachProps) {
     const input = useRef<HTMLInputElement>(null);
+    const previewUrl = useMemo(
+        () =>
+            file !== null && file.type.startsWith('image/')
+                ? URL.createObjectURL(file)
+                : null,
+        [file],
+    );
+
+    useEffect(() => {
+        if (previewUrl === null) {
+            return;
+        }
+
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
 
     return (
         <>
             <button
                 type="button"
                 aria-label="Attach a file"
-                title="Attach a file"
+                title="Attach a file or paste a screenshot"
                 onClick={() => input.current?.click()}
                 className={COMPOSER_TOOL_BUTTON_CLASS}
             >
@@ -33,7 +48,14 @@ export function CommentFileAttach({ file, onChange }: ICommentFileAttachProps) {
                 }}
             />
             {file ? (
-                <span className="inline-flex max-w-56 items-center gap-1.5 rounded-md bg-muted py-0.5 pr-0.5 pl-2 text-[12.5px]">
+                <span className="inline-flex max-w-60 items-center gap-1.5 rounded-md bg-muted py-0.5 pr-0.5 pl-1.5 text-[12.5px]">
+                    {previewUrl ? (
+                        <img
+                            src={previewUrl}
+                            alt=""
+                            className="size-5 shrink-0 rounded object-cover"
+                        />
+                    ) : null}
                     <span className="min-w-0 truncate font-medium">
                         {file.name}
                     </span>

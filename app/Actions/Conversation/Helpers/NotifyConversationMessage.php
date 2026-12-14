@@ -50,7 +50,18 @@ class NotifyConversationMessage
             ->with('user:id,name,email,email_verified_at,kind,stack_id,stack_role,is_admin')
             ->get();
 
-        $container = $this->containerOf($conversation);
+        $conversationContainer = $conversation->container_id !== null
+            ? $conversation->container()->withoutGlobalScope('stack')->first(['id', 'public_id', 'type', 'stack_id', 'visibility'])
+            : null;
+
+        if ($conversation->isGroup()) {
+            $recipients = $recipients
+                ->filter(fn (ConversationParticipant $participant): bool => ! $participant->user->isGuest()
+                    || ($conversationContainer !== null && $this->containerViewer->allows($participant->user, $conversationContainer)))
+                ->values();
+        }
+
+        $container = $conversation->isChat() ? $conversationContainer : null;
         $title = match ($conversation->kind) {
             ConversationKind::Channel => "{$author->name} in #{$conversation->title}",
             ConversationKind::Chat => "{$author->name} in {$conversation->title}",
@@ -68,7 +79,7 @@ class NotifyConversationMessage
                 ? $approvalParticipant->user
                 : User::query()->find($approvalRequestedBy, ['id', 'name', 'email', 'email_verified_at', 'kind', 'stack_id', 'stack_role', 'is_admin']);
 
-            if ($approvalUser !== null) {
+            if ($approvalUser !== null && ! $approvalUser->isGuest()) {
                 $this->queueEmailNotification->forConversationMessage(
                     recipient: $approvalUser,
                     kind: EmailNotificationKind::AgentWaiting,
@@ -143,18 +154,6 @@ class NotifyConversationMessage
 
         return in_array(GroupMention::Everyone, $groups, true)
             || ($conversation->kind === ConversationKind::Channel && in_array(GroupMention::Channel, $groups, true));
-    }
-
-    /**
-     * The container a chat belongs to, when it does.
-     */
-    private function containerOf(Conversation $conversation): ?Container
-    {
-        if (! $conversation->isChat() || $conversation->container_id === null) {
-            return null;
-        }
-
-        return $conversation->container()->withoutGlobalScope('stack')->first(['id', 'public_id', 'type', 'stack_id', 'visibility']);
     }
 
     /**

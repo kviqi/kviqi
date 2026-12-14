@@ -161,6 +161,7 @@ describe('activity', function (): void {
     it('does not notify or start an agent that a group tag reaches', function (): void {
         $fixture = agentTaskFixture();
         $person = User::factory()->create(['stack_id' => $fixture['stack']->id]);
+        $fixture['task']->container->users()->attach($person->id);
         $fixture['task']->assignees()->attach([$fixture['agent']->user->id, $person->id]);
 
         commentForActivity($fixture, $fixture['user'], '@assignees please look');

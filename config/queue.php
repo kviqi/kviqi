@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\BuildExportJob;
 use App\Jobs\ReadProjectFileJob;
 use App\Jobs\RunApiAgentJob;
 
@@ -48,7 +49,7 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'ai'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', ReadProjectFileJob::RETRY_AFTER_SECONDS),
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', max(ReadProjectFileJob::RETRY_AFTER_SECONDS, BuildExportJob::RETRY_AFTER_SECONDS)),
             'after_commit' => false,
         ],
 
@@ -90,7 +91,7 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'ai'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', ReadProjectFileJob::RETRY_AFTER_SECONDS),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', max(ReadProjectFileJob::RETRY_AFTER_SECONDS, BuildExportJob::RETRY_AFTER_SECONDS)),
             'block_for' => null,
             'after_commit' => false,
         ],

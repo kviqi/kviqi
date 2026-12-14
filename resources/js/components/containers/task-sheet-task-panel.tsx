@@ -11,6 +11,7 @@ import type {
     TContainerData,
     TContainerTaskData,
 } from '@/components/containers/types';
+import { useTaskFilesActions } from '@/components/project-files/task-files-context';
 import { TaskFilesSection } from '@/components/project-files/task-files-section';
 import { TaskPullRequestsSection } from '@/components/pull-requests/task-pull-requests-section';
 
@@ -40,6 +41,8 @@ export function TaskSheetTaskPanel({
     onFieldChange,
     onOpenSubtask,
 }: ITaskSheetTaskPanelProps) {
+    const fileActions = useTaskFilesActions();
+
     return (
         <div className="@container/details flex flex-col gap-5 px-4 pt-4 pb-8 sm:px-7 @4xl/task:min-h-0 @4xl/task:flex-1 @4xl/task:overflow-y-auto">
             <TaskPropertyGrid
@@ -61,6 +64,7 @@ export function TaskSheetTaskPanel({
                     id="task-description"
                     value={form.description}
                     onChange={(value) => onFieldChange('description', value)}
+                    onPasteImages={fileActions?.uploadPastedImages}
                 />
             </section>
 
@@ -74,7 +78,7 @@ export function TaskSheetTaskPanel({
                 />
             ) : null}
 
-            <TaskFilesSection taskPublicId={task.public_id} />
+            <TaskFilesSection />
 
             <TaskPullRequestsSection
                 key={task.public_id}

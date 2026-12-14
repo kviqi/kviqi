@@ -1,4 +1,4 @@
-import { memo, useId, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TContainerMemberData } from '@/components/containers/types';
 import { CommentFileAttach } from '@/components/task-comments/comment-file-attach';
 import { TaskCommentContext } from '@/components/task-comments/task-comment-context';
@@ -21,6 +21,7 @@ export interface ITaskConversationPanelProps {
     currentUserEmail: string | null;
     initialCommentsCount: number;
     agentRuns: IUseAgentRunsReturn;
+    onDialogOpenChange?(open: boolean): void;
 }
 
 /**
@@ -35,6 +36,7 @@ export const TaskConversationPanel = memo(function TaskConversationPanel({
     currentUserEmail,
     initialCommentsCount,
     agentRuns,
+    onDialogOpenChange,
 }: ITaskConversationPanelProps) {
     const headingId = useId();
     const composerRef = useRef<HTMLDivElement>(null);
@@ -57,6 +59,18 @@ export const TaskConversationPanel = memo(function TaskConversationPanel({
     );
 
     const attachment = useCommentAttachment(taskPublicId, comments.createRoot);
+    const hasOpenDialog =
+        comments.deleteTarget !== null || comments.todoTarget !== null;
+
+    useEffect(() => {
+        onDialogOpenChange?.(hasOpenDialog);
+    }, [hasOpenDialog, onDialogOpenChange]);
+
+    useEffect(() => {
+        return () => {
+            onDialogOpenChange?.(false);
+        };
+    }, [onDialogOpenChange]);
 
     const changeMode = (nextMode: TTaskComposerMode): void => {
         setMode(nextMode);
@@ -112,6 +126,9 @@ export const TaskConversationPanel = memo(function TaskConversationPanel({
                                 onChange={attachment.setFile}
                             />
                         ) : null,
+                        onPasteFiles: attachment.isAvailable
+                            ? (files) => attachment.setFile(files[0] ?? null)
+                            : undefined,
                     }}
                     agentRuns={agentRuns}
                     onModeChange={changeMode}

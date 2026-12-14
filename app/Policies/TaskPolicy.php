@@ -42,11 +42,11 @@ class TaskPolicy
     }
 
     /**
-     * A user may delete a task when they can view it.
+     * A user may delete a task when they can view it, unless their role can't delete tasks.
      */
     public function delete(User $user, Task $task): bool
     {
-        return $this->view($user, $task);
+        return $user->canDeleteTasks() && $this->view($user, $task);
     }
 
     /**

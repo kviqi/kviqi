@@ -13,6 +13,23 @@ type TProjectFileStatus = App.Enums.ProjectFileStatus;
 const KB = 1024;
 const MB = KB * 1024;
 
+/** Largest image (5 MB) auto-loaded as a thumbnail in task files or comments. */
+export const MAX_INLINE_IMAGE_PREVIEW_BYTES = 5 * MB;
+
+/** Whether an image file is small enough to auto-load as an inline thumbnail. */
+export function canInlinePreviewImage(
+    file: Pick<TProjectFileData, 'preview' | 'preview_url' | 'size'>,
+): file is Pick<TProjectFileData, 'preview' | 'size'> & {
+    preview: 'image';
+    preview_url: string;
+} {
+    return (
+        file.preview === 'image' &&
+        file.preview_url !== null &&
+        file.size <= MAX_INLINE_IMAGE_PREVIEW_BYTES
+    );
+}
+
 /** "820 B", "14 KB" or "3.2 MB". */
 export function formatFileSize(bytes: number): string {
     if (bytes < KB) {

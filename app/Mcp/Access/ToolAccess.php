@@ -42,6 +42,16 @@ abstract class ToolAccess
     abstract public function grants(string $tool): bool;
 
     /**
+     * Whether this call may use the tool of this class, beyond what `grants()` says by name.
+     *
+     * @param  class-string  $toolClass
+     */
+    public function grantsClass(string $toolClass): bool
+    {
+        return true;
+    }
+
+    /**
      * Whose visibility the call has: the person who started the run, or the signed-in person.
      * Always limited to their own stack.
      *

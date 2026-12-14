@@ -7,28 +7,20 @@ import {
     useTaskFilesContext,
 } from '@/components/project-files/task-files-context';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFileUploads } from '@/hooks/use-file-uploads';
-import { store as storeTaskFile } from '@/routes/tasks/files';
-
-export interface ITaskFilesSectionProps {
-    taskPublicId: string;
-}
 
 /**
  * "Files" in a task's details: the files on the task (those on its comments
  * show under them), and a place to attach more. They go into the task's project.
  */
-export function TaskFilesSection({ taskPublicId }: ITaskFilesSectionProps) {
+export function TaskFilesSection() {
     const files = useTaskFilesContext();
     const actions = useTaskFilesActions();
-    const uploads = useFileUploads(
-        storeTaskFile.url({ task: taskPublicId }),
-        (file) => actions?.put(file),
-    );
 
     if (files === null || actions === null) {
         return null;
     }
+
+    const { uploads } = files;
 
     return (
         <section aria-labelledby="task-files-heading" className="grid gap-1.5">
@@ -49,11 +41,13 @@ export function TaskFilesSection({ taskPublicId }: ITaskFilesSectionProps) {
                     files={files.taskFiles}
                     onOpen={(file) => actions.openFile(file.public_id)}
                     showsTask={false}
+                    showsThumbnails
                     aria-label="Files on this task"
                 />
             ) : null}
             <FileDropZone
                 compact
+                hint="or drop or paste a screenshot"
                 maxSizeMb={uploads.maxSizeMb}
                 onFiles={(picked) => void uploads.upload(picked)}
             >

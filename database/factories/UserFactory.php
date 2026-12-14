@@ -75,6 +75,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * A guest, who sees only the containers they are a member of.
+     */
+    public function guest(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'stack_role' => StackRole::Guest,
+        ]);
+    }
+
+    /**
      * Indicate that the user is the non-login identity of an agent.
      */
     public function agent(): static

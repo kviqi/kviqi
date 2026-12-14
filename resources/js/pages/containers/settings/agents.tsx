@@ -161,7 +161,7 @@ function AgentLaneForm({ container, rule, disabled }: IAgentLaneFormProps) {
                         value={onlyWhenAssigned ? '1' : '0'}
                     />
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <LaneSelect
                                 name="listen_status_key"

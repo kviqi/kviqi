@@ -92,86 +92,115 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::get('/standup', [StandupController::class, 'index'])->name('api.standup.index');
         Route::post('/standup', [StandupController::class, 'store'])->name('api.standup.store');
 
-        Route::get('/ai-settings', [AiSettingsController::class, 'show'])->name('api.ai-settings.show');
-        Route::put('/ai-settings', [AiSettingsController::class, 'update'])->name('api.ai-settings.update');
-
-        Route::get('/github-settings', [GitHubSettingsController::class, 'show'])->name('api.github-settings.show');
-        Route::put('/github-settings', [GitHubSettingsController::class, 'update'])->name('api.github-settings.update');
-        Route::delete('/github-settings', [GitHubSettingsController::class, 'destroy'])->name('api.github-settings.destroy');
-
-        Route::get('/repositories', [RepositoryController::class, 'index'])->name('api.repositories.index');
-        Route::get('/repositories/github', [RepositoryController::class, 'github'])->name('api.repositories.github');
-        Route::post('/repositories', [RepositoryController::class, 'store'])->name('api.repositories.store');
-        Route::put('/repositories/{repository}', [RepositoryController::class, 'update'])->name('api.repositories.update');
-        Route::delete('/repositories/{repository}', [RepositoryController::class, 'destroy'])->name('api.repositories.destroy');
-
         Route::get('/stack', [StackController::class, 'show'])->name('api.stack.show');
         Route::get('/users', [StackController::class, 'indexUsers'])->name('api.users.index');
-        Route::put('/users/role', [StackController::class, 'updateUserRole'])->name('api.users.role.update');
-        Route::delete('/users', [StackController::class, 'destroyUser'])->name('api.users.destroy');
-        Route::get('/stack/invites', [StackController::class, 'indexInvites'])->name('api.stack.invites.index');
-        Route::post('/stack/invites', [StackController::class, 'storeInvite'])->name('api.stack.invites.store');
-        Route::delete('/stack/invites/{stackInvite}', [StackController::class, 'destroyInvite'])->name('api.stack.invites.destroy');
 
         Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('api.api-tokens.index');
         Route::post('/api-tokens', [ApiTokenController::class, 'store'])->name('api.api-tokens.store');
         Route::delete('/api-tokens/{personalAccessToken}', [ApiTokenController::class, 'destroy'])->name('api.api-tokens.destroy');
 
-        Route::get('/agents', [AgentController::class, 'index'])->name('api.agents.index');
-        Route::post('/agents', [AgentController::class, 'store'])->name('api.agents.store');
-        Route::get('/agents/{agent}', [AgentController::class, 'show'])->name('api.agents.show');
-        Route::get('/agents/{agent}/runs', [AgentController::class, 'runs'])->name('api.agents.runs.index');
-        Route::put('/agents/{agent}', [AgentController::class, 'update'])->name('api.agents.update');
-        Route::patch('/agents/{agent}/avatar', [AgentController::class, 'updateAvatar'])->name('api.agents.avatar.update');
-        Route::delete('/agents/{agent}', [AgentController::class, 'destroy'])->name('api.agents.destroy');
-
-        Route::get('/routines', [RoutineController::class, 'index'])->name('api.routines.index');
-        Route::post('/routines', [RoutineController::class, 'store'])->name('api.routines.store');
-        Route::get('/routine-settings', [RoutineController::class, 'settings'])->name('api.routine-settings.show');
-        Route::put('/routine-settings', [RoutineController::class, 'updateSettings'])->name('api.routine-settings.update');
-        Route::get('/routines/{routine}', [RoutineController::class, 'show'])->name('api.routines.show');
-        Route::get('/routines/{routine}/runs', [RoutineController::class, 'runs'])->name('api.routines.runs.index');
-        Route::put('/routines/{routine}', [RoutineController::class, 'update'])->name('api.routines.update');
-        Route::post('/routines/{routine}/pause', [RoutineController::class, 'pause'])->name('api.routines.pause');
-        Route::post('/routines/{routine}/resume', [RoutineController::class, 'resume'])->name('api.routines.resume');
-        Route::post('/routines/{routine}/run', [RoutineController::class, 'run'])->name('api.routines.run');
-        Route::delete('/routines/{routine}', [RoutineController::class, 'destroy'])->name('api.routines.destroy');
-
-        Route::get('/agent-runtimes', [AgentRuntimeController::class, 'index'])->name('api.agent-runtimes.index');
-        Route::patch('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'update'])->name('api.agent-runtimes.update');
-        Route::delete('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'destroy'])->name('api.agent-runtimes.destroy');
-
-        Route::get('/agent-connections', [AgentConnectionController::class, 'index'])->name('api.agent-connections.index');
-        Route::post('/agent-connections', [AgentConnectionController::class, 'store'])->name('api.agent-connections.store');
-        Route::get('/agent-connections/{connection}', [AgentConnectionController::class, 'show'])->name('api.agent-connections.show');
-        Route::put('/agent-connections/{connection}', [AgentConnectionController::class, 'update'])->name('api.agent-connections.update');
-        Route::delete('/agent-connections/{connection}', [AgentConnectionController::class, 'destroy'])->name('api.agent-connections.destroy');
-        Route::post('/agent-connections/{connection}/refresh', [AgentConnectionController::class, 'refresh'])->name('api.agent-connections.refresh');
-        Route::put('/agent-connections/{connection}/tools', [AgentConnectionController::class, 'updateTool'])->name('api.agent-connections.tools.update');
-        Route::post('/agent-connections/{connection}/grants', [AgentConnectionController::class, 'grant'])->name('api.agent-connections.grants.store');
-        Route::delete('/agent-connections/{connection}/grants', [AgentConnectionController::class, 'revoke'])->name('api.agent-connections.grants.destroy');
-
         Route::get('/tasks/{task}/agent-runs', [AgentRunController::class, 'index'])->name('api.tasks.agent-runs.index');
-        Route::post('/tasks/{task}/agent-runs', [AgentRunController::class, 'store'])->name('api.tasks.agent-runs.store');
-        Route::post('/tasks/{task}/agent-runs/start-work', [AgentRunController::class, 'startWork'])->name('api.tasks.agent-runs.start-work');
         Route::get('/agent-runs/{run}', [AgentRunController::class, 'show'])->name('api.agent-runs.show');
         Route::get('/agent-runs/{run}/events', [AgentRunController::class, 'events'])->name('api.agent-runs.events');
-        Route::post('/agent-runs/{run}/cancel', [AgentRunController::class, 'cancel'])->name('api.agent-runs.cancel');
 
-        Route::get('/teams', [TeamController::class, 'index'])->name('api.teams.index');
-        Route::post('/teams', [TeamController::class, 'store'])->name('api.teams.store');
-        Route::put('/teams/{team}', [TeamController::class, 'update'])->name('api.teams.update');
-        Route::delete('/teams/{team}', [TeamController::class, 'destroy'])->name('api.teams.destroy');
+        // Guests work only inside the projects they're added to: no stack settings, invites,
+        // agents, routines, runtimes, teams or status sets.
+        Route::middleware('not.guest')->group(function () {
+            Route::put('/users/role', [StackController::class, 'updateUserRole'])->name('api.users.role.update');
+            Route::delete('/users', [StackController::class, 'destroyUser'])->name('api.users.destroy');
 
-        Route::get('/status-sets', [StatusSetController::class, 'index'])->name('api.status-sets.index');
-        Route::post('/status-sets', [StatusSetController::class, 'store'])->name('api.status-sets.store');
-        Route::put('/status-sets/{statusSet}', [StatusSetController::class, 'update'])->name('api.status-sets.update');
-        Route::delete('/status-sets/{statusSet}', [StatusSetController::class, 'destroy'])->name('api.status-sets.destroy');
+            Route::get('/ai-settings', [AiSettingsController::class, 'show'])->name('api.ai-settings.show');
+            Route::put('/ai-settings', [AiSettingsController::class, 'update'])->name('api.ai-settings.update');
 
-        Route::post('/status-sets/{statusSet}/statuses', [StatusSetController::class, 'storeStatus'])->name('api.status-sets.statuses.store');
-        Route::put('/status-sets/{statusSet}/statuses/order', [StatusSetController::class, 'reorderStatuses'])->name('api.status-sets.statuses.reorder');
-        Route::put('/statuses/{status}', [StatusSetController::class, 'updateStatus'])->name('api.statuses.update');
-        Route::delete('/statuses/{status}', [StatusSetController::class, 'destroyStatus'])->name('api.statuses.destroy');
+            Route::get('/github-settings', [GitHubSettingsController::class, 'show'])->name('api.github-settings.show');
+            Route::put('/github-settings', [GitHubSettingsController::class, 'update'])->name('api.github-settings.update');
+            Route::delete('/github-settings', [GitHubSettingsController::class, 'destroy'])->name('api.github-settings.destroy');
+
+            Route::get('/repositories', [RepositoryController::class, 'index'])->name('api.repositories.index');
+            Route::get('/repositories/github', [RepositoryController::class, 'github'])->name('api.repositories.github');
+            Route::post('/repositories', [RepositoryController::class, 'store'])->name('api.repositories.store');
+            Route::put('/repositories/{repository}', [RepositoryController::class, 'update'])->name('api.repositories.update');
+            Route::delete('/repositories/{repository}', [RepositoryController::class, 'destroy'])->name('api.repositories.destroy');
+
+            Route::get('/stack/invites', [StackController::class, 'indexInvites'])->name('api.stack.invites.index');
+            Route::post('/stack/invites', [StackController::class, 'storeInvite'])->name('api.stack.invites.store');
+            Route::delete('/stack/invites/{stackInvite}', [StackController::class, 'destroyInvite'])->name('api.stack.invites.destroy');
+
+            Route::get('/agents', [AgentController::class, 'index'])->name('api.agents.index');
+            Route::post('/agents', [AgentController::class, 'store'])->name('api.agents.store');
+            Route::get('/agents/{agent}', [AgentController::class, 'show'])->name('api.agents.show');
+            Route::get('/agents/{agent}/runs', [AgentController::class, 'runs'])->name('api.agents.runs.index');
+            Route::put('/agents/{agent}', [AgentController::class, 'update'])->name('api.agents.update');
+            Route::patch('/agents/{agent}/avatar', [AgentController::class, 'updateAvatar'])->name('api.agents.avatar.update');
+            Route::delete('/agents/{agent}', [AgentController::class, 'destroy'])->name('api.agents.destroy');
+
+            Route::get('/routines', [RoutineController::class, 'index'])->name('api.routines.index');
+            Route::post('/routines', [RoutineController::class, 'store'])->name('api.routines.store');
+            Route::get('/routine-settings', [RoutineController::class, 'settings'])->name('api.routine-settings.show');
+            Route::put('/routine-settings', [RoutineController::class, 'updateSettings'])->name('api.routine-settings.update');
+            Route::get('/routines/{routine}', [RoutineController::class, 'show'])->name('api.routines.show');
+            Route::get('/routines/{routine}/runs', [RoutineController::class, 'runs'])->name('api.routines.runs.index');
+            Route::put('/routines/{routine}', [RoutineController::class, 'update'])->name('api.routines.update');
+            Route::post('/routines/{routine}/pause', [RoutineController::class, 'pause'])->name('api.routines.pause');
+            Route::post('/routines/{routine}/resume', [RoutineController::class, 'resume'])->name('api.routines.resume');
+            Route::post('/routines/{routine}/run', [RoutineController::class, 'run'])->name('api.routines.run');
+            Route::delete('/routines/{routine}', [RoutineController::class, 'destroy'])->name('api.routines.destroy');
+
+            Route::get('/agent-runtimes', [AgentRuntimeController::class, 'index'])->name('api.agent-runtimes.index');
+            Route::patch('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'update'])->name('api.agent-runtimes.update');
+            Route::delete('/agent-runtimes/{runtime}', [AgentRuntimeController::class, 'destroy'])->name('api.agent-runtimes.destroy');
+
+            Route::get('/agent-connections', [AgentConnectionController::class, 'index'])->name('api.agent-connections.index');
+            Route::post('/agent-connections', [AgentConnectionController::class, 'store'])->name('api.agent-connections.store');
+            Route::get('/agent-connections/{connection}', [AgentConnectionController::class, 'show'])->name('api.agent-connections.show');
+            Route::put('/agent-connections/{connection}', [AgentConnectionController::class, 'update'])->name('api.agent-connections.update');
+            Route::delete('/agent-connections/{connection}', [AgentConnectionController::class, 'destroy'])->name('api.agent-connections.destroy');
+            Route::post('/agent-connections/{connection}/refresh', [AgentConnectionController::class, 'refresh'])->name('api.agent-connections.refresh');
+            Route::put('/agent-connections/{connection}/tools', [AgentConnectionController::class, 'updateTool'])->name('api.agent-connections.tools.update');
+            Route::post('/agent-connections/{connection}/grants', [AgentConnectionController::class, 'grant'])->name('api.agent-connections.grants.store');
+            Route::delete('/agent-connections/{connection}/grants', [AgentConnectionController::class, 'revoke'])->name('api.agent-connections.grants.destroy');
+
+            Route::post('/tasks/{task}/agent-runs', [AgentRunController::class, 'store'])->name('api.tasks.agent-runs.store');
+            Route::post('/tasks/{task}/agent-runs/start-work', [AgentRunController::class, 'startWork'])->name('api.tasks.agent-runs.start-work');
+            Route::post('/agent-runs/{run}/cancel', [AgentRunController::class, 'cancel'])->name('api.agent-runs.cancel');
+
+            Route::get('/teams', [TeamController::class, 'index'])->name('api.teams.index');
+            Route::post('/teams', [TeamController::class, 'store'])->name('api.teams.store');
+            Route::put('/teams/{team}', [TeamController::class, 'update'])->name('api.teams.update');
+            Route::delete('/teams/{team}', [TeamController::class, 'destroy'])->name('api.teams.destroy');
+
+            Route::get('/status-sets', [StatusSetController::class, 'index'])->name('api.status-sets.index');
+            Route::post('/status-sets', [StatusSetController::class, 'store'])->name('api.status-sets.store');
+            Route::put('/status-sets/{statusSet}', [StatusSetController::class, 'update'])->name('api.status-sets.update');
+            Route::delete('/status-sets/{statusSet}', [StatusSetController::class, 'destroy'])->name('api.status-sets.destroy');
+
+            Route::post('/status-sets/{statusSet}/statuses', [StatusSetController::class, 'storeStatus'])->name('api.status-sets.statuses.store');
+            Route::put('/status-sets/{statusSet}/statuses/order', [StatusSetController::class, 'reorderStatuses'])->name('api.status-sets.statuses.reorder');
+            Route::put('/statuses/{status}', [StatusSetController::class, 'updateStatus'])->name('api.statuses.update');
+            Route::delete('/statuses/{status}', [StatusSetController::class, 'destroyStatus'])->name('api.statuses.destroy');
+
+            Route::post('/containers/{container}/tags', [TagController::class, 'store'])->name('api.tags.store');
+            Route::patch('/tags/{tag}', [TagController::class, 'update'])->name('api.tags.update');
+            Route::post('/tags/{tag}/promote', [TagController::class, 'promote'])->name('api.tags.promote');
+            Route::get('/containers/{container}/repository', [RepositoryController::class, 'showContainer'])->name('api.containers.repository.show');
+            Route::put('/containers/{container}/repository', [RepositoryController::class, 'link'])->name('api.containers.repository.link');
+            Route::delete('/containers/{container}/repository', [RepositoryController::class, 'unlink'])->name('api.containers.repository.unlink');
+
+            Route::get('/sprint-series', [SprintSeriesController::class, 'index'])->name('api.sprint-series.index');
+            Route::get('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'show'])->name('api.sprint-series.show');
+            Route::post('/sprint-series', [SprintSeriesController::class, 'store'])->name('api.sprint-series.store');
+            Route::put('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'update'])->name('api.sprint-series.update');
+            Route::delete('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'destroy'])->name('api.sprint-series.destroy');
+            Route::post('/sprint-series/{sprintSeries}/next-sprint', [SprintSeriesController::class, 'storeNextSprint'])->name('api.sprint-series.next-sprint.store');
+            Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('api.sprint-series.carry-over-tasks');
+
+            Route::get('/chat-agents', [ConversationController::class, 'chatAgents'])->name('api.chat-agents.index');
+            Route::post('/conversations/{conversation}/agents', [ConversationController::class, 'storeAgent'])->name('api.conversations.agents.store');
+            Route::delete('/conversations/{conversation}/agents/{agent}', [ConversationController::class, 'destroyAgent'])->name('api.conversations.agents.destroy');
+            Route::post('/channels', [ConversationController::class, 'storeChannel'])->name('api.channels.store');
+            Route::post('/channels/{conversation}/tools', [ConversationController::class, 'storeTool'])->name('api.channels.tools.store');
+            Route::delete('/channels/{conversation}/tools/{tool}', [ConversationController::class, 'destroyTool'])->name('api.channels.tools.destroy');
+        });
 
         Route::get('/containers', [ContainerController::class, 'index'])->name('api.containers.index');
         Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('api.containers.show');
@@ -186,9 +215,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::get('/containers/{container}/brief', [ContainerBriefController::class, 'show'])->name('api.containers.brief.show');
         Route::post('/containers/{container}/brief', [ContainerBriefController::class, 'store'])->name('api.containers.brief.store');
         Route::get('/containers/{container}/tags', [TagController::class, 'index'])->name('api.tags.index');
-        Route::post('/containers/{container}/tags', [TagController::class, 'store'])->name('api.tags.store');
-        Route::patch('/tags/{tag}', [TagController::class, 'update'])->name('api.tags.update');
-        Route::post('/tags/{tag}/promote', [TagController::class, 'promote'])->name('api.tags.promote');
         Route::post('/containers', [ContainerController::class, 'store'])->name('api.containers.store');
         Route::put('/containers/{container}', [ContainerController::class, 'update'])->name('api.containers.update');
         Route::delete('/containers/{container}', [ContainerController::class, 'destroy'])->name('api.containers.destroy');
@@ -204,17 +230,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::post('/containers/{container}/views', [ContainerSavedViewController::class, 'store'])->name('api.containers.views.store');
         Route::put('/containers/{container}/views/{view}', [ContainerSavedViewController::class, 'update'])->name('api.containers.views.update');
         Route::delete('/containers/{container}/views/{view}', [ContainerSavedViewController::class, 'destroy'])->name('api.containers.views.destroy');
-        Route::get('/containers/{container}/repository', [RepositoryController::class, 'showContainer'])->name('api.containers.repository.show');
-        Route::put('/containers/{container}/repository', [RepositoryController::class, 'link'])->name('api.containers.repository.link');
-        Route::delete('/containers/{container}/repository', [RepositoryController::class, 'unlink'])->name('api.containers.repository.unlink');
-
-        Route::get('/sprint-series', [SprintSeriesController::class, 'index'])->name('api.sprint-series.index');
-        Route::get('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'show'])->name('api.sprint-series.show');
-        Route::post('/sprint-series', [SprintSeriesController::class, 'store'])->name('api.sprint-series.store');
-        Route::put('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'update'])->name('api.sprint-series.update');
-        Route::delete('/sprint-series/{sprintSeries}', [SprintSeriesController::class, 'destroy'])->name('api.sprint-series.destroy');
-        Route::post('/sprint-series/{sprintSeries}/next-sprint', [SprintSeriesController::class, 'storeNextSprint'])->name('api.sprint-series.next-sprint.store');
-        Route::post('/sprint-series/carry-over-tasks', [SprintSeriesController::class, 'carryOverTasks'])->name('api.sprint-series.carry-over-tasks');
 
         Route::get('/tasks', [TaskController::class, 'index'])->name('api.tasks.index');
         Route::patch('/tasks/bulk', [TaskController::class, 'bulkUpdate'])->name('api.tasks.bulk.update');
@@ -254,7 +269,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::delete('/tasks/{task}/pull-requests/{pullRequest}', [TaskPullRequestController::class, 'destroy'])->scopeBindings()->name('api.tasks.pull-requests.destroy');
 
         Route::get('/conversations', [ConversationController::class, 'index'])->name('api.conversations.index');
-        Route::get('/chat-agents', [ConversationController::class, 'chatAgents'])->name('api.chat-agents.index');
         Route::get('/chats', [ConversationController::class, 'chats'])->name('api.chats.index');
         Route::post('/conversations/chats', [ConversationController::class, 'storeChat'])->name('api.conversations.chats.store');
         Route::post('/conversations/task-chats', [ConversationController::class, 'storeTasksChat'])->name('api.conversations.task-chats.store');
@@ -273,16 +287,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::patch('/conversations/{conversation}/tasks', [ConversationController::class, 'updateTasks'])->name('api.conversations.tasks.update');
         Route::post('/conversations/{conversation}/members', [ConversationController::class, 'storeMembers'])->name('api.conversations.members.store');
         Route::delete('/conversations/{conversation}/members', [ConversationController::class, 'destroyMember'])->name('api.conversations.members.destroy');
-        Route::post('/conversations/{conversation}/agents', [ConversationController::class, 'storeAgent'])->name('api.conversations.agents.store');
-        Route::delete('/conversations/{conversation}/agents/{agent}', [ConversationController::class, 'destroyAgent'])->name('api.conversations.agents.destroy');
 
         Route::get('/channels', [ConversationController::class, 'channels'])->name('api.channels.index');
-        Route::post('/channels', [ConversationController::class, 'storeChannel'])->name('api.channels.store');
         Route::post('/channels/{channel}/join', [ConversationController::class, 'joinChannel'])->name('api.channels.join');
         Route::patch('/channels/{conversation}', [ConversationController::class, 'updateChannel'])->name('api.channels.update');
         Route::get('/channels/{conversation}/tools', [ConversationController::class, 'tools'])->name('api.channels.tools.index');
-        Route::post('/channels/{conversation}/tools', [ConversationController::class, 'storeTool'])->name('api.channels.tools.store');
-        Route::delete('/channels/{conversation}/tools/{tool}', [ConversationController::class, 'destroyTool'])->name('api.channels.tools.destroy');
         Route::post('/approvals/{approval}/approve', [AgentApprovalController::class, 'approve'])->name('api.approvals.approve');
         Route::post('/approvals/{approval}/deny', [AgentApprovalController::class, 'deny'])->name('api.approvals.deny');
         Route::get('/approvals/{approval}/file', [AgentApprovalController::class, 'file'])->name('api.approvals.file');

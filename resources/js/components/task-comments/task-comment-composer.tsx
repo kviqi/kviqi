@@ -14,6 +14,7 @@ import { MentionSuggestionList } from '@/components/task-comments/mention-sugges
 import type { ITaskCommentBodyPayload } from '@/components/task-comments/task-comment-context';
 import { useReportComposerDraft } from '@/hooks/use-composer-drafts';
 import { useTaskCommentDraft } from '@/hooks/use-task-comment-draft';
+import { clipboardImageFiles } from '@/lib/clipboard-files';
 import type { TTaskCommentData } from '@/lib/task-comment-helpers';
 
 export interface ITaskCommentComposerProps {
@@ -31,6 +32,8 @@ export interface ITaskCommentComposerProps {
     onCancel?: () => void;
     /** After the @ button, such as a way to attach a file. */
     attachment?: ReactNode;
+    /** Called when clipboard images are pasted into the comment box. */
+    onPasteFiles?(files: File[]): void;
     onSubmit(payload: ITaskCommentBodyPayload): Promise<boolean> | boolean;
 }
 
@@ -52,6 +55,7 @@ export function TaskCommentComposer({
     toolbarStart,
     onCancel,
     attachment,
+    onPasteFiles,
     onSubmit,
 }: ITaskCommentComposerProps) {
     const draft = useTaskCommentDraft(members, initialBody, initialMentions);
@@ -129,6 +133,21 @@ export function TaskCommentComposer({
                         if (!draft.mention.handleKeyDown(event)) {
                             submitOnModEnter(event);
                         }
+                    }}
+                    onPaste={(event) => {
+                        if (!onPasteFiles) {
+                            return;
+                        }
+
+                        const images = clipboardImageFiles(event.clipboardData);
+
+                        if (images.length === 0) {
+                            return;
+                        }
+
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onPasteFiles(images);
                     }}
                     rows={2}
                     placeholder={placeholder}

@@ -4,6 +4,7 @@ import {
     CalendarClock,
     Cable,
     Cpu,
+    Download,
     FolderGit2,
     GitBranch,
     Mail,
@@ -19,6 +20,7 @@ import { edit as editAiSettings } from '@/routes/ai-settings';
 import { edit as editAppearance } from '@/routes/appearance';
 import { show as showConnectAi } from '@/routes/connect-ai';
 import { index as connectionsIndex } from '@/routes/connections';
+import { index as exportsIndex } from '@/routes/exports';
 import { edit as editGitHubSettings } from '@/routes/github-settings';
 import { edit as editInterface } from '@/routes/interface';
 import { edit as editMailSettings } from '@/routes/mail-settings';
@@ -57,4 +59,5 @@ export const STACK_SETTINGS_NAV_ITEMS: NavItem[] = [
     { title: 'Connections', href: connectionsIndex(), icon: Cable },
     { title: 'Agent presets', href: presetsIndex(), icon: Sparkles },
     { title: 'Routines', href: editRoutineSettings(), icon: CalendarClock },
+    { title: 'Export', href: exportsIndex(), icon: Download },
 ];

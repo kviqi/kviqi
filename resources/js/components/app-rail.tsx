@@ -9,7 +9,11 @@ import { NavUser } from '@/components/nav-user';
 import { UnreadRailLink } from '@/components/unread-rail-link';
 import { useCurrentSection } from '@/hooks/use-current-section';
 import { useSidebarData } from '@/hooks/use-sidebar-data';
+import { isGuest } from '@/lib/can-manage-stack';
 import { firstSidebarContainer } from '@/lib/sidebar-container-groups';
+
+/** The sections a guest can't use. */
+const GUEST_HIDDEN_SECTIONS: TAppSection[] = ['agents', 'routines'];
 
 /** The sections with a rail button, in order. */
 const RAIL_SECTIONS = (Object.keys(APP_SECTIONS) as TAppSection[]).flatMap(
@@ -27,7 +31,11 @@ const RAIL_SECTIONS = (Object.keys(APP_SECTIONS) as TAppSection[]).flatMap(
  */
 export function AppRail() {
     const currentSection = useCurrentSection();
-    const { inbox_unread_count, activity_unread_count } = usePage().props;
+    const { inbox_unread_count, activity_unread_count, auth } = usePage().props;
+    const guest = isGuest(auth.user);
+    const sections = guest
+        ? RAIL_SECTIONS.filter(([key]) => !GUEST_HIDDEN_SECTIONS.includes(key))
+        : RAIL_SECTIONS;
     const unreadCounts: Partial<Record<TAppSection, number>> = {
         messages: inbox_unread_count,
         for_you: activity_unread_count,
@@ -45,7 +53,7 @@ export function AppRail() {
         >
             <AppLogoIcon className="mb-3.5 size-9.5 shrink-0 rounded-[10px]" />
             <BetaRailBadge />
-            {RAIL_SECTIONS.map(([key, { label, rail }]) => {
+            {sections.map(([key, { label, rail }]) => {
                 const linkProps = {
                     href: rail.href(firstContainer),
                     label,

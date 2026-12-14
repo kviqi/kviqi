@@ -14,3 +14,6 @@ Schedule::command('kviqi:start-due-api-work')->everyMinute()->withoutOverlapping
 
 // Send due daily notification digests and sweep any overdue batched notification emails.
 Schedule::command('kviqi:send-notification-digests')->everyFifteenMinutes()->withoutOverlapping();
+
+// Delete expired export zips. Starting an export also purges its stack's, so this is optional.
+Schedule::command('kviqi:purge-exports')->daily()->withoutOverlapping();

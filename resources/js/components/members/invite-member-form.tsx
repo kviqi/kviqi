@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { store as storeInvite } from '@/routes/stack/invites';
 
-/** Invites someone by email, as a member or an admin. */
+/** Invites someone by email, as a member, an admin or a guest. */
 export function InviteMemberForm() {
     const [role, setRole] = useState<App.Enums.StackRole>('member');
 
