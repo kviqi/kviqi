@@ -353,11 +353,20 @@ export function routinePayload(
     };
 }
 
-/** A form started from a template: its name, instructions, skills and schedule, in your time zone. */
+/**
+ * A form started from a template: its name, instructions, skills, schedule, permissions and
+ * delivery kind, in your time zone. Email delivery falls back to inbox when no mailer is set up.
+ */
 export function withRoutineTemplate(
     form: TRoutineForm,
     template: TRoutineTemplateData,
+    emailAvailable = true,
 ): TRoutineForm {
+    const deliveryKind =
+        template.delivery_kind === 'email' && !emailAvailable
+            ? 'inbox'
+            : template.delivery_kind;
+
     return {
         ...form,
         name: template.name,
@@ -369,7 +378,54 @@ export function withRoutineTemplate(
             time: template.time,
             days: template.days.length > 0 ? template.days : form.schedule.days,
         },
+        permissions: { ...template.permissions },
+        delivery: {
+            ...form.delivery,
+            kind: deliveryKind,
+        },
     };
+}
+
+/** Short label of a template's main output, for template cards and pickers. */
+export function routineTemplateOutputLabel(
+    template: TRoutineTemplateData,
+): string {
+    if (template.delivery_kind === 'email') {
+        return 'Email';
+    }
+
+    if (template.delivery_kind === 'channel') {
+        return 'Chat';
+    }
+
+    if (template.delivery_kind === 'task') {
+        return 'Task comment';
+    }
+
+    const actions = allowedRoutineActions(template.permissions);
+
+    if (actions.length === 1) {
+        switch (actions[0].action) {
+            case 'files':
+                return 'Saves to Files';
+            case 'tasks':
+                return 'Proposes tasks';
+            case 'comment':
+                return 'Proposes comments';
+            case 'statuses':
+                return 'Updates statuses';
+            case 'chat':
+                return 'Posts to chat';
+            case 'email':
+                return 'Sends emails';
+        }
+    }
+
+    if (actions.length > 1) {
+        return actions.map(({ label }) => label).join(', ');
+    }
+
+    return 'Inbox';
 }
 
 /** Every action that needs a scope turned off, for when the scope is cleared. */

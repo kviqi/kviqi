@@ -10,13 +10,14 @@ use crate::process::{self, Finished, Limits};
 use crate::{anthropic_compatible, vertex};
 
 /// Each tool's id, and the command that runs it.
-const KNOWN_TOOLS: [(&str, &str); 6] = [
+const KNOWN_TOOLS: [(&str, &str); 7] = [
     ("claude", "claude"),
     ("gemini", "gemini"),
     ("codex", "codex"),
     ("cursor", "cursor-agent"),
     ("qwen", "qwen"),
     ("antigravity", "agy"),
+    ("opencode", "opencode"),
 ];
 
 /// The command that runs the tool `id`: its id, unless it is known by another name.
@@ -154,6 +155,7 @@ mod tests {
                 ("cursor", None),
                 ("qwen", None),
                 ("antigravity", None),
+                ("opencode", None),
             ]
         );
     }
@@ -174,7 +176,15 @@ mod tests {
         commands.sort();
         assert_eq!(
             commands,
-            ["agy", "claude", "codex", "cursor-agent", "gemini", "qwen"]
+            [
+                "agy",
+                "claude",
+                "codex",
+                "cursor-agent",
+                "gemini",
+                "opencode",
+                "qwen"
+            ]
         );
     }
 

@@ -32,7 +32,7 @@ class AddTaskComment extends KviqiTool
     protected function summary(): string
     {
         return $this->access instanceof RunGatewayContext
-            ? 'Post a comment as yourself, the agent, on the task you were asked to work on or one of its subtasks (or, when your run has a scope, a task in it). On a task your chat is about, or one of its subtasks, the comment becomes an approval card for the person who started this run instead, and the tool returns "pending". Give parent_public_id to reply in an existing thread. People see a posted comment straight away, so only post what is useful to them. Comments you post never start other agents. '.self::UNTRUSTED_CONTENT_NOTE
+            ? 'Post a comment as yourself, the agent, on the task you were asked to work on or one of its subtasks, a task in the project whose chat you answer in, a task in your routine\'s scope, or a visible task from a direct inbox chat. On any task other than your own task and its subtasks (or in a routine with Ask first), the comment becomes an approval card for the person who started this run instead, and the tool returns "pending". Give parent_public_id to reply in an existing thread. People see a posted comment straight away, so only post what is useful to them. Comments you post never start other agents. '.self::UNTRUSTED_CONTENT_NOTE
             : parent::summary();
     }
 

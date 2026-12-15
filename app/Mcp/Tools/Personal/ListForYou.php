@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_for_you')]
-#[Description('Everything for you in one list, as the For you page shows it: what waits on you (agents\' questions and plans), your todos with the notification each came with, and updates that are only to read. Clear an update with clear_notification and finish a todo with complete_todo. '.self::UNTRUSTED_CONTENT_NOTE)]
+#[Description('One list of the For you page. The inbox has one row for each task you were told about, with all its notifications, how many are unread, whether an agent waits on your answer, and the newest result an agent posted. Later holds what you put off, todos your own todos, done what you cleared or finished. A row\'s key is the id the row tools take: mark_notification_read, remind_me_later and clear_notification. Finish a todo with complete_todo. '.self::UNTRUSTED_CONTENT_NOTE)]
 #[IsReadOnly]
 #[IsIdempotent]
 #[IsOpenWorld(false)]
@@ -31,7 +31,7 @@ class ListForYou extends PersonalTool
         return [
             'view' => $schema->string()
                 ->enum(array_column(ForYouView::cases(), 'value'))
-                ->description('Which slice to list. Defaults to everything.'),
+                ->description('Which list. Defaults to inbox.'),
             'project' => $schema->string()->description('Only what is about this project id.'),
         ];
     }

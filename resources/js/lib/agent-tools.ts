@@ -13,6 +13,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
     api: 'API',
     qwen: 'Qwen Code',
     antigravity: 'Antigravity',
+    opencode: 'opencode',
 };
 
 /** Where a tool can get its model, other than its own login or key. */

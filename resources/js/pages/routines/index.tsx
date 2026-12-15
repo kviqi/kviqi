@@ -2,6 +2,7 @@ import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { RoutineFormSheet } from '@/components/routines/routine-form-sheet';
 import { RoutineList } from '@/components/routines/routine-list';
+import { RoutineTemplateCards } from '@/components/routines/routine-template-cards';
 import { RoutinesEmptyState } from '@/components/routines/routines-empty-state';
 import { RoutinesOffNotice } from '@/components/routines/routines-off-notice';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -92,17 +93,46 @@ export default function Routines({
                 )}
 
                 {routines.length > 0 ? (
-                    <section className="rounded-xl border border-border bg-card px-2 py-3 text-card-foreground">
-                        <RoutineList
-                            routines={routines}
-                            showsOwner={showsAll}
-                            aria-label={
-                                showsAll
-                                    ? 'Everyone’s routines'
-                                    : 'Your routines'
-                            }
-                        />
-                    </section>
+                    <>
+                        <section className="rounded-xl border border-border bg-card px-2 py-3 text-card-foreground">
+                            <RoutineList
+                                routines={routines}
+                                showsOwner={showsAll}
+                                aria-label={
+                                    showsAll
+                                        ? 'Everyone’s routines'
+                                        : 'Your routines'
+                                }
+                            />
+                        </section>
+
+                        {!showsAll && templates.length > 0 ? (
+                            <section className="space-y-3 pt-2">
+                                <div>
+                                    <h2 className="text-sm font-semibold text-foreground">
+                                        Templates
+                                    </h2>
+                                    <p className="text-[13px] text-muted-foreground">
+                                        Start a new routine from an example —
+                                        you can adjust the schedule, permissions
+                                        and where it delivers.
+                                    </p>
+                                </div>
+                                <RoutineTemplateCards
+                                    templates={templates}
+                                    onPick={
+                                        blocked === null
+                                            ? (template) =>
+                                                  sheet.open(
+                                                      'new',
+                                                      template.key,
+                                                  )
+                                            : undefined
+                                    }
+                                />
+                            </section>
+                        ) : null}
+                    </>
                 ) : (
                     <RoutinesEmptyState
                         onCreate={onCreate}

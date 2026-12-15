@@ -19,7 +19,7 @@ class SyncTaskTagsData extends Data
     {
         return [
             'container_public_id' => ['bail', 'required', 'string', 'size:8', 'exists:containers,public_id'],
-            'tag_public_ids' => ['required', 'array'],
+            'tag_public_ids' => ['present', 'array'],
             'tag_public_ids.*' => ['bail', 'required', 'string', 'size:10', 'distinct', 'exists:tags,public_id'],
         ];
     }

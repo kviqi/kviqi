@@ -25,6 +25,8 @@ export interface IRoutineFormStart {
     agentPublicId: string;
     /** A template a new routine starts from. */
     template: TRoutineTemplateData | null;
+    /** Whether kviqi can send email, so email templates fall back cleanly when it can't. */
+    emailAvailable: boolean;
     /** Your own address, which delivering by email starts with. */
     ownEmail: string | null;
 }
@@ -57,7 +59,7 @@ export function useRoutineForm(
         const blank = newRoutineForm(start.agentPublicId);
 
         return start.template
-            ? withRoutineTemplate(blank, start.template)
+            ? withRoutineTemplate(blank, start.template, start.emailAvailable)
             : blank;
     });
     const form = useForm<TRoutineForm>(initial);
@@ -79,8 +81,19 @@ export function useRoutineForm(
         }));
 
     const applyTemplate = (template: TRoutineTemplateData): void => {
-        form.setData((current) => withRoutineTemplate(current, template));
-        setText('skills', template.skill_names.join(', '));
+        form.setData((current) =>
+            withRoutineTemplate(current, template, start.emailAvailable),
+        );
+        setTexts((current) => ({
+            ...current,
+            skills: template.skill_names.join(', '),
+            addresses:
+                template.delivery_kind === 'email' &&
+                current.addresses.trim() === '' &&
+                start.ownEmail
+                    ? start.ownEmail
+                    : current.addresses,
+        }));
     };
 
     const submit = (event: FormEvent): void => {

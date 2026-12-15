@@ -2,29 +2,25 @@
 
 namespace App\Actions\ForYou\Data;
 
-use App\Actions\Activity\Data\ActivityData;
+use App\Actions\Todo\Data\TodoData;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * Everything for the person in one list: what waits on them, their todos, and updates that are
- * only to read. A line that came with a todo is on that todo, never also an update.
+ * One list of the For you page: tasks that changed, one row each, and the person's own todos.
  */
 #[TypeScript]
 class ForYouData extends Data
 {
     /**
-     * @param  array<int, ActivityData>  $needs  agents' questions and plans, newest first
-     * @param  array<int, ForYouTodoData>  $todos  by deadline, or for Done the latest done first
-     * @param  array<int, ActivityData>  $updates  newest first
+     * @param  array<int, ForYouGroupData>  $groups  newest change first
+     * @param  array<int, TodoData>  $todos  by deadline, Later by reminder, Done the latest done first
      */
     public function __construct(
-        #[DataCollectionOf(ActivityData::class)]
-        public readonly array $needs,
-        #[DataCollectionOf(ForYouTodoData::class)]
+        #[DataCollectionOf(ForYouGroupData::class)]
+        public readonly array $groups,
+        #[DataCollectionOf(TodoData::class)]
         public readonly array $todos,
-        #[DataCollectionOf(ActivityData::class)]
-        public readonly array $updates,
     ) {}
 }

@@ -13,6 +13,7 @@ use App\Enums\ConversationMessageKind;
 use App\Enums\GatewayTool;
 use App\Enums\RoutinePermission;
 use App\Enums\TaskPriority;
+use App\Enums\TaskRoi;
 use App\Enums\TaskType;
 use App\Mcp\Servers\AgentGatewayServer;
 use App\Mcp\Tools\AddTaskComment;
@@ -22,9 +23,11 @@ use App\Models\AiApproval;
 use App\Models\AiRun;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
+use App\Models\Tag;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\TaskContainerPlacement;
+use App\Models\Team;
 use App\Models\User;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 
@@ -470,5 +473,80 @@ describe('deciding proposed task changes', function (): void {
         expect(collect($card->task_changes[1]->changes)->map->toArray()->all())->toBe([
             ['field' => 'priority', 'from' => null, 'to' => 'High'],
         ]);
+    });
+
+    it('proposes and applies title, description, roi, estimate, sprint points, team, tags, multiple assignees and stakeholders', function (): void {
+        $fixture = tasksChatGatewayFixture();
+        $team = Team::factory()->for($fixture['stack'])->create(['key' => 'backend', 'name' => 'Backend']);
+        $tagGlobal = Tag::factory()->for($fixture['stack'])->create(['container_id' => null, 'name' => 'Urgent', 'normalized_name' => 'urgent']);
+        $tagLocal = Tag::factory()->for($fixture['stack'])->for($fixture['container'])->create(['name' => 'Launch', 'normalized_name' => 'launch']);
+        $otherMember = User::factory()->create(['stack_id' => $fixture['stack']->id, 'name' => 'Clara']);
+        $fixture['container']->users()->attach($otherMember);
+
+        proposeTaskChanges([[
+            'task' => $fixture['task']->public_id,
+            'title' => 'Container default done filter',
+            'description' => "## Goal\nLet each container choose default visible done statuses.",
+            'roi' => 'high',
+            'time_estimate_minutes' => 90,
+            'sprint_points' => 5,
+            'team' => 'Backend',
+            'tags' => ['urgent', $tagLocal->public_id],
+            'assignees' => ['Bo', 'Clara'],
+            'stakeholders' => ['Eve'],
+        ]])->assertOk();
+
+        $approval = proposedTaskChanges($fixture);
+        app(ApproveAgentAction::class)->handle($fixture['requester'], $approval);
+
+        $updated = $fixture['task']->fresh(['team', 'tags', 'assignees', 'stakeholders']);
+        expect($updated->title)->toBe('Container default done filter');
+        expect($updated->description)->toBe("## Goal\nLet each container choose default visible done statuses.");
+        expect($updated->roi)->toBe(TaskRoi::High);
+        expect($updated->time_estimate_minutes)->toBe(90);
+        expect($updated->sprint_points)->toBe(5);
+        expect($updated->team_id)->toBe($team->id);
+        expect($updated->tags->pluck('id')->all())->toEqualCanonicalizing([$tagGlobal->id, $tagLocal->id]);
+        expect($updated->assignees->pluck('id')->all())->toEqualCanonicalizing([$fixture['bo']->id, $otherMember->id]);
+        expect($updated->stakeholders->pluck('id')->all())->toEqualCanonicalizing([$fixture['eve']->id]);
+
+        // Clearing nullable fields and lists works cleanly too.
+        proposeTaskChanges([[
+            'task' => $fixture['task']->public_id,
+            'description' => 'none',
+            'roi' => 'none',
+            'time_estimate_minutes' => 0,
+            'sprint_points' => -1,
+            'team' => 'none',
+            'tags' => [],
+            'assignees' => [],
+            'stakeholders' => [],
+        ]])->assertOk();
+
+        $clearApproval = AiApproval::query()->where('run_id', $fixture['run']->id)->latest('id')->firstOrFail();
+        app(ApproveAgentAction::class)->handle($fixture['requester'], $clearApproval);
+
+        $cleared = $fixture['task']->fresh(['tags', 'assignees', 'stakeholders']);
+        expect($cleared->description)->toBeNull();
+        expect($cleared->roi)->toBeNull();
+        expect($cleared->time_estimate_minutes)->toBeNull();
+        expect($cleared->sprint_points)->toBeNull();
+        expect($cleared->team_id)->toBeNull();
+        expect($cleared->tags)->toBeEmpty();
+        expect($cleared->assignees)->toBeEmpty();
+        expect($cleared->stakeholders)->toBeEmpty();
+    });
+
+    it('rejects unknown tags, unknown teams, and setting both assignee and assignees', function (): void {
+        $fixture = tasksChatGatewayFixture();
+        Tag::factory()->for($fixture['stack'])->for($fixture['container'])->create(['name' => 'Frontend', 'normalized_name' => 'frontend']);
+        Team::factory()->for($fixture['stack'])->create(['key' => 'design', 'name' => 'Design']);
+
+        proposeTaskChanges([['task' => $fixture['task']->public_id, 'tags' => ['Nonexistent']]])
+            ->assertHasErrors(['Available tags: Frontend.']);
+        proposeTaskChanges([['task' => $fixture['task']->public_id, 'team' => 'Ghost']])
+            ->assertHasErrors(['Available teams: Design.']);
+        proposeTaskChanges([['task' => $fixture['task']->public_id, 'assignee' => 'Bo', 'assignees' => ['Bo']]])
+            ->assertHasErrors(['not both']);
     });
 });

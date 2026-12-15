@@ -295,14 +295,14 @@ describe('activity', function (): void {
             ->assertRedirect(route('for-you.index'));
         $this->get(route('for-you.index'))
             ->assertInertia(fn (Assert $page) => $page->component('for-you/index')
-                ->where('view', 'everything')
-                ->has('for_you.updates', 1)
+                ->where('view', 'inbox')
+                ->has('for_you.groups', 1)
                 ->has('for_you.todos', 0));
 
         $this->post(route('activity.archive', $id))->assertRedirect();
-        $this->get(route('activity.archived'))->assertRedirect(route('for-you.index', ['view' => 'cleared']));
-        $this->get(route('for-you.index', ['view' => 'cleared']))
-            ->assertInertia(fn (Assert $page) => $page->has('for_you.updates', 1));
+        $this->get(route('activity.archived'))->assertRedirect(route('for-you.index', ['view' => 'done']));
+        $this->get(route('for-you.index', ['view' => 'done']))
+            ->assertInertia(fn (Assert $page) => $page->has('for_you.groups', 1));
 
         $this->delete(route('activity.restore', $id))->assertRedirect();
         $this->post(route('activity.archive-all'), ['from_agent' => false])->assertRedirect();

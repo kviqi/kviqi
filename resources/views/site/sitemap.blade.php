@@ -6,8 +6,20 @@
         <priority>1.0</priority>
     </url>
     <url>
+        <loc>{{ route('docs.index') }}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+@foreach ($docSlugs as $slug)
+    <url>
+        <loc>{{ route('docs.show', $slug) }}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+@endforeach
+    <url>
         <loc>{{ route('changelog') }}</loc>
         <changefreq>weekly</changefreq>
-        <priority>0.5</priority>
+        <priority>0.6</priority>
     </url>
 </urlset>

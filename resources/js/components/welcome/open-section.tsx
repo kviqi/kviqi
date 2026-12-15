@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -7,6 +8,7 @@ import {
     LICENSE_URL,
 } from '@/components/welcome/constants';
 import { OpenSourceRepoCard } from '@/components/welcome/open-source-repo-card';
+import { index as docsIndex } from '@/routes/docs';
 
 const OPEN_SOURCE_POINTS = [
     {
@@ -81,7 +83,7 @@ export function OpenSection() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-3.5">
                     <OpenSourceRepoCard />
-                    <div className="flex flex-col gap-2.5 sm:flex-row">
+                    <div className="flex flex-wrap gap-2.5">
                         <Button
                             asChild
                             size="lg"
@@ -95,7 +97,15 @@ export function OpenSection() {
                             size="lg"
                             className="h-12 border-sidebar-border bg-transparent px-5 text-sidebar-strong hover:bg-sidebar-hover hover:text-sidebar-strong"
                         >
-                            <a href={API_DOCS_URL}>Read the API docs</a>
+                            <Link href={docsIndex()}>Read the docs</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="lg"
+                            className="h-12 border-sidebar-border bg-transparent px-5 text-sidebar-strong hover:bg-sidebar-hover hover:text-sidebar-strong"
+                        >
+                            <a href={API_DOCS_URL}>API docs</a>
                         </Button>
                     </div>
                 </div>

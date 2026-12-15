@@ -2,60 +2,41 @@
 
 namespace App\Actions\ForYou;
 
-use App\Actions\Activity\Data\ActivityData;
 use App\Actions\ForYou\Data\ForYouData;
-use App\Actions\ForYou\Data\ForYouTodoData;
 use App\Actions\ForYou\Data\ListForYouData;
 use App\Actions\ForYou\Helpers\ForYouTodosQuery;
-use App\Actions\ForYou\Helpers\LoadForYouLines;
+use App\Actions\ForYou\Helpers\LoadForYouGroups;
 use App\Actions\Todo\Data\TodoData;
 use App\Enums\ForYouView;
 use App\Models\Todo;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 
 class ListForYou
 {
-    /** How many todos a view lists. */
+    /** How many todos a list shows. */
     public const int TODO_LIMIT = 200;
 
     public function __construct(
         private readonly ForYouTodosQuery $forYouTodosQuery,
-        private readonly LoadForYouLines $loadForYouLines,
+        private readonly LoadForYouGroups $loadForYouGroups,
     ) {}
 
     /**
-     * One view of the For you page: what waits on the person, their todos, and updates. A line that
-     * came with a todo is shown on that todo, never as an update, and goes with the todo when it is
-     * done. Unread keeps only what the person has not opened yet; Cleared lists every cleared line
-     * as an update.
+     * One list of the For you page. The inbox has a row for each task the person was told about,
+     * with everything about it as one, newest change first; opening a row only marks it read.
+     * Later holds the rows and todos put off until a time, Todos the person's own todos, and Done
+     * the rows they cleared and the todos they finished.
      */
     public function handle(User $user, ListForYouData $data): ForYouData
     {
-        $view = $data->view;
-        $isUnreadView = $view === ForYouView::Unread;
-        $lines = $view->showsNeeds() || $view->showsUpdates()
-            ? $this->loadForYouLines->handle($user, archived: $view === ForYouView::Cleared, project: $data->project)
-            : ['needs' => collect(), 'updates' => collect()];
-
-        $updates = match ($view) {
-            ForYouView::People => $lines['updates']->where('from_agent', false),
-            ForYouView::Agents => $lines['updates']->where('from_agent', true),
-            ForYouView::Cleared => $lines['needs']->concat($lines['updates'])->sortByDesc('created_at'),
-            default => $lines['updates'],
-        };
-
         return new ForYouData(
-            needs: $view->showsNeeds() ? $this->activity($lines['needs'], onlyUnread: $isUnreadView) : [],
+            groups: $data->view->showsGroups()
+                ? $this->loadForYouGroups->handle($user, $data->view, $data->project)->all()
+                : [],
             todos: $this->todos($user, $data)
-                ->map(fn (Todo $todo): ForYouTodoData => new ForYouTodoData(
-                    TodoData::fromModel($todo),
-                    $todo->activity === null ? null : ActivityData::fromModel($todo->activity),
-                ))
+                ->map(fn (Todo $todo): TodoData => TodoData::fromModel($todo))
                 ->all(),
-            updates: $view === ForYouView::NeedsYou ? [] : $this->activity($updates, onlyUnread: $isUnreadView),
         );
     }
 
@@ -72,26 +53,10 @@ class ListForYou
 
         match ($data->view) {
             ForYouView::Done => $query->orderByDesc('completed_at'),
-            ForYouView::Upcoming => $query->orderBy('remind_at')->orderBy('created_at'),
-            ForYouView::Unread => $query
-                ->whereHas('activity', fn (Builder $line) => $line->whereNull('read_at'))
-                ->orderByRaw('deadline IS NULL')->orderBy('deadline')->orderBy('created_at'),
+            ForYouView::Later => $query->orderBy('remind_at')->orderBy('created_at'),
             default => $query->orderByRaw('deadline IS NULL')->orderBy('deadline')->orderBy('created_at'),
         };
 
-        return $query->with([...TodoData::relations(), 'activity'])->limit(self::TODO_LIMIT)->get();
-    }
-
-    /**
-     * @param  Collection<int, DatabaseNotification>  $lines
-     * @return array<int, ActivityData>
-     */
-    private function activity(Collection $lines, bool $onlyUnread): array
-    {
-        return $lines
-            ->when($onlyUnread, fn (Collection $lines) => $lines->whereNull('read_at'))
-            ->map(fn (DatabaseNotification $line): ActivityData => ActivityData::fromModel($line))
-            ->values()
-            ->all();
+        return $query->with(TodoData::relations())->limit(self::TODO_LIMIT)->get();
     }
 }

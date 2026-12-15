@@ -37,10 +37,6 @@
         <link rel="icon" href="/favicon.png" type="image/png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        @isset($headView)
-            @include($headView)
-        @endisset
-
         @if ($analyticsToken = config('services.cloudflare_web_analytics.token'))
             <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='@json(['token' => $analyticsToken])'></script>
         @endif
@@ -51,6 +47,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
             <title>{{ $title ?? config('app.name', 'kviqi') }}</title>
+            @isset($headView)
+                @include($headView)
+            @endisset
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

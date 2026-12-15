@@ -30,6 +30,13 @@ pub mod activity {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub ids: Option<Vec<String>>,
     }
+
+    /// `App\Actions\Activity\Data\RemindActivityGroupData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct RemindActivityGroupData {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub remind_at: Option<String>,
+    }
 }
 
 #[allow(missing_docs, clippy::all, clippy::pedantic)]
@@ -341,13 +348,31 @@ pub mod agent_approval {
     pub struct ProposedTaskChangeData {
         pub task: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub description: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub status: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub priority: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub roi: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub due_date: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub time_estimate_minutes: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub sprint_points: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub team: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub tags: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub assignee: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub assignees: Option<Vec<String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub stakeholders: Option<Vec<String>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub r#type: Option<String>,
     }
@@ -1848,6 +1873,29 @@ pub mod device_sign_in {
 }
 
 #[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod docs {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\Docs\Data\DocPageData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct DocPageData {
+        pub slug: String,
+        pub title: String,
+        pub description: String,
+        pub summary: String,
+        pub body: String,
+    }
+
+    /// `App\Actions\Docs\Data\DocPageSummaryData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct DocPageSummaryData {
+        pub slug: String,
+        pub title: String,
+        pub summary: String,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
 pub mod enums {
     use serde::{Deserialize, Serialize};
 
@@ -2246,26 +2294,14 @@ pub mod enums {
     /// `App\Enums\ForYouView`
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum ForYouView {
-        #[serde(rename = "everything")]
-        Everything,
-        #[serde(rename = "needs_you")]
-        NeedsYou,
-        #[serde(rename = "unread")]
-        Unread,
-        #[serde(rename = "today")]
-        Today,
-        #[serde(rename = "upcoming")]
-        Upcoming,
-        #[serde(rename = "no_date")]
-        NoDate,
+        #[serde(rename = "inbox")]
+        Inbox,
+        #[serde(rename = "later")]
+        Later,
+        #[serde(rename = "todos")]
+        Todos,
         #[serde(rename = "done")]
         Done,
-        #[serde(rename = "people")]
-        People,
-        #[serde(rename = "agents")]
-        Agents,
-        #[serde(rename = "cleared")]
-        Cleared,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -2274,6 +2310,12 @@ pub mod enums {
     /// `App\Enums\GatewayTool`
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum GatewayTool {
+        #[serde(rename = "list_containers")]
+        ListContainers,
+        #[serde(rename = "list_tasks")]
+        ListTasks,
+        #[serde(rename = "list_tags")]
+        ListTags,
         #[serde(rename = "get_task")]
         GetTask,
         #[serde(rename = "list_subtasks")]
@@ -2674,6 +2716,14 @@ pub mod enums {
     pub enum RoutineTemplate {
         #[serde(rename = "weekly_project_status")]
         WeeklyProjectStatus,
+        #[serde(rename = "daily_standup")]
+        DailyStandup,
+        #[serde(rename = "weekly_report_file")]
+        WeeklyReportFile,
+        #[serde(rename = "chat_action_items")]
+        ChatActionItems,
+        #[serde(rename = "overdue_check_in")]
+        OverdueCheckIn,
         #[serde(rename = "daily_stale_tasks")]
         DailyStaleTasks,
         #[serde(rename = "tasks_waiting_for_review")]
@@ -2858,14 +2908,30 @@ pub mod enums {
     /// `App\Enums\TaskChangeField`
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum TaskChangeField {
+        #[serde(rename = "title")]
+        Title,
+        #[serde(rename = "description")]
+        Description,
         #[serde(rename = "type")]
         Type,
         #[serde(rename = "priority")]
         Priority,
+        #[serde(rename = "roi")]
+        Roi,
         #[serde(rename = "due_date")]
         DueDate,
+        #[serde(rename = "time_estimate_minutes")]
+        TimeEstimate,
+        #[serde(rename = "sprint_points")]
+        SprintPoints,
+        #[serde(rename = "team")]
+        Team,
+        #[serde(rename = "tags")]
+        Tags,
         #[serde(rename = "assignee")]
         Assignee,
+        #[serde(rename = "stakeholders")]
+        Stakeholders,
         #[serde(rename = "status")]
         Status,
         /// A value this version does not know yet.
@@ -2994,23 +3060,36 @@ pub mod for_you {
     /// `App\Actions\ForYou\Data\ForYouCountsData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ForYouCountsData {
-        pub everything: i64,
-        pub needs_you: i64,
+        pub inbox: i64,
+        pub inbox_new: i64,
+        pub later: i64,
         pub todos: i64,
-        pub today: i64,
-        pub upcoming: i64,
-        pub no_date: i64,
-        pub people: i64,
-        pub agents: i64,
         pub projects: Vec<ForYouProjectCountData>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub next_reminder_at: Option<String>,
     }
 
     /// `App\Actions\ForYou\Data\ForYouData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct ForYouData {
-        pub needs: Vec<super::activity::ActivityData>,
-        pub todos: Vec<ForYouTodoData>,
-        pub updates: Vec<super::activity::ActivityData>,
+        pub groups: Vec<ForYouGroupData>,
+        pub todos: Vec<super::todo::TodoData>,
+    }
+
+    /// `App\Actions\ForYou\Data\ForYouGroupData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct ForYouGroupData {
+        pub key: String,
+        #[serde(default)]
+        pub task: Option<super::todo::TodoTaskSummaryData>,
+        pub lines: Vec<super::activity::ActivityData>,
+        pub unread_count: i64,
+        pub needs_you: bool,
+        #[serde(default)]
+        pub result: Option<super::todo::TodoCommentSummaryData>,
+        #[serde(default)]
+        pub remind_at: Option<String>,
+        pub updated_at: String,
     }
 
     /// `App\Actions\ForYou\Data\ForYouProjectCountData`
@@ -3019,14 +3098,6 @@ pub mod for_you {
         pub public_id: String,
         pub name: String,
         pub count: i64,
-    }
-
-    /// `App\Actions\ForYou\Data\ForYouTodoData`
-    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-    pub struct ForYouTodoData {
-        pub todo: super::todo::TodoData,
-        #[serde(default)]
-        pub activity: Option<super::activity::ActivityData>,
     }
 
     /// `App\Actions\ForYou\Data\ListForYouData`
@@ -3895,6 +3966,8 @@ pub mod routine {
         pub time: String,
         pub days: Vec<i64>,
         pub schedule_description: String,
+        pub delivery_kind: super::enums::RoutineDeliveryKind,
+        pub permissions: RoutinePermissionsData,
     }
 
     /// `App\Actions\Routine\Data\SetRoutinesEnabledData`

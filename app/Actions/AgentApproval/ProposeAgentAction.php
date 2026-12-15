@@ -15,6 +15,7 @@ use App\Actions\AgentApproval\Helpers\CarryOutAgentAction;
 use App\Actions\AgentApproval\Helpers\DescribeAgentApproval;
 use App\Actions\AgentApproval\Helpers\GenerateAgentApprovalPublicId;
 use App\Actions\AgentApproval\Helpers\ResolveApprovalConversation;
+use App\Actions\Container\Helpers\ContainerViewer;
 use App\Actions\Container\Helpers\EnsureContainerAcceptsNewTasks;
 use App\Actions\Conversation\Helpers\PostConversationMessage;
 use App\Actions\Conversation\Helpers\ResolveMessageRecipient;
@@ -40,7 +41,9 @@ use App\Models\Container;
 use App\Models\Conversation;
 use App\Models\ProjectFile;
 use App\Models\Status;
+use App\Models\Tag;
 use App\Models\Task;
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
@@ -75,6 +78,7 @@ class ProposeAgentAction
         private readonly RoutineMail $routineMail,
         private readonly RoutineProposal $routineProposal,
         private readonly ResolveTaskViewContainer $resolveTaskViewContainer,
+        private readonly ContainerViewer $containerViewer,
     ) {}
 
     /**
@@ -163,9 +167,10 @@ class ProposeAgentAction
     }
 
     /**
-     * Changes to several tasks the run may write on, in one approval: each task's status,
-     * priority, due date, assignee or type, stored as before and after per field (the before is
-     * for the card; approving applies the after). Fields that would not change are left out.
+     * Changes to several tasks the run may write on, in one approval: each task's title,
+     * description, type, priority, ROI, due date, time estimate, sprint points, team, tags,
+     * assignees, stakeholders or status, stored as before and after per field (the before is for
+     * the card; approving applies the after). Fields that would not change are left out.
      *
      * @param  User  $requester  the person who started the run, as `RunGatewayContext::viewer()` checked them
      * @param  Collection<string, Task>  $tasks  the tasks the changes name, by public id, each one the run may write on
@@ -182,11 +187,19 @@ class ProposeAgentAction
             throw ValidationException::withMessages(['changes' => ['Name each task once, with all its changes.']]);
         }
 
-        $tasks->loadMissing(['status', 'container.statusSet.statuses', 'assignees:id,name']);
-        $assignees = $this->assigneesNamed($requester, $data);
+        $tasks->loadMissing([
+            'status',
+            'container.statusSet.statuses',
+            'assignees:id,name',
+            'stakeholders:id,name',
+            'team:id,key,name',
+            'tags:id,public_id,name,normalized_name,container_id',
+        ]);
+        $people = $this->peopleNamed($requester, $data);
+        $teams = $this->teamsNamed($requester, $data);
 
         $entries = array_map(
-            fn (ProposedTaskChangeData $change): array => $this->taskChangeEntry($requester, $tasks->get($change->task), $change, $assignees),
+            fn (ProposedTaskChangeData $change): array => $this->taskChangeEntry($run, $requester, $tasks->get($change->task), $change, $people, $teams),
             $data->changes,
         );
 
@@ -199,14 +212,38 @@ class ProposeAgentAction
      * One task's entry in an `update_tasks` action: the task, and each field that changes in
      * `TaskChangeField` order, with its before and after in words and the value approving sets.
      *
-     * @param  array<string, User>  $assignees  from `assigneesNamed()`
-     * @return array{task: array{id: int, public_id: string, title: string}, fields: list<array{field: string, from: string|null, to: string|null, value: int|string|null}>}
+     * @param  array<string, User>  $people  from `peopleNamed()`
+     * @param  array<string, Team>  $teams  from `teamsNamed()`
+     * @return array{task: array{id: int, public_id: string, title: string}, fields: list<array{field: string, from: string|null, to: string|null, value: int|string|array<array-key, mixed>|null}>}
      *
      * @throws ValidationException
      */
-    private function taskChangeEntry(User $requester, Task $task, ProposedTaskChangeData $change, array $assignees): array
+    private function taskChangeEntry(AiRun $run, User $requester, Task $task, ProposedTaskChangeData $change, array $people, array $teams): array
     {
+        if ($change->assignee !== null && $change->assignees !== null) {
+            throw ValidationException::withMessages(['changes' => ["Give either assignee or assignees for \"{$task->title}\", not both."]]);
+        }
+
         $fields = [];
+
+        if ($change->title !== null) {
+            $title = trim($change->title);
+
+            if ($title !== $task->title) {
+                $fields[] = $this->fieldChange(TaskChangeField::Title, $task->title, $title, $title);
+            }
+        }
+
+        if ($change->description !== null) {
+            $currentDescription = $task->description === '' ? null : $task->description;
+            $proposedDescription = ($change->description === '' || $this->nameKey($change->description) === ProposedTaskChangeData::NONE)
+                ? null
+                : $change->description;
+
+            if ($proposedDescription !== $currentDescription) {
+                $fields[] = $this->fieldChange(TaskChangeField::Description, $currentDescription, $proposedDescription, $proposedDescription);
+            }
+        }
 
         if ($change->type !== null && $change->type !== $task->type->value) {
             $fields[] = $this->fieldChange(TaskChangeField::Type, Str::ucfirst($task->type->value), Str::ucfirst($change->type), $change->type);
@@ -220,6 +257,14 @@ class ProposeAgentAction
             }
         }
 
+        if ($change->roi !== null) {
+            $roi = $change->roi === ProposedTaskChangeData::NONE ? null : $change->roi;
+
+            if ($roi !== $task->roi?->value) {
+                $fields[] = $this->fieldChange(TaskChangeField::Roi, $task->roi === null ? null : Str::ucfirst($task->roi->value), $roi === null ? null : Str::ucfirst($roi), $roi);
+            }
+        }
+
         if ($change->due_date !== null) {
             $dueDate = $change->due_date === ProposedTaskChangeData::NONE ? null : $change->due_date;
 
@@ -228,22 +273,62 @@ class ProposeAgentAction
             }
         }
 
-        if ($change->assignee !== null) {
-            $assignee = $assignees[$this->nameKey($change->assignee)] ?? null;
+        if ($change->time_estimate_minutes !== null) {
+            $minutes = $change->time_estimate_minutes === 0 ? null : $change->time_estimate_minutes;
 
-            if ($assignee !== null) {
-                $this->ensureMayWorkOn($requester, $task, $assignee);
-            }
-
-            $current = array_map('intval', $task->assignees->modelKeys());
-
-            if ($current !== ($assignee === null ? [] : [(int) $assignee->id])) {
+            if ($minutes !== $task->time_estimate_minutes) {
                 $fields[] = $this->fieldChange(
-                    TaskChangeField::Assignee,
-                    $task->assignees->isEmpty() ? null : $task->assignees->pluck('name')->implode(', '),
-                    $assignee?->name,
-                    $assignee === null ? null : (int) $assignee->id,
+                    TaskChangeField::TimeEstimate,
+                    $this->formatMinutes($task->time_estimate_minutes),
+                    $this->formatMinutes($minutes),
+                    $minutes,
                 );
+            }
+        }
+
+        if ($change->sprint_points !== null) {
+            $points = $change->sprint_points < 0 ? null : $change->sprint_points;
+
+            if ($points !== $task->sprint_points) {
+                $fields[] = $this->fieldChange(
+                    TaskChangeField::SprintPoints,
+                    $task->sprint_points === null ? null : (string) $task->sprint_points,
+                    $points === null ? null : (string) $points,
+                    $points,
+                );
+            }
+        }
+
+        if ($change->team !== null) {
+            $teamKey = $this->nameKey($change->team);
+            $team = $teamKey === ProposedTaskChangeData::NONE ? null : ($teams[$teamKey] ?? null);
+
+            if (($team === null ? null : (int) $team->id) !== ($task->team_id === null ? null : (int) $task->team_id)) {
+                $fields[] = $this->fieldChange(TaskChangeField::Team, $task->team?->name, $team?->name, $team?->key);
+            }
+        }
+
+        if ($change->tags !== null) {
+            $tagField = $this->tagChangeField($run, $requester, $task, $change->tags);
+
+            if ($tagField !== null) {
+                $fields[] = $tagField;
+            }
+        }
+
+        if ($change->assignee !== null || $change->assignees !== null) {
+            $assigneeField = $this->assigneeChangeField($requester, $task, $change, $people);
+
+            if ($assigneeField !== null) {
+                $fields[] = $assigneeField;
+            }
+        }
+
+        if ($change->stakeholders !== null) {
+            $stakeholderField = $this->stakeholdersChangeField($task, $change->stakeholders, $people);
+
+            if ($stakeholderField !== null) {
+                $fields[] = $stakeholderField;
             }
         }
 
@@ -263,34 +348,283 @@ class ProposeAgentAction
     }
 
     /**
-     * @return array{field: string, from: string|null, to: string|null, value: int|string|null}
+     * @param  int|string|array<array-key, mixed>|null  $value
+     * @return array{field: string, from: string|null, to: string|null, value: int|string|array<array-key, mixed>|null}
      */
-    private function fieldChange(TaskChangeField $field, ?string $from, ?string $to, int|string|null $value): array
+    private function fieldChange(TaskChangeField $field, ?string $from, ?string $to, int|string|array|null $value): array
     {
         return ['field' => $field->value, 'from' => $from, 'to' => $to, 'value' => $value];
     }
 
+    private function formatMinutes(?int $minutes): ?string
+    {
+        if ($minutes === null) {
+            return null;
+        }
+
+        $hours = intdiv($minutes, 60);
+        $remaining = $minutes % 60;
+
+        if ($hours === 0) {
+            return "{$remaining}m";
+        }
+
+        return $remaining === 0 ? "{$hours}h" : "{$hours}h {$remaining}m";
+    }
+
     /**
-     * The person or agent each assignee the changes name is, looked up once per name
-     * (`nameKey()`). `none` names no one.
+     * @param  array<string, User>  $people
+     * @return array{field: string, from: string|null, to: string|null, value: int|string|array<array-key, mixed>|null}|null
+     */
+    private function assigneeChangeField(User $requester, Task $task, ProposedTaskChangeData $change, array $people): ?array
+    {
+        $resolved = [];
+
+        if ($change->assignee !== null) {
+            $key = $this->nameKey($change->assignee);
+
+            if ($key !== ProposedTaskChangeData::NONE && isset($people[$key])) {
+                $resolved[(int) $people[$key]->id] = $people[$key];
+            }
+        } elseif ($change->assignees !== null) {
+            foreach ($change->assignees as $wanted) {
+                $key = $this->nameKey($wanted);
+
+                if ($key !== ProposedTaskChangeData::NONE && isset($people[$key])) {
+                    $resolved[(int) $people[$key]->id] = $people[$key];
+                }
+            }
+        }
+
+        foreach ($resolved as $user) {
+            $this->ensureMayWorkOn($requester, $task, $user);
+        }
+
+        $currentIds = array_map('intval', $task->assignees->modelKeys());
+        $proposedIds = array_keys($resolved);
+        sort($currentIds);
+        sort($proposedIds);
+
+        if ($currentIds === $proposedIds) {
+            return null;
+        }
+
+        $value = match (count($proposedIds)) {
+            0 => null,
+            1 => $proposedIds[0],
+            default => $proposedIds,
+        };
+
+        return $this->fieldChange(
+            TaskChangeField::Assignee,
+            $task->assignees->isEmpty() ? null : $task->assignees->pluck('name')->implode(', '),
+            $resolved === [] ? null : implode(', ', array_map(fn (User $user): string => $user->name, array_values($resolved))),
+            $value,
+        );
+    }
+
+    /**
+     * @param  list<string>  $wantedNames
+     * @param  array<string, User>  $people
+     * @return array{field: string, from: string|null, to: string|null, value: int|string|array<array-key, mixed>|null}|null
+     */
+    private function stakeholdersChangeField(Task $task, array $wantedNames, array $people): ?array
+    {
+        $resolved = [];
+
+        foreach ($wantedNames as $wanted) {
+            $key = $this->nameKey($wanted);
+
+            if ($key !== ProposedTaskChangeData::NONE && isset($people[$key])) {
+                $resolved[(int) $people[$key]->id] = $people[$key];
+            }
+        }
+
+        $currentIds = array_map('intval', $task->stakeholders->modelKeys());
+        $proposedIds = array_keys($resolved);
+        sort($currentIds);
+        sort($proposedIds);
+
+        if ($currentIds === $proposedIds) {
+            return null;
+        }
+
+        return $this->fieldChange(
+            TaskChangeField::Stakeholders,
+            $task->stakeholders->isEmpty() ? null : $task->stakeholders->pluck('name')->implode(', '),
+            $resolved === [] ? null : implode(', ', array_map(fn (User $user): string => $user->name, array_values($resolved))),
+            $proposedIds,
+        );
+    }
+
+    /**
+     * Resolve the proposed tags in the container the run is acting in when the task is placed
+     * there (a routine's scope or a project channel/chat), falling back to the container the
+     * requester views the task in, by public id or case-insensitive name. Stores the container id
+     * with the tag ids so approving syncs tags in the exact same container.
+     *
+     * @param  list<string>  $wantedTags
+     * @return array{field: string, from: string|null, to: string|null, value: int|string|array<array-key, mixed>|null}|null
+     *
+     * @throws ValidationException when a requested tag doesn't exist in the task's container
+     */
+    private function tagChangeField(AiRun $run, User $requester, Task $task, array $wantedTags): ?array
+    {
+        $container = $this->tagContainer($run, $requester, $task);
+        $available = Tag::query()
+            ->where('stack_id', $container->stack_id)
+            ->where(fn ($query) => $query->whereNull('container_id')->orWhere('container_id', $container->id))
+            ->orderBy('normalized_name')
+            ->get(['id', 'public_id', 'name', 'normalized_name', 'container_id']);
+
+        $resolved = [];
+
+        foreach ($wantedTags as $wanted) {
+            $trimmed = trim($wanted);
+            $normalized = mb_strtolower($trimmed);
+            $match = $available->first(fn (Tag $tag): bool => $tag->public_id === $trimmed)
+                ?? $available->first(fn (Tag $tag): bool => $tag->normalized_name === $normalized || mb_strtolower($tag->name) === $normalized);
+
+            if ($match === null) {
+                $list = $available->isEmpty()
+                    ? 'There are no tags in this project yet.'
+                    : 'Available tags: '.$available->pluck('name')->implode(', ').'.';
+
+                throw ValidationException::withMessages(['changes' => ["There is no tag \"{$wanted}\" for \"{$task->title}\". {$list}"]]);
+            }
+
+            $resolved[(int) $match->id] = $match;
+        }
+
+        $currentTags = $task->tags
+            ->filter(fn (Tag $tag): bool => $tag->container_id === null || (int) $tag->container_id === (int) $container->id)
+            ->sortBy('normalized_name')
+            ->values();
+        $proposedTags = collect(array_values($resolved))->sortBy('normalized_name')->values();
+
+        $currentIds = array_map('intval', $currentTags->pluck('id')->all());
+        $proposedIds = array_map('intval', $proposedTags->pluck('id')->all());
+        sort($currentIds);
+        sort($proposedIds);
+
+        if ($currentIds === $proposedIds) {
+            return null;
+        }
+
+        return $this->fieldChange(
+            TaskChangeField::Tags,
+            $currentTags->isEmpty() ? null : $currentTags->pluck('name')->implode(', '),
+            $proposedTags->isEmpty() ? null : $proposedTags->pluck('name')->implode(', '),
+            [
+                'container_public_id' => $container->public_id,
+                'tag_public_ids' => array_values($proposedTags->pluck('public_id')->map(fn (mixed $id): string => (string) $id)->all()),
+            ],
+        );
+    }
+
+    /**
+     * The container whose tag scope applies to this task during this run: prefer the run's own
+     * scope or conversation container when the task is placed there and the requester can see it,
+     * so secondary-placement channels use their own local tags instead of the main project's.
+     */
+    private function tagContainer(AiRun $run, User $requester, Task $task): Container
+    {
+        $preferredId = $run->hasOwnGrant()
+            ? $run->scope_container_id
+            : $run->conversationContainerId();
+
+        if ($preferredId !== null && $task->isPlacedIn((int) $preferredId)) {
+            $preferred = Container::query()->withoutGlobalScope('stack')->find($preferredId);
+
+            if ($preferred !== null && $this->containerViewer->allows($requester, $preferred)) {
+                return $preferred;
+            }
+        }
+
+        return $this->resolveTaskViewContainer->find($task, $requester) ?? $task->container;
+    }
+
+    /**
+     * Every person or agent named as an assignee or stakeholder in the changes, looked up once per
+     * name (`nameKey()`). `none` names no one.
      *
      * @return array<string, User>
      *
      * @throws ValidationException when a name is no one, or more than one person, in the requester's stack
      */
-    private function assigneesNamed(User $requester, ProposeTaskChangesData $data): array
+    private function peopleNamed(User $requester, ProposeTaskChangesData $data): array
     {
-        $assignees = [];
+        $people = [];
 
         foreach ($data->changes as $change) {
-            $key = $change->assignee === null ? ProposedTaskChangeData::NONE : $this->nameKey($change->assignee);
+            $names = array_filter([
+                $change->assignee,
+                ...($change->assignees ?? []),
+                ...($change->stakeholders ?? []),
+            ], fn (?string $name): bool => $name !== null);
 
-            if ($key !== ProposedTaskChangeData::NONE) {
-                $assignees[$key] ??= $this->assignee($requester, $change->assignee);
+            foreach ($names as $name) {
+                $key = $this->nameKey($name);
+
+                if ($key !== ProposedTaskChangeData::NONE) {
+                    $people[$key] ??= $this->assignee($requester, $name);
+                }
             }
         }
 
-        return $assignees;
+        return $people;
+    }
+
+    /**
+     * Every team named in the changes, looked up once per key or name in the requester's stack.
+     *
+     * @return array<string, Team>
+     *
+     * @throws ValidationException when a team name or key isn't in the requester's stack
+     */
+    private function teamsNamed(User $requester, ProposeTaskChangesData $data): array
+    {
+        $wantedKeys = [];
+
+        foreach ($data->changes as $change) {
+            if ($change->team === null) {
+                continue;
+            }
+
+            $key = $this->nameKey($change->team);
+
+            if ($key !== ProposedTaskChangeData::NONE) {
+                $wantedKeys[$key] = $change->team;
+            }
+        }
+
+        if ($wantedKeys === []) {
+            return [];
+        }
+
+        $stackTeams = Team::query()
+            ->where('stack_id', $requester->stack_id)
+            ->orderBy('name')
+            ->get(['id', 'key', 'name']);
+
+        $resolved = [];
+
+        foreach ($wantedKeys as $key => $raw) {
+            $match = $stackTeams->first(fn (Team $team): bool => Str::lower($team->key) === $key)
+                ?? $stackTeams->first(fn (Team $team): bool => Str::lower($team->name) === $key);
+
+            if ($match === null) {
+                $list = $stackTeams->isEmpty()
+                    ? 'There are no teams in this workspace.'
+                    : 'Available teams: '.$stackTeams->pluck('name')->implode(', ').'.';
+
+                throw ValidationException::withMessages(['changes' => ["There is no team \"{$raw}\" in this workspace. {$list}"]]);
+            }
+
+            $resolved[$key] = $match;
+        }
+
+        return $resolved;
     }
 
     /**

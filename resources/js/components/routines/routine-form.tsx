@@ -36,6 +36,7 @@ export function RoutineForm({
                 starter.agentPublicId,
             ),
             template,
+            emailAvailable: options.emailAvailable,
             ownEmail: options.ownEmail,
         },
         onClose,

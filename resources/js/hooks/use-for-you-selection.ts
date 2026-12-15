@@ -1,8 +1,8 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { findForYouItem } from '@/lib/for-you';
-import type { TForYouData, TForYouItem } from '@/lib/for-you';
-import { markRead } from '@/routes/activity';
+import type { TForYouData, TForYouItem, TForYouView } from '@/lib/for-you';
+import { read } from '@/routes/activity/group';
 
 export interface IUseForYouSelectionReturn {
     selectedKey: string | null;
@@ -12,12 +12,13 @@ export interface IUseForYouSelectionReturn {
 }
 
 /**
- * Which row the detail pane shows. Opening a row marks its line read, which
- * reloads only the list and the counts. When the row leaves the list, say
- * once its todo is done, nothing is selected.
+ * Which row the detail pane shows. Opening a row marks it read, every line
+ * about its task, and it stays in the list as read until the person marks it
+ * done. When the row leaves the list, nothing is selected.
  */
 export function useForYouSelection(
     data: TForYouData,
+    view: TForYouView,
 ): IUseForYouSelectionReturn {
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const selected = findForYouItem(data, selectedKey);
@@ -26,11 +27,14 @@ export function useForYouSelection(
         setSelectedKey(key);
 
         const item = findForYouItem(data, key);
-        const line = item?.type === 'line' ? item.line : item?.entry.activity;
 
-        if (line && !line.is_read && !line.is_archived) {
+        if (
+            view === 'inbox' &&
+            item?.type === 'group' &&
+            item.group.unread_count > 0
+        ) {
             router.post(
-                markRead.url(line.id),
+                read.url(item.group.key),
                 {},
                 {
                     preserveScroll: true,

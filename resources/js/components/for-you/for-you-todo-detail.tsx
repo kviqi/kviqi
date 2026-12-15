@@ -4,11 +4,11 @@ import { ForYouDetailIntro } from '@/components/for-you/for-you-detail-intro';
 import { ForYouPill } from '@/components/for-you/for-you-pill';
 import { ForYouTodoForm } from '@/components/for-you/for-you-todo-form';
 import { resultPillOf } from '@/lib/for-you';
-import type { TForYouTodo } from '@/lib/for-you';
+import type { TTodoData } from '@/lib/for-you';
 import { show as showTask } from '@/routes/tasks';
 
 export interface IForYouTodoDetailProps {
-    entry: TForYouTodo;
+    todo: TTodoData;
     isBusy: boolean;
     onToggle(): void;
     onDelete(): void;
@@ -19,14 +19,13 @@ export interface IForYouTodoDetailProps {
  * its pull request, and below it the todo's own fields.
  */
 export function ForYouTodoDetail({
-    entry,
+    todo,
     isBusy,
     onToggle,
     onDelete,
 }: IForYouTodoDetailProps) {
-    const { todo } = entry;
     const comment = todo.comment;
-    const pill = resultPillOf(entry);
+    const pill = resultPillOf(comment);
     const title = todo.task?.title ?? todo.title;
 
     return (

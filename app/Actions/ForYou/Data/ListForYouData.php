@@ -18,9 +18,37 @@ class ListForYouData extends Data
      * @param  string|null  $project  a project's public id
      */
     public function __construct(
-        public readonly ForYouView $view = ForYouView::Everything,
+        public readonly ForYouView $view = ForYouView::Inbox,
         public readonly ?string $project = null,
     ) {}
+
+    /** Where each list the page had before it became one inbox now is, so old links still open. */
+    private const array EARLIER_VIEWS = [
+        'everything' => 'inbox',
+        'needs_you' => 'inbox',
+        'unread' => 'inbox',
+        'people' => 'inbox',
+        'agents' => 'inbox',
+        'today' => 'todos',
+        'no_date' => 'todos',
+        'upcoming' => 'later',
+        'cleared' => 'done',
+    ];
+
+    /**
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
+    public static function prepareForPipeline(array $properties): array
+    {
+        $view = $properties['view'] ?? null;
+
+        if (is_string($view) && isset(self::EARLIER_VIEWS[$view])) {
+            $properties['view'] = self::EARLIER_VIEWS[$view];
+        }
+
+        return $properties;
+    }
 
     /**
      * @return array<string, mixed>

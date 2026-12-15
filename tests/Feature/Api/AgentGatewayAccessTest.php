@@ -53,23 +53,7 @@ describe('tool gateway credentials', function (): void {
 
         gatewayCall($token, 'tools/list')
             ->assertOk()
-            ->assertJsonPath('result.tools.*.name', [
-                'get_task',
-                'list_subtasks',
-                'list_task_comments',
-                'get_container',
-                'get_project',
-                'read_project_chat',
-                'search_workspace',
-                'add_task_comment',
-                'send_message',
-                'read_conversation',
-                'schedule_follow_up',
-                'propose_subtasks',
-                'propose_tasks',
-                'change_task_status',
-                'propose_task_changes',
-            ]);
+            ->assertJsonPath('result.tools.*.name', GatewayTool::values(GatewayTool::cases()));
     });
 
     it('returns 401 without a token or with an unknown one', function (): void {

@@ -1,15 +1,22 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Sparkles } from 'lucide-react';
+import { BookOpen, Github, Menu, Sparkles } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
-import { NAV_SECTIONS } from '@/components/welcome/constants';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { GITHUB_URL, NAV_SECTIONS } from '@/components/welcome/constants';
 import { GithubLink } from '@/components/welcome/github-link';
 import { changelog, dashboard, home, login, register } from '@/routes';
+import { index as docsIndex } from '@/routes/docs';
 
 export interface IWelcomeHeaderProps {
     isAuthenticated: boolean;
-    /** Which public page it heads. On the changelog, the section links go back to the front page. */
-    page?: 'home' | 'changelog';
+    /** Which public page it heads. Off the front page, section links go back to the front page. */
+    page?: 'home' | 'changelog' | 'docs';
 }
 
 export function WelcomeHeader({
@@ -51,22 +58,41 @@ export function WelcomeHeader({
                 </nav>
 
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                    <Button
-                        asChild
-                        variant={onFrontPage ? 'ghost' : 'secondary'}
-                        size="sm"
-                    >
-                        <Link
-                            href={changelog()}
-                            aria-current={onFrontPage ? undefined : 'page'}
+                    <div className="hidden items-center gap-2 sm:flex">
+                        <Button
+                            asChild
+                            variant={page === 'docs' ? 'secondary' : 'ghost'}
+                            size="sm"
                         >
-                            <Sparkles aria-hidden />
-                            <span className="sr-only sm:not-sr-only">
+                            <Link
+                                href={docsIndex()}
+                                aria-current={
+                                    page === 'docs' ? 'page' : undefined
+                                }
+                            >
+                                <BookOpen aria-hidden />
+                                Docs
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant={
+                                page === 'changelog' ? 'secondary' : 'ghost'
+                            }
+                            size="sm"
+                        >
+                            <Link
+                                href={changelog()}
+                                aria-current={
+                                    page === 'changelog' ? 'page' : undefined
+                                }
+                            >
+                                <Sparkles aria-hidden />
                                 Changelog
-                            </span>
-                        </Link>
-                    </Button>
-                    <GithubLink label="GitHub" isLabelHiddenOnMobile />
+                            </Link>
+                        </Button>
+                        <GithubLink label="GitHub" />
+                    </div>
                     {isAuthenticated ? (
                         <Button asChild size="sm">
                             <Link href={dashboard()}>Dashboard</Link>
@@ -81,6 +107,50 @@ export function WelcomeHeader({
                             </Button>
                         </>
                     )}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="px-2 sm:hidden"
+                                aria-label="Menu"
+                            >
+                                <Menu aria-hidden />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                            <DropdownMenuItem asChild>
+                                <Link
+                                    href={docsIndex()}
+                                    aria-current={
+                                        page === 'docs' ? 'page' : undefined
+                                    }
+                                >
+                                    <BookOpen aria-hidden />
+                                    Docs
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link
+                                    href={changelog()}
+                                    aria-current={
+                                        page === 'changelog'
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                >
+                                    <Sparkles aria-hidden />
+                                    Changelog
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <a href={GITHUB_URL}>
+                                    <Github aria-hidden />
+                                    GitHub
+                                </a>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
         </header>

@@ -2,7 +2,7 @@
 
 An agent is your own worker. It belongs to you, runs on your machine, and uses the tools you have installed. A [shared agent](#shared-agents) belongs to the whole stack and runs on a shared machine instead.
 
-Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Qwen Code and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models. Antigravity, Gemini CLI, Codex, Cursor and Qwen Code are built from their docs and haven't been tried on the real programs yet.
+Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Qwen Code, opencode and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models, and opencode can use almost any model, including local ones. Antigravity, Gemini CLI, Codex, Cursor, Qwen Code and opencode are built from their docs and haven't been tried on the real programs yet.
 
 ## Connect your computer
 
@@ -43,7 +43,7 @@ Open the link it prints and approve the code. You can give the machine a name th
 
 Run `setup` from a terminal where `claude` works, because the background service uses that terminal's `PATH`.
 
-It looks for `claude`, `agy` (Antigravity), `gemini`, `codex`, `cursor-agent` and `qwen` when it starts. If you install one later, run `setup` again.
+It looks for `claude`, `agy` (Antigravity), `gemini`, `codex`, `cursor-agent`, `qwen` and `opencode` when it starts. If you install one later, run `setup` again.
 
 | Command | What it does |
 | --- | --- |
@@ -181,6 +181,9 @@ During a run, an agent can use kviqi itself:
 
 | Tool | What it does |
 | --- | --- |
+| `list_containers` | Lists the projects, lists and sprints the run can see, with their ids |
+| `list_tasks` | Lists tasks the run can see, in board order (25 a page), optionally in one container |
+| `list_tags` | Lists the tags available in a project, list or sprint (including stack-wide tags) |
 | `get_task` | Reads a task: title, description, status, assignees, container, due date and tags |
 | `list_subtasks` | Lists a task's subtasks |
 | `list_task_comments` | Reads a task's comments, thread by thread |
@@ -191,14 +194,14 @@ During a run, an agent can use kviqi itself:
 | `add_task_comment` | Posts a comment, or a reply in a thread, as the agent |
 | `send_message` | Sends you a message or a question in [your inbox](#your-inbox) |
 | `schedule_follow_up` | Asks to be started again later, from 1 hour to 90 days ahead |
-| `propose_subtasks` | Proposes 1 to 10 subtasks under its task. Nothing is created until you [approve](#approvals) |
+| `propose_subtasks` | Proposes 1 to 10 subtasks under a task in scope. Nothing is created until you [approve](#approvals) |
 | `propose_tasks` | Proposes 1 to 10 new tasks in a container, for example to turn a chat into tasks. Nothing is created until you [approve](#approvals), and you can edit them first |
-| `change_task_status` | Proposes moving its task, or one of its subtasks, to another status. Nothing changes until you [approve](#approvals) |
-| `propose_task_changes` | Proposes changing the status, priority, due date, assignee or type of up to 20 tasks at once, in one card: the tasks a chat is about, its own task, or their subtasks. It always asks first, even for a routine set to Do it. Nothing changes until you [approve](#approvals) |
+| `change_task_status` | Proposes moving a task in scope to another status. Nothing changes until you [approve](#approvals) |
+| `propose_task_changes` | Proposes changing the title, description, status, priority, ROI, due date, time estimate, sprint points, team, tags, assignees, stakeholders or type of up to 20 tasks at once, in one card. It always asks first, even for a routine set to Do it. Nothing changes until you [approve](#approvals) |
 
-It only sees what you can see, the person who started it, and only in your stack. Asked in your [inbox](#your-inbox), it can reach every project you can see, since only you read its answers there. Asked in a project's channel or on its Ask tab, it can also reach that project. In a chat about selected tasks, it can also reach those tasks and their projects; a comment it wants to add to one of them comes to you as an approval first. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
+It only sees what you can see, the person who started it, and only in your stack. Asked in your [inbox](#your-inbox), it can reach every project you can see and propose task changes, comments, subtasks, new tasks or project files there, since only you read its answers. Asked in a project's channel or on its Ask tab, it can also reach that project and propose changes or comments on any task in it. In a chat about selected tasks, it can also reach those tasks and their projects; any comment or change on a task other than its own task and subtasks comes to you as an approval first. A comment it posts this way never starts another agent. Its final answer is still posted for it, as above.
 
-Anything else it wants to change, it has to propose, and you decide. It can't edit fields, assign or delete anything.
+Anything it wants to change on tasks or files outside its own task's comments, it has to propose, and you decide. It can't delete tasks.
 
 Its access ends when the run finishes or is cancelled, and after 20 minutes at most.
 
@@ -338,6 +341,18 @@ An agent set to Qwen Code runs your own `qwen`, Alibaba's coding agent, for any 
 - **Which login it uses:** a pay-as-you-go key in `~/.config/kviqi/env`, such as `DASHSCOPE_API_KEY`, or `OPENAI_API_KEY` with `OPENAI_BASE_URL`. kviqi doesn't run agents on Qwen Code's account login or on Alibaba's Coding Plan keys (`sk-sp-…`).
 - **Usage statistics:** Qwen Code sends them to Alibaba by default. kviqi turns them off for its runs.
 - **Not tried on a live Qwen Code yet.** It is built from the Qwen Code docs and tested with a stand-in program.
+
+## opencode
+
+An agent set to opencode runs your own `opencode`, an open-source coding agent, for any kind of agent. opencode works with many model providers, OpenRouter, and local models such as Ollama's, so it's the way to give kviqi agents almost any model. It needs a runtime newer than 0.10.0 and opencode 2.5 or newer.
+
+- **The model:** set the agent's model as opencode names it, `provider/model`, such as `openrouter/qwen/qwen3-coder` or `ollama/qwen3:8b`. Leave it empty for the model your opencode settings choose.
+- **Its own settings for each run:** kviqi starts a private opencode server for the run, so a background opencode service plays no part, and passes its settings through `OPENCODE_CONFIG_CONTENT`. They hold one agent, `kviqi`, that may use only what the run may use, and make the kviqi gateway the only MCP server. The repository's own opencode settings aren't read. opencode may still read the repository's `AGENTS.md`, and your own settings still give it your providers, such as a local Ollama.
+- **In an empty folder:** it gets the task and the thread, plus the kviqi tools. It can't read or edit files or run commands. Only a general agent can search and read the web.
+- **Coding:** in the task's working copy, it can read and edit files there and run `git status`, `git diff` and the repository's test commands, each exactly as written. It can't read `.env` files or anything outside the working copy.
+- **Code review and planning:** it can read files and run the read-only `git` commands.
+- **Which login it uses:** a personal agent uses whatever you set opencode up with, including a plan you signed in to. The provider's terms for that plan are yours to keep. A shared agent, which anyone in the stack can start, uses only an API key in `~/.config/kviqi/env`, such as `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, a provider in your opencode settings, or a local model. It never uses a plan someone signed in to, such as a Claude or ChatGPT subscription or GitHub Copilot, since that would share one person's plan with the stack. On a shared machine, put API keys in `~/.config/kviqi/env` rather than saving them in opencode.
+- **Not tried on a live opencode yet.** It is built from the opencode 2.5 docs and source and tested with a stand-in program.
 
 ## DeepSeek and Qwen models in Claude Code
 

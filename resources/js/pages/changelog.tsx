@@ -1,5 +1,7 @@
-import { Head, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { ChangelogNotes } from '@/components/changelog/changelog-notes';
+import { PublicHead } from '@/components/welcome/public-head';
+import type { IPublicPageSeo } from '@/components/welcome/public-head';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 import { WelcomeHeader } from '@/components/welcome/welcome-header';
 import { cn } from '@/lib/utils';
@@ -9,6 +11,7 @@ type TChangelogEntryData = App.Actions.Changelog.Data.ChangelogEntryData;
 
 export interface IChangelogPageProps {
     entries: TChangelogEntryData[];
+    seo: IPublicPageSeo;
 }
 
 const longDate = new Intl.DateTimeFormat('en', {
@@ -30,12 +33,12 @@ function anchor(entry: TChangelogEntryData): string {
 }
 
 /** What changed in each release, newest first, as a timeline, for anyone. */
-export default function Changelog({ entries }: IChangelogPageProps) {
+export default function Changelog({ entries, seo }: IChangelogPageProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
     return (
         <>
-            <Head title="Changelog" />
+            <PublicHead seo={seo} />
             {/* Like the front page, it always wears kviqi's blue. */}
             <div
                 data-accent="blue"

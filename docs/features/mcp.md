@@ -36,7 +36,7 @@ The token is a personal API token, the same kind the API uses. It is shown once.
 | Files | `list_project_files`, `get_project_file`, `search_project_files`, `read_project_file`, `upload_project_file`, `upload_project_file_version`, `rename_project_file`, `attach_project_file`, `delete_project_file`, `reread_project_file`, `download_project_file` (a link that works for a few minutes). Files are also resources at `kviqi://projects/{project}/files/{file}`. See [files.md](files.md) |
 | Tasks | `list_tasks`, `get_task`, `list_subtasks`, `create_task`, `update_task`, `change_task_status`, `assign_task`, `move_task`, `delete_task`, `bulk_update_tasks`, `bulk_delete_tasks` |
 | Comments | `list_task_comments`, `add_task_comment`, `delete_task_comment` |
-| For you | `list_for_you`, `clear_notification`, `get_notification_settings`, `update_notification_settings` |
+| For you | `list_for_you`, `mark_notification_read`, `remind_me_later`, `clear_notification`, `get_notification_settings`, `update_notification_settings` |
 | Export | `start_my_export` (your own data), `start_stack_export` (stack admins: everything in the stack). The zip's link comes by email. See [export.md](export.md) |
 | Todos | `list_todos`, `create_todo`, `complete_todo`, `reopen_todo` |
 | Bookmarks | `list_bookmarks`, `add_bookmark`, `remove_bookmark`, `reorder_bookmarks`. A project bookmark can open one of its tabs (`tasks`, `notes`, `chat`, `files` or `ask`); leave out `tab` for its overview |

@@ -37,7 +37,7 @@ class CreateRoutine extends RoutineTool
         $fields['agent'] = $fields['agent']->required();
 
         return [
-            'template' => $schema->string()->enum(array_column(RoutineTemplate::cases(), 'value'))->description('Start from a template, from list_routine_templates: it fills the name, instructions, skills and schedule you leave out. Templates need a scope.'),
+            'template' => $schema->string()->enum(array_column(RoutineTemplate::cases(), 'value'))->description('Start from a template, from list_routine_templates: it fills the name, instructions, skills, schedule, permissions and delivery you leave out. Templates need a scope.'),
             'timezone' => $schema->string()->description('With a template and no schedule: the IANA time zone for its schedule, such as "Europe/Copenhagen".'),
             ...$fields,
         ];
@@ -47,7 +47,7 @@ class CreateRoutine extends RoutineTool
     {
         $this->authorize('create', AiRoutine::class);
 
-        $data = CreateRoutineData::validateAndCreate($routineInput->forNew($request->all()));
+        $data = CreateRoutineData::validateAndCreate($routineInput->forNew($request->all(), $this->person()));
 
         return Response::structured($createRoutine->handle($this->person(), $data)->toArray());
     }

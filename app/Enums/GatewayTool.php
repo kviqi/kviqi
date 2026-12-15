@@ -7,6 +7,9 @@ namespace App\Enums;
  */
 enum GatewayTool: string
 {
+    case ListContainers = 'list_containers';
+    case ListTasks = 'list_tasks';
+    case ListTags = 'list_tags';
     case GetTask = 'get_task';
     case ListSubtasks = 'list_subtasks';
     case ListTaskComments = 'list_task_comments';
@@ -66,6 +69,7 @@ enum GatewayTool: string
     public function isForPlanning(): bool
     {
         return in_array($this, [
+            self::ListContainers, self::ListTasks, self::ListTags,
             self::GetTask, self::ListSubtasks, self::ListTaskComments, self::GetContainer, self::GetProject,
             self::ReadProjectChat, self::SearchWorkspace, self::ReadConversation, self::AddTaskComment,
             self::ListProjectFiles, self::GetProjectFile, self::SearchProjectFiles, self::ReadProjectFile,

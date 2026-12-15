@@ -7,27 +7,26 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * How much each For you view holds, for the sidebar. Todo counts are open todos only. Unread is
- * the shared `activity_unread_count`.
+ * How much each For you list holds, for the sidebar. Tasks count once however many lines they have.
  */
 #[TypeScript]
 class ForYouCountsData extends Data
 {
     /**
-     * @param  int  $everything  what waits on the person, their open todos and their updates
-     * @param  int  $todos  open todos that are not snoozed
-     * @param  array<int, ForYouProjectCountData>  $projects  projects with open todos, most first
+     * @param  int  $inbox  tasks in the inbox
+     * @param  int  $inbox_new  tasks in the inbox with something the person has not read
+     * @param  int  $later  tasks and todos put off until later
+     * @param  int  $todos  open todos that are not put off
+     * @param  array<int, ForYouProjectCountData>  $projects  projects with tasks in the inbox, most first
+     * @param  string|null  $next_reminder_at  when the next task or todo put off comes back, so an open page can refresh then
      */
     public function __construct(
-        public readonly int $everything,
-        public readonly int $needs_you,
+        public readonly int $inbox,
+        public readonly int $inbox_new,
+        public readonly int $later,
         public readonly int $todos,
-        public readonly int $today,
-        public readonly int $upcoming,
-        public readonly int $no_date,
-        public readonly int $people,
-        public readonly int $agents,
         #[DataCollectionOf(ForYouProjectCountData::class)]
         public readonly array $projects,
+        public readonly ?string $next_reminder_at = null,
     ) {}
 }

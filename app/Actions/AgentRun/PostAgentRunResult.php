@@ -8,8 +8,6 @@ use App\Actions\AgentQuestion\Helpers\SettlePlanningRun;
 use App\Actions\Conversation\Helpers\PostConversationMessage;
 use App\Actions\TaskComment\CreateTaskComment;
 use App\Actions\TaskComment\Data\CreateTaskCommentData;
-use App\Actions\Todo\CreateTodoFromComment;
-use App\Actions\Todo\Data\CreateTodoFromCommentData;
 use App\Enums\ActivityKind;
 use App\Enums\AgentRunPurpose;
 use App\Enums\AgentRunStatus;
@@ -18,7 +16,6 @@ use App\Models\AiAgent;
 use App\Models\AiRun;
 use App\Models\Task;
 use App\Models\TaskComment;
-use App\Models\Todo;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,21 +27,20 @@ class PostAgentRunResult
         private readonly SettlePlanningRun $settlePlanningRun,
         private readonly CreateTaskComment $createTaskComment,
         private readonly NotifyActivity $notifyActivity,
-        private readonly CreateTodoFromComment $createTodoFromComment,
         private readonly PostConversationMessage $postConversationMessage,
     ) {}
 
     /**
      * Put a finished run's result on its task, as a comment from the agent that the run
-     * keeps as `result_comment_id`, and give the person who started it a todo so they know it is ready. A run started
-     * by a mention answers in that comment's thread, which tells the people in it; one started by
+     * keeps as `result_comment_id`, and tell the person who started it on their For you inbox, where
+     * the task's row shows the result. A run started by a mention answers in that comment's thread, which tells the people in it; one started by
      * assigning the agent tells the person who assigned it. A run started from a conversation,
-     * by a reply or a follow-up, answers in that conversation instead, with no comment or todo.
+     * by a reply or a follow-up, answers in that conversation instead, with no comment.
      * A run that asked a question on its task posts nothing more when it succeeds
      * (`SettleAskingRun` tells its person, or starts it again on an early answer); one that
      * asked and then failed also reports its failure as usual, and its question still waits.
      * A planning run that succeeded posts its plan, or its answer in the plan's thread, with no
-     * note or todo of its own: `SettlePlanningRun` takes it from there. One that failed reports
+     * note of its own: `SettlePlanningRun` takes it from there. One that failed reports
      * its failure as usual.
      */
     public function handle(AiRun $run): void
@@ -96,16 +92,6 @@ class PostAgentRunResult
                 return;
             }
 
-            $todo = $run->routine_id === null
-                ? $this->createTodoFromComment->handle(
-                    $requester,
-                    $comment,
-                    CreateTodoFromCommentData::from([
-                        'title' => Str::limit("{$agent->name} on: {$task->title}", 255, ''),
-                    ]),
-                )
-                : null;
-
             if ($run->comment_id === null) {
                 $failed = $run->status === AgentRunStatus::Failed;
                 $this->notifyActivity->handle(
@@ -115,7 +101,6 @@ class PostAgentRunResult
                     $task,
                     $failed ? "{$agent->name} couldn't finish {$task->title}" : "{$agent->name} finished {$task->title}",
                     $comment->body,
-                    $todo === null ? null : Todo::query()->where('public_id', $todo->public_id)->value('id'),
                 );
             }
         });

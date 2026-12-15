@@ -11,6 +11,7 @@ use App\Mcp\Servers\PersonalServer;
 use App\Mcp\Tools\AddTaskComment;
 use App\Mcp\Tools\GetProject;
 use App\Mcp\Tools\GetTask;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\Personal\AskAgentAboutTasks;
 use App\Mcp\Tools\Personal\AssignTask;
 use App\Mcp\Tools\Personal\BulkDeleteTasks;
@@ -39,8 +40,9 @@ use App\Mcp\Tools\Personal\ListPersonalityPresets;
 use App\Mcp\Tools\Personal\ListRuntimes;
 use App\Mcp\Tools\Personal\ListSkills;
 use App\Mcp\Tools\Personal\ListStatusSets;
-use App\Mcp\Tools\Personal\ListTasks;
+use App\Mcp\Tools\Personal\MarkNotificationRead;
 use App\Mcp\Tools\Personal\PostMessage;
+use App\Mcp\Tools\Personal\RemindMeLater;
 use App\Mcp\Tools\Personal\SetAgentLanes;
 use App\Mcp\Tools\Personal\UpdateAgent;
 use App\Mcp\Tools\Personal\UpdatePersonalityPreset;
@@ -349,13 +351,13 @@ describe('messages, todos and approvals', function (): void {
         expect($todo->fresh()->completed_at)->toBeNull();
     });
 
-    it('lists everything for the person and clears an update, but not someone else\'s', function (): void {
+    it('lists the inbox and clears a row, but not someone else\'s', function (): void {
         $fixture = personalServerFixture();
         app(NotifyActivity::class)->handle([$fixture['user']], $fixture['member'], ActivityKind::Mentioned, $fixture['task'], 'Mia tagged you');
         $line = $fixture['user']->notifications()->sole();
 
         PersonalServer::actingAs($fixture['user'])
-            ->tool(ListForYou::class, ['view' => 'people'])
+            ->tool(ListForYou::class, ['view' => 'inbox'])
             ->assertOk()
             ->assertSee('Mia tagged you');
 
@@ -368,6 +370,39 @@ describe('messages, todos and approvals', function (): void {
             ->assertOk();
 
         expect($line->fresh()->archived_at)->not->toBeNull();
+    });
+
+    it('marks a row read or new and puts it off until later, but not someone else\'s', function (): void {
+        $fixture = personalServerFixture();
+        app(NotifyActivity::class)->handle([$fixture['user']], $fixture['member'], ActivityKind::Mentioned, $fixture['task'], 'Mia tagged you');
+        $line = $fixture['user']->notifications()->sole();
+        $tomorrow = now()->addDay()->toIso8601String();
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(RemindMeLater::class, ['notification' => $line->id, 'remind_at' => $tomorrow])
+            ->assertHasErrors();
+
+        PersonalServer::actingAs($fixture['user'])
+            ->tool(MarkNotificationRead::class, ['notification' => $line->id])
+            ->assertOk();
+
+        expect($line->fresh()->read_at)->not->toBeNull();
+
+        PersonalServer::actingAs($fixture['user'])
+            ->tool(MarkNotificationRead::class, ['notification' => $line->id, 'read' => false])
+            ->assertOk();
+
+        expect($line->fresh()->read_at)->toBeNull();
+
+        PersonalServer::actingAs($fixture['user'])
+            ->tool(RemindMeLater::class, ['notification' => $line->id, 'remind_at' => now()->subHour()->toIso8601String()])
+            ->assertHasErrors();
+
+        PersonalServer::actingAs($fixture['user'])
+            ->tool(RemindMeLater::class, ['notification' => $line->id, 'remind_at' => $tomorrow])
+            ->assertOk();
+
+        expect($line->fresh()->remind_at)->not->toBeNull();
     });
 
     it('lists and approves what the person\'s agent proposed', function (): void {

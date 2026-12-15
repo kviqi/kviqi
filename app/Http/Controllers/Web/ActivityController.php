@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Activity\ArchiveActivity;
+use App\Actions\Activity\ArchiveActivityGroup;
 use App\Actions\Activity\ArchiveAllActivity;
 use App\Actions\Activity\Data\ArchiveAllActivityData;
+use App\Actions\Activity\Data\RemindActivityGroupData;
+use App\Actions\Activity\MarkActivityGroupRead;
+use App\Actions\Activity\MarkActivityGroupUnread;
 use App\Actions\Activity\MarkActivityRead;
 use App\Actions\Activity\MarkAllActivityRead;
 use App\Actions\Activity\OpenActivity;
+use App\Actions\Activity\RemindActivityGroup;
 use App\Actions\Activity\RestoreActivity;
+use App\Actions\Activity\RestoreActivityGroup;
 use App\Enums\ForYouView;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +29,11 @@ class ActivityController extends Controller
         private readonly ArchiveActivity $archiveActivity,
         private readonly RestoreActivity $restoreActivity,
         private readonly ArchiveAllActivity $archiveAllActivity,
+        private readonly MarkActivityGroupRead $markActivityGroupRead,
+        private readonly MarkActivityGroupUnread $markActivityGroupUnread,
+        private readonly ArchiveActivityGroup $archiveActivityGroup,
+        private readonly RestoreActivityGroup $restoreActivityGroup,
+        private readonly RemindActivityGroup $remindActivityGroup,
     ) {}
 
     /** The lines now live on the For you page, beside the person's todos. */
@@ -34,7 +45,7 @@ class ActivityController extends Controller
     /** The lines the person cleared, on the For you page. */
     public function archived(): RedirectResponse
     {
-        return redirect()->route('for-you.index', ['view' => ForYouView::Cleared]);
+        return redirect()->route('for-you.index', ['view' => ForYouView::Done]);
     }
 
     /** Mark a line read and go to what it is about. */
@@ -78,6 +89,46 @@ class ActivityController extends Controller
     public function archiveAll(ArchiveAllActivityData $data, Request $request): RedirectResponse
     {
         $this->archiveAllActivity->handle($request->user(), $data);
+
+        return redirect()->back();
+    }
+
+    /** Mark a For you row read, every line about its task, as opening it does. */
+    public function markGroupRead(string $notification, Request $request): RedirectResponse
+    {
+        $this->markActivityGroupRead->handle($request->user(), $notification);
+
+        return redirect()->back();
+    }
+
+    /** Mark a For you row new again. */
+    public function markGroupUnread(string $notification, Request $request): RedirectResponse
+    {
+        $this->markActivityGroupUnread->handle($request->user(), $notification);
+
+        return redirect()->back();
+    }
+
+    /** Mark a For you row done: it leaves the inbox for Done. */
+    public function archiveGroup(string $notification, Request $request): RedirectResponse
+    {
+        $this->archiveActivityGroup->handle($request->user(), $notification);
+
+        return redirect()->back();
+    }
+
+    /** Put a For you row the person marked done back in their inbox. */
+    public function restoreGroup(string $notification, Request $request): RedirectResponse
+    {
+        $this->restoreActivityGroup->handle($request->user(), $notification);
+
+        return redirect()->back();
+    }
+
+    /** Put a For you row off until a time, or bring it back now. */
+    public function remindGroup(string $notification, RemindActivityGroupData $data, Request $request): RedirectResponse
+    {
+        $this->remindActivityGroup->handle($request->user(), $notification, $data);
 
         return redirect()->back();
     }

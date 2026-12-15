@@ -8,7 +8,7 @@ export interface IForYouProjectLinksProps {
     projects: TForYouProjectCount[];
 }
 
-/** The projects the person has open todos in, each opening For you on it. */
+/** The projects with tasks in the person's inbox, each opening the inbox on it. */
 export function ForYouProjectLinks({ projects }: IForYouProjectLinksProps) {
     if (projects.length === 0) {
         return null;
@@ -19,7 +19,7 @@ export function ForYouProjectLinks({ projects }: IForYouProjectLinksProps) {
             {projects.map((project) => (
                 <ForYouPanelLink
                     key={project.public_id}
-                    view="everything"
+                    view="inbox"
                     project={project.public_id}
                     count={project.count}
                     leading={

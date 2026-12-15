@@ -12,6 +12,8 @@ use App\Actions\ProjectFile\UploadProjectFile;
 use App\Actions\ProjectFile\UploadProjectFileVersion;
 use App\Actions\Routine\Helpers\CarryOutRoutineProposal;
 use App\Actions\Routine\Helpers\RecordRoutineEmail;
+use App\Actions\Tag\Data\SyncTaskTagsData;
+use App\Actions\Tag\SyncTaskTags;
 use App\Actions\Task\ChangeTaskStatus;
 use App\Actions\Task\ChangeTaskType;
 use App\Actions\Task\CreateSubtask;
@@ -74,6 +76,7 @@ class CarryOutAgentAction
         private readonly UpdateTask $updateTask,
         private readonly ChangeTaskType $changeTaskType,
         private readonly SyncTaskAssignees $syncTaskAssignees,
+        private readonly SyncTaskTags $syncTaskTags,
         private readonly ResolveTaskViewContainer $resolveTaskViewContainer,
     ) {}
 
@@ -232,11 +235,11 @@ class CarryOutAgentAction
 
     /**
      * Apply each task's changes through the actions people use: the type (`ChangeTaskType`), the
-     * priority and due date (`UpdateTask`), the assignee (`SyncTaskAssignees`, as the only one, or
-     * nobody) and the status last (`ChangeTaskStatus`), each checked against what the actor may do
-     * now. The caller's transaction makes it all or nothing.
+     * task details (`UpdateTask`), the tags (`SyncTaskTags`), the assignees (`SyncTaskAssignees`)
+     * and the status last (`ChangeTaskStatus`), each checked against what the actor may do now.
+     * The caller's transaction makes it all or nothing.
      *
-     * @param  list<array{task: array{id: int, title: string}, fields: list<array{field: string, value: int|string|null}>}>  $changes
+     * @param  list<array{task: array{id: int, title: string}, fields: list<array{field: string, value: int|string|array<array-key, mixed>|null}>}>  $changes
      *
      * @throws AuthorizationException when the actor may no longer change one of the tasks
      * @throws ValidationException when a task is gone, or a change no longer fits it
@@ -262,10 +265,34 @@ class CarryOutAgentAction
                 $this->changeTaskType->handle($task, ChangeTaskTypeData::validateAndCreate(['type' => $values[TaskChangeField::Type->value]]), $actor);
             }
 
-            $details = $values->only([TaskChangeField::Priority->value, TaskChangeField::DueDate->value]);
+            $details = $values->only([
+                TaskChangeField::Title->value,
+                TaskChangeField::Description->value,
+                TaskChangeField::Priority->value,
+                TaskChangeField::Roi->value,
+                TaskChangeField::DueDate->value,
+                TaskChangeField::TimeEstimate->value,
+                TaskChangeField::SprintPoints->value,
+            ])->all();
 
-            if ($details->isNotEmpty()) {
-                $this->updateTask->handle($task, UpdateTaskData::validateAndCreate($details->all()), $actor);
+            if ($values->has(TaskChangeField::Team->value)) {
+                $details['team_key'] = $values[TaskChangeField::Team->value];
+            }
+
+            if ($values->has(TaskChangeField::Stakeholders->value)) {
+                $details['stakeholder_emails'] = $this->userEmails(
+                    $task,
+                    (array) $values[TaskChangeField::Stakeholders->value],
+                    'A stakeholder for',
+                );
+            }
+
+            if ($details !== []) {
+                $this->updateTask->handle($task, UpdateTaskData::validateAndCreate($details), $actor);
+            }
+
+            if ($values->has(TaskChangeField::Tags->value)) {
+                $this->syncTags($actor, $task, (array) $values[TaskChangeField::Tags->value]);
             }
 
             if ($values->has(TaskChangeField::Assignee->value)) {
@@ -283,26 +310,78 @@ class CarryOutAgentAction
     }
 
     /**
-     * Make the person or agent the task's only assignee, or leave it with nobody, in the
-     * container the actor sees the task in: its main one, or else a placement (`ResolveTaskViewContainer`).
+     * Sync the task's tags in the container stored with the proposal (falling back to the
+     * container the actor views the task in for older stored approvals).
      *
-     * @throws ValidationException when they left the workspace, or may not be assigned it
+     * @param  array<array-key, mixed>  $stored
+     *
+     * @throws AuthorizationException when the actor can no longer see the task's container
+     * @throws ValidationException when a tag is no longer available in the container
      */
-    private function assign(User $actor, Task $task, mixed $userId): void
+    private function syncTags(User $actor, Task $task, array $stored): void
     {
-        $emails = [];
-
-        if ($userId !== null) {
-            $email = User::query()->whereKey((int) $userId)->value('email')
-                ?? throw ValidationException::withMessages(['approval' => ["The person to assign \"{$task->title}\" to is no longer in this workspace."]]);
-            $emails[] = (string) $email;
+        if (isset($stored['container_public_id']) && is_string($stored['container_public_id'])) {
+            $containerPublicId = $stored['container_public_id'];
+            $tagPublicIds = is_array($stored['tag_public_ids'] ?? null) ? $stored['tag_public_ids'] : [];
+        } else {
+            $container = $this->resolveTaskViewContainer->find($task, $actor)
+                ?? throw new AuthorizationException("You can no longer change \"{$task->title}\".");
+            $containerPublicId = $container->public_id;
+            $tagPublicIds = $stored;
         }
+
+        $this->syncTaskTags->handle($task, SyncTaskTagsData::validateAndCreate([
+            'container_public_id' => $containerPublicId,
+            'tag_public_ids' => array_values(array_map('strval', $tagPublicIds)),
+        ]), $actor);
+    }
+
+    /**
+     * Set the task's assignees (one, several, or nobody) in the container the actor sees the task
+     * in: its main one, or else a placement (`ResolveTaskViewContainer`).
+     *
+     * @throws ValidationException when someone left the workspace, or may not be assigned it
+     */
+    private function assign(User $actor, Task $task, mixed $userIds): void
+    {
+        $ids = match (true) {
+            $userIds === null => [],
+            is_array($userIds) => $userIds,
+            default => [$userIds],
+        };
+
+        $emails = $this->userEmails($task, $ids, 'The person to assign to');
 
         $this->syncTaskAssignees->handle($task, SyncTaskAssigneesData::validateAndCreate([
             'container_public_id' => $this->resolveTaskViewContainer->find($task, $actor)->public_id
                 ?? throw new AuthorizationException("You can no longer change \"{$task->title}\"."),
             'assignee_emails' => $emails,
         ]), $actor);
+    }
+
+    /**
+     * Resolve stored user ids to their current emails, failing if anyone left the workspace.
+     *
+     * @param  array<int, mixed>  $ids
+     * @return list<string>
+     *
+     * @throws ValidationException
+     */
+    private function userEmails(Task $task, array $ids, string $subject): array
+    {
+        $intIds = array_values(array_unique(array_map('intval', $ids)));
+
+        if ($intIds === []) {
+            return [];
+        }
+
+        $found = User::query()->whereKey($intIds)->pluck('email', 'id');
+
+        if ($found->count() !== count($intIds)) {
+            throw ValidationException::withMessages(['approval' => ["{$subject} \"{$task->title}\" is no longer in this workspace."]]);
+        }
+
+        return array_map(fn (int $id): string => (string) $found[$id], $intIds);
     }
 
     /**

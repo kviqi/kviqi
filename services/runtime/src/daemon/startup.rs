@@ -15,6 +15,7 @@ use crate::adapters::claude::Claude;
 use crate::adapters::codex::Codex;
 use crate::adapters::cursor::Cursor;
 use crate::adapters::gemini::Gemini;
+use crate::adapters::opencode::Opencode;
 use crate::adapters::qwen::Qwen;
 use crate::adapters::run::{RUN_DIR_LEFTOVERS, RUN_DIR_PREFIX};
 use crate::adapters::tool::CODING_TIME_LIMIT;
@@ -125,6 +126,7 @@ pub fn connect(
         entry::<Cursor>(adapter, &working_copies, &github_logins),
         entry::<Qwen>(adapter, &working_copies, &github_logins),
         entry::<Antigravity>(adapter, &working_copies, &github_logins),
+        entry::<Opencode>(adapter, &working_copies, &github_logins),
     ]
     .into();
 

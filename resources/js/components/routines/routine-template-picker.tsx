@@ -7,6 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { routineTemplateOutputLabel } from '@/lib/routines';
 
 type TRoutineTemplateData = App.Actions.Routine.Data.RoutineTemplateData;
 
@@ -33,7 +34,7 @@ export function RoutineTemplatePicker({
         <DialogFormField
             label="Start from a template"
             htmlFor="routine-template"
-            hint="Optional. It fills in the name, instructions, skills and schedule, which you can change."
+            hint="Optional. It fills in the name, instructions, skills, schedule, permissions and delivery, which you can change."
         >
             <Select
                 value={pickedKey ?? ''}
@@ -57,7 +58,8 @@ export function RoutineTemplatePicker({
                         <SelectItem key={template.key} value={template.key}>
                             {template.name}
                             <span className="text-muted-foreground">
-                                {template.schedule_description}
+                                {template.schedule_description} ·{' '}
+                                {routineTemplateOutputLabel(template)}
                             </span>
                         </SelectItem>
                     ))}

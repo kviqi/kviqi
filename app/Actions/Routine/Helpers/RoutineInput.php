@@ -2,9 +2,11 @@
 
 namespace App\Actions\Routine\Helpers;
 
+use App\Enums\RoutineDeliveryKind;
 use App\Enums\RoutineTemplate;
 use App\Models\AiRoutine;
 use App\Models\Container;
+use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,16 +24,21 @@ class RoutineInput
      */
     public const array FIELDS = ['agent_public_id', 'name', 'instructions', 'schedule', 'container_public_id', 'skill_names', 'permissions', 'delivery', 'allowed_recipients'];
 
+    public function __construct(
+        private readonly RoutineMail $routineMail,
+    ) {}
+
     /**
-     * A new routine from tool arguments. A template fills the name, instructions, skills and
-     * schedule the arguments leave out; its schedule needs a time zone, and it needs a scope.
+     * A new routine from tool arguments. A template fills the name, instructions, skills,
+     * schedule, permissions and delivery the arguments leave out; its schedule needs a time zone,
+     * and it needs a scope.
      *
      * @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      *
      * @throws ValidationException when the template is unknown, or lacks its scope or time zone
      */
-    public function forNew(array $arguments): array
+    public function forNew(array $arguments, ?User $owner = null): array
     {
         $template = $this->template($arguments);
 
@@ -46,8 +53,8 @@ class RoutineInput
             'schedule' => $arguments['schedule'] ?? ($template === null ? null : $this->templateSchedule($arguments, $template)),
             'container_public_id' => $arguments['scope'] ?? null,
             'skill_names' => $arguments['skills'] ?? ($template === null ? null : [$template->skillName()]),
-            'permissions' => $arguments['permissions'] ?? null,
-            'delivery' => $arguments['delivery'] ?? null,
+            'permissions' => $this->templatePermissions($arguments, $template),
+            'delivery' => $this->templateDelivery($arguments, $template, $owner),
             'allowed_recipients' => $arguments['allowed_recipients'] ?? null,
         ], fn (mixed $value): bool => $value !== null && $value !== '');
     }
@@ -157,5 +164,53 @@ class RoutineInput
         }
 
         return $template->schedule($timezone)->toStored();
+    }
+
+    /**
+     * Permissions from the template merged with any explicit overrides in the arguments.
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    private function templatePermissions(array $arguments, ?RoutineTemplate $template): mixed
+    {
+        if ($template === null) {
+            return $arguments['permissions'] ?? null;
+        }
+
+        $defaults = $template->permissions()->toStored();
+
+        if (! array_key_exists('permissions', $arguments) || $arguments['permissions'] === null) {
+            return $defaults;
+        }
+
+        return is_array($arguments['permissions'])
+            ? [...$defaults, ...$arguments['permissions']]
+            : $arguments['permissions'];
+    }
+
+    /**
+     * Delivery from the arguments, or the template's suggested email delivery to the owner when
+     * mail is available (falling back to inbox otherwise).
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    private function templateDelivery(array $arguments, ?RoutineTemplate $template, ?User $owner): mixed
+    {
+        if (array_key_exists('delivery', $arguments) && $arguments['delivery'] !== null) {
+            return $arguments['delivery'];
+        }
+
+        if ($template === null || $template->deliveryKind() !== RoutineDeliveryKind::Email) {
+            return null;
+        }
+
+        if ($owner === null || blank($owner->email) || ! $this->routineMail->isAvailable((int) $owner->stack_id)) {
+            return null;
+        }
+
+        return [
+            'kind' => RoutineDeliveryKind::Email->value,
+            'addresses' => [$owner->email],
+        ];
     }
 }

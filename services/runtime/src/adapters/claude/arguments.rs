@@ -4,7 +4,7 @@ use kviqi_api::generated::agent_runtime::RunManifestData;
 
 use super::permissions::Profile;
 use crate::adapters::gateway::GatewayAccess;
-use crate::adapters::prompt::{PromptTools, build_system_prompt};
+use crate::adapters::prompt::build_system_prompt;
 use crate::adapters::tool::SkillPlugin;
 use crate::adapters::workspace::{Commands, Workspace};
 use crate::types::as_text;
@@ -61,9 +61,7 @@ pub fn build_arguments(
             "--append-system-prompt={}",
             build_system_prompt(
                 manifest,
-                gateway.map(|gateway| PromptTools {
-                    can_comment: gateway.can_comment
-                }),
+                gateway.map(|gateway| gateway.prompt_tools),
                 workspace,
                 Commands::Exact,
             )

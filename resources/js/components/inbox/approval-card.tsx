@@ -48,7 +48,10 @@ export function ApprovalCard({
             ) : null}
 
             {approval.task_changes ? (
-                <ApprovalTaskChanges taskChanges={approval.task_changes} />
+                <ApprovalTaskChanges
+                    taskChanges={approval.task_changes}
+                    isPending={approval.status === 'pending'}
+                />
             ) : approval.routine ? (
                 <ApprovalProposedRoutine
                     routine={approval.routine}

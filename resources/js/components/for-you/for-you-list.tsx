@@ -1,116 +1,89 @@
-import { router } from '@inertiajs/react';
-import { ForYouLineRow } from '@/components/for-you/for-you-line-row';
-import { ForYouNeedsCard } from '@/components/for-you/for-you-needs-card';
-import { ForYouSection } from '@/components/for-you/for-you-section';
-import { ForYouTodoList } from '@/components/for-you/for-you-todo-list';
-import { Button } from '@/components/ui/button';
-import { lineItemKey, todoItemKey } from '@/lib/for-you';
-import type { TForYouData, TForYouView } from '@/lib/for-you';
-import { archiveAll } from '@/routes/activity';
-
-/** What the tray above the list shows. */
-export type TForYouShow = 'all' | 'todos' | 'updates';
-
-/** Views whose todos are grouped by when they are due. */
-const GROUPED_VIEWS: TForYouView[] = ['everything', 'unread', 'today'];
+import { ForYouGroupRow } from '@/components/for-you/for-you-group-row';
+import { FOR_YOU_ROW_COLUMNS } from '@/components/for-you/for-you-row';
+import { ForYouTodoRow } from '@/components/for-you/for-you-todo-row';
+import type { IUseForYouActionsReturn } from '@/hooks/use-for-you-actions';
+import { groupItemKey, todoItemKey } from '@/lib/for-you';
+import type { TForYouGroup, TForYouView, TTodoData } from '@/lib/for-you';
+import { cn } from '@/lib/utils';
 
 export interface IForYouListProps {
-    data: TForYouData;
+    groups: TForYouGroup[];
+    todos: TTodoData[];
     view: TForYouView;
-    show: TForYouShow;
     selectedKey: string | null;
     busyTodoId: string | null;
     onSelect(key: string): void;
-    onToggleTodo(entry: TForYouData['todos'][number]): void;
+    onToggleTodo(todo: TTodoData): void;
+    actions: IUseForYouActionsReturn;
+}
+
+function ListHeader({ label, time }: { label: string; time: string }) {
+    return (
+        <div className="flex h-8 items-center gap-2 border-y bg-muted/40 pr-2 pl-3 text-[11.5px] font-medium text-muted-foreground md:pl-4">
+            <span className={cn(FOR_YOU_ROW_COLUMNS, 'min-w-0 flex-1')}>
+                <span />
+                <span>{label}</span>
+                <span className="hidden md:block">Latest</span>
+                <span className="hidden md:block">Project</span>
+            </span>
+            <span className="min-w-[92px] text-right">{time}</span>
+        </div>
+    );
 }
 
 /**
- * The page's list: what waits on the person, their todos, then updates that
- * are only to read. Each part shows only when it has something in it.
+ * The open list as slim rows under one header: tasks that changed, newest
+ * change first, then todos. Read and new rows stay mixed in time order.
  */
 export function ForYouList({
-    data,
+    groups,
+    todos,
     view,
-    show,
     selectedKey,
     busyTodoId,
     onSelect,
     onToggleTodo,
+    actions,
 }: IForYouListProps) {
-    const showsTodoParts = show !== 'updates';
-    const showsUpdates = show !== 'todos' && data.updates.length > 0;
-    const canClearUpdates = view !== 'cleared';
-
     return (
-        <div className="flex flex-col gap-5">
-            {showsTodoParts && data.needs.length > 0 ? (
-                <ForYouSection
-                    title="Needs you"
-                    count={data.needs.length}
-                    isUrgent
-                >
-                    <ul className="flex flex-col gap-2">
-                        {data.needs.map((line) => (
-                            <ForYouNeedsCard
-                                key={line.id}
-                                line={line}
-                                isSelected={selectedKey === lineItemKey(line)}
-                                onSelect={() => onSelect(lineItemKey(line))}
+        <div className="-mx-4 flex flex-col gap-6 md:-mx-7">
+            {groups.length > 0 ? (
+                <section aria-label="Tasks">
+                    <ListHeader
+                        label="Task"
+                        time={view === 'later' ? 'Back' : 'Updated'}
+                    />
+                    <ul>
+                        {groups.map((group) => (
+                            <ForYouGroupRow
+                                key={groupItemKey(group)}
+                                group={group}
+                                view={view}
+                                isSelected={selectedKey === groupItemKey(group)}
+                                onSelect={() => onSelect(groupItemKey(group))}
+                                actions={actions}
                             />
                         ))}
                     </ul>
-                </ForYouSection>
+                </section>
             ) : null}
-
-            {showsTodoParts && data.todos.length > 0 ? (
-                <ForYouTodoList
-                    todos={data.todos}
-                    isGrouped={GROUPED_VIEWS.includes(view)}
-                    selectedKey={selectedKey}
-                    busyId={busyTodoId}
-                    onSelect={(entry) => onSelect(todoItemKey(entry))}
-                    onToggle={onToggleTodo}
-                />
-            ) : null}
-
-            {showsUpdates ? (
-                <ForYouSection
-                    title={view === 'cleared' ? 'Cleared' : 'Updates'}
-                    count={data.updates.length}
-                    action={
-                        canClearUpdates ? (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11 text-muted-foreground md:min-h-8"
-                                onClick={() =>
-                                    router.post(
-                                        archiveAll.url(),
-                                        {
-                                            ids: data.updates.map(
-                                                (line) => line.id,
-                                            ),
-                                        },
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                Clear all
-                            </Button>
-                        ) : null
-                    }
-                >
-                    <ul className="space-y-0.5">
-                        {data.updates.map((line) => (
-                            <ForYouLineRow
-                                key={line.id}
-                                line={line}
-                                isSelected={selectedKey === lineItemKey(line)}
-                                onSelect={() => onSelect(lineItemKey(line))}
+            {todos.length > 0 ? (
+                <section aria-label="Todos">
+                    <ListHeader label="Todo" time="When" />
+                    <ul>
+                        {todos.map((todo) => (
+                            <ForYouTodoRow
+                                key={todo.public_id}
+                                todo={todo}
+                                isSelected={selectedKey === todoItemKey(todo)}
+                                isBusy={busyTodoId === todo.public_id}
+                                onSelect={() => onSelect(todoItemKey(todo))}
+                                onToggle={() => onToggleTodo(todo)}
+                                actions={actions}
                             />
                         ))}
                     </ul>
-                </ForYouSection>
+                </section>
             ) : null}
         </div>
     );

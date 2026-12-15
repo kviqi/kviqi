@@ -7,6 +7,7 @@ use App\Actions\Bookmark\ListBookmarks;
 use App\Actions\Container\Helpers\LoadSidebarContainers;
 use App\Actions\Container\ListSidebarContainers;
 use App\Actions\Conversation\CountUnreadMessages;
+use App\Actions\ForYou\CountForYou;
 use App\Actions\Navigation\ListNavigationStatusSets;
 use App\Actions\Todo\GetNextTodo;
 use App\Actions\User\Data\MeStackData;
@@ -25,6 +26,7 @@ class HandleInertiaRequests extends Middleware
         private readonly GetNextTodo $getNextTodo,
         private readonly ListAssignableAgents $listAssignableAgents,
         private readonly CountUnreadMessages $countUnreadMessages,
+        private readonly CountForYou $countForYou,
         private readonly ListBookmarks $listBookmarks,
         private readonly LoadSidebarContainers $loadSidebarContainers,
     ) {}
@@ -104,8 +106,9 @@ class HandleInertiaRequests extends Middleware
             'next_todo' => $user !== null && $user->hasStack()
                 ? fn () => $this->getNextTodo->handle($user)
                 : null,
+            // The tasks in the For you inbox with something new, however many lines each has.
             'activity_unread_count' => $user !== null && $user->hasStack()
-                ? fn () => $user->unreadNotifications()->count()
+                ? fn () => $this->countForYou->countNew($user)
                 : 0,
             'inbox_unread_count' => $user !== null && $user->hasStack()
                 ? fn () => $this->countUnreadMessages->handle($user, $awaitingApprovalIdsOf($user))

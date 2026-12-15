@@ -6,7 +6,7 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * A project the person has open todos in, and how many.
+ * A project with tasks in the person's For you inbox, and how many.
  */
 #[TypeScript]
 class ForYouProjectCountData extends Data

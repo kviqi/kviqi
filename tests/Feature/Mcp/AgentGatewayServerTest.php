@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\AgentApproval\ApproveAgentAction;
 use App\Actions\AgentApproval\Helpers\CanonicalAgentAction;
 use App\Actions\AgentApproval\ProposeAgentAction;
 use App\Actions\AgentFollowUp\Data\ScheduleAgentFollowUpData;
@@ -21,10 +22,14 @@ use App\Mcp\Tools\GetContainer;
 use App\Mcp\Tools\GetProject;
 use App\Mcp\Tools\GetProjectFile;
 use App\Mcp\Tools\GetTask;
+use App\Mcp\Tools\ListContainers;
 use App\Mcp\Tools\ListProjectFiles;
 use App\Mcp\Tools\ListSubtasks;
+use App\Mcp\Tools\ListTags;
 use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\ProposeSubtasks;
+use App\Mcp\Tools\ProposeTaskChanges;
 use App\Mcp\Tools\ProposeTasks;
 use App\Mcp\Tools\ReadConversation;
 use App\Mcp\Tools\ReadProjectFile;
@@ -1071,5 +1076,120 @@ describe('project files on the gateway', function (): void {
             expect($routine->toolModes()[$tool->value])->toBe(RoutinePermission::DoIt->value);
             expect($planning->toolMode($tool))->toBe(RoutinePermission::DoIt);
         }
+    });
+});
+
+describe('listing containers, tasks and tags on the gateway', function (): void {
+    it('lists only reachable containers, tasks and tags', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $invited = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        $hidden = gatewayContainer($fixture, ContainerVisibility::Invited);
+        $invitedTask = gatewayTaskIn($invited, ['title' => 'Invited task']);
+        $hiddenTask = gatewayTaskIn($hidden, ['title' => 'Hidden task']);
+        $stackTag = Tag::factory()->for($fixture['stack'])->create(['container_id' => null, 'name' => 'Global', 'normalized_name' => 'global']);
+        $projectTag = Tag::factory()->for($fixture['stack'])->for($invited['container'])->create(['name' => 'Launch', 'normalized_name' => 'launch']);
+        Tag::factory()->for($fixture['stack'])->for($hidden['container'])->create(['name' => 'Secret', 'normalized_name' => 'secret']);
+        gatewayRunInDirectConversation($fixture);
+
+        $containers = AgentGatewayServer::tool(ListContainers::class, [])->assertOk();
+        $containers->assertSee($invited['container']->public_id)->assertDontSee($hidden['container']->public_id);
+
+        $tasks = AgentGatewayServer::tool(ListTasks::class, ['container' => $invited['container']->public_id])->assertOk();
+        $tasks->assertSee($invitedTask->public_id)->assertDontSee($hiddenTask->public_id);
+
+        AgentGatewayServer::tool(ListTasks::class, ['container' => $hidden['container']->public_id])
+            ->assertHasErrors(["No container {$hidden['container']->public_id} is visible to this run."]);
+
+        $tags = AgentGatewayServer::tool(ListTags::class, ['container' => $invited['container']->public_id])->assertOk();
+        $tags->assertSee($stackTag->public_id)->assertSee($projectTag->public_id)->assertDontSee('Secret');
+
+        AgentGatewayServer::tool(ListTags::class, ['container' => $hidden['container']->public_id])
+            ->assertHasErrors(["No container {$hidden['container']->public_id} is visible to this run."]);
+    });
+});
+
+describe('acting on tasks from a project channel or direct inbox chat', function (): void {
+    it('proposes comments, subtasks, status changes and edits on tasks in the channel\'s project, refusing other projects', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $other = gatewayContainer($fixture, ContainerVisibility::Stack);
+        $otherTask = gatewayTaskIn($other, ['title' => 'In another project']);
+        $channel = Conversation::factory()->channel($fixture['requester'], $fixture['agent']->user)->create([
+            'container_id' => $fixture['container']->id,
+        ]);
+        $fixture['run']->update(['conversation_id' => $channel->id]);
+        actForGatewayRun($fixture);
+
+        AgentGatewayServer::tool(AddTaskComment::class, ['task' => $fixture['task']->public_id, 'body' => 'Checking in'])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+        AgentGatewayServer::tool(ProposeSubtasks::class, ['task' => $fixture['task']->public_id, 'subtasks' => [['title' => 'First step']]])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+        AgentGatewayServer::tool(ChangeTaskStatus::class, ['task' => $fixture['task']->public_id, 'status' => $fixture['done']->name])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+        AgentGatewayServer::tool(ProposeTaskChanges::class, ['changes' => [['task' => $fixture['task']->public_id, 'description' => 'Updated spec.']]])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+
+        // A stack-wide container outside this channel's project is readable, not writable.
+        AgentGatewayServer::tool(AddTaskComment::class, ['task' => $otherTask->public_id, 'body' => 'Outside'])
+            ->assertHasErrors(["No task {$otherTask->public_id} is visible to this run."]);
+        AgentGatewayServer::tool(ProposeTaskChanges::class, ['changes' => [['task' => $otherTask->public_id, 'title' => 'No']]])
+            ->assertHasErrors(["No task {$otherTask->public_id} is visible to this run."]);
+    });
+
+    it('proposes task changes and comments on any visible project task from a direct inbox chat', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $invited = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        $invitedTask = gatewayTaskIn($invited, ['title' => 'In invited project']);
+        $hidden = gatewayContainer($fixture, ContainerVisibility::Invited);
+        $hiddenTask = gatewayTaskIn($hidden, ['title' => 'Hidden']);
+        gatewayRunInDirectConversation($fixture);
+
+        AgentGatewayServer::tool(AddTaskComment::class, ['task' => $invitedTask->public_id, 'body' => 'Draft note'])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+        AgentGatewayServer::tool(ProposeTaskChanges::class, ['changes' => [['task' => $invitedTask->public_id, 'title' => 'Renamed']]])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+
+        AgentGatewayServer::tool(ProposeTaskChanges::class, ['changes' => [['task' => $hiddenTask->public_id, 'title' => 'No']]])
+            ->assertHasErrors(["No task {$hiddenTask->public_id} is visible to this run."]);
+    });
+
+    it('uses the secondary project\'s local tags when proposing tag changes from that project\'s channel', function (): void {
+        $fixture = agentGatewayFixture(['task_id' => null]);
+        $secondary = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        TaskContainerPlacement::factory()->for($fixture['task'])->for($secondary['container'])->for($secondary['open'], 'status')->create();
+        $mainTag = Tag::factory()->for($fixture['stack'])->for($fixture['container'])->create(['name' => 'MainOnly', 'normalized_name' => 'mainonly']);
+        $secondaryTag = Tag::factory()->for($fixture['stack'])->for($secondary['container'])->create(['name' => 'SprintTag', 'normalized_name' => 'sprinttag']);
+        $fixture['task']->tags()->attach($mainTag->id);
+
+        $channel = Conversation::factory()->channel($fixture['requester'], $fixture['agent']->user)->create([
+            'container_id' => $secondary['container']->id,
+        ]);
+        $fixture['run']->update(['conversation_id' => $channel->id]);
+        actForGatewayRun($fixture);
+
+        AgentGatewayServer::tool(ListTags::class, ['container' => $secondary['container']->public_id])
+            ->assertOk()
+            ->assertSee($secondaryTag->public_id);
+
+        AgentGatewayServer::tool(ProposeTaskChanges::class, [
+            'changes' => [['task' => $fixture['task']->public_id, 'tags' => ['SprintTag']]],
+        ])->assertOk()->assertStructuredContentPath('status', 'pending');
+
+        $approval = AiApproval::query()->where('run_id', $fixture['run']->id)->sole();
+        expect($approval->action['changes'][0]['fields'][0]['value'])->toBe([
+            'container_public_id' => $secondary['container']->public_id,
+            'tag_public_ids' => [$secondaryTag->public_id],
+        ]);
+
+        app(ApproveAgentAction::class)->handle($fixture['requester'], $approval);
+
+        // Secondary project tag is attached while the main project's local tag stays intact.
+        expect($fixture['task']->fresh('tags')->tags->pluck('id')->all())
+            ->toEqualCanonicalizing([$mainTag->id, $secondaryTag->id]);
     });
 });

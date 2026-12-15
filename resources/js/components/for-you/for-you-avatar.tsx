@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export interface IForYouAvatarProps {
     name: string | null;
     isAgent: boolean;
-    size?: 'default' | 'lg';
+    size?: 'sm' | 'default' | 'lg';
 }
 
 /**
@@ -23,7 +23,10 @@ export function ForYouAvatar({
             className={cn(
                 'shrink-0',
                 isAgent ? 'rounded-[9px]' : 'rounded-full',
-                size === 'lg' ? 'size-10 text-[13px]' : 'size-8 text-xs',
+                size === 'lg' && 'size-10 text-[13px]',
+                size === 'default' && 'size-8 text-xs',
+                size === 'sm' && 'size-5 text-[9px]',
+                size === 'sm' && isAgent && 'rounded-[6px]',
             )}
         />
     );

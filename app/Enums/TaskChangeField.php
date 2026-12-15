@@ -11,9 +11,17 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 enum TaskChangeField: string
 {
+    case Title = 'title';
+    case Description = 'description';
     case Type = 'type';
     case Priority = 'priority';
+    case Roi = 'roi';
     case DueDate = 'due_date';
+    case TimeEstimate = 'time_estimate_minutes';
+    case SprintPoints = 'sprint_points';
+    case Team = 'team';
+    case Tags = 'tags';
     case Assignee = 'assignee';
+    case Stakeholders = 'stakeholders';
     case Status = 'status';
 }

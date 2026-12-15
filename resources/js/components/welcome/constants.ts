@@ -20,9 +20,10 @@ export const AGENT_TOOLS = [
     'antigravity',
     'gemini',
     'qwen',
+    'opencode',
 ].map(agentToolLabel);
 
-/** "Claude Code, Codex, Cursor, Antigravity, Gemini CLI or Qwen Code". */
+/** "Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Qwen Code or opencode". */
 export const TOOL_LIST = new Intl.ListFormat('en', {
     type: 'disjunction',
 }).format(AGENT_TOOLS);

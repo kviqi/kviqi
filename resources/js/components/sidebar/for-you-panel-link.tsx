@@ -12,18 +12,21 @@ export interface IForYouPanelLinkProps {
     icon?: LucideIcon;
     leading?: ReactNode;
     count?: number;
+    /** After the count, such as "new". */
+    countLabel?: string;
     /** A warm badge for the count, for what waits on the person. */
     isUrgent?: boolean;
     children: ReactNode;
 }
 
-/** One For you view in the panel, with how much it holds. */
+/** One For you list in the panel, with how much it holds. */
 export function ForYouPanelLink({
     view,
     project = null,
     icon,
     leading,
     count,
+    countLabel,
     isUrgent = false,
     children,
 }: IForYouPanelLinkProps) {
@@ -54,7 +57,7 @@ export function ForYouPanelLink({
                                       : 'text-sidebar-muted',
                             )}
                         >
-                            {count}
+                            {countLabel ? `${count} ${countLabel}` : count}
                         </span>
                     ) : null
                 }

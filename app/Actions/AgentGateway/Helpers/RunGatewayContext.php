@@ -164,12 +164,20 @@ class RunGatewayContext extends ToolAccess
 
     /**
      * Whether the run may save a file in this container (`save_project_file`): one it can reach
-     * (`allowedContainerIds()`) and may write in (`AiRun::writableContainerIds()`).
+     * (`allowedContainerIds()`) and may write in (`AiRun::writableContainerIds()`), or any
+     * reachable container when a run without its own grant `answersPrivately()`.
      */
     public function canSaveFileIn(Container $container): bool
     {
-        return in_array((int) $container->id, $this->allowedContainerIds(), true)
-            && in_array((int) $container->id, $this->run()->writableContainerIds(), true);
+        if (! in_array((int) $container->id, $this->allowedContainerIds(), true)) {
+            return false;
+        }
+
+        if (! $this->run()->hasOwnGrant() && $this->answersPrivately()) {
+            return true;
+        }
+
+        return in_array((int) $container->id, $this->run()->writableContainerIds(), true);
     }
 
     /**
@@ -284,9 +292,12 @@ class RunGatewayContext extends ToolAccess
     }
 
     /**
-     * A run writes only on its own task, the tasks the conversation it answers in is about
-     * (`AiRun::attachedTaskIds()`), or a subtask of one. A run with its own grant writes only on
-     * tasks in its scope, and on none without one.
+     * A run writes on its own task, the tasks the conversation it answers in is about
+     * (`AiRun::attachedTaskIds()`), their subtasks, any task in the container its conversation
+     * belongs to (a project channel or container chat), and any reachable task when it answers
+     * privately in the requester's direct inbox conversation (`modeOn()` still asks first on
+     * every task other than the run's own task and its subtasks). A run with its own grant
+     * writes only on tasks in its scope, and on none without one.
      */
     protected function canWriteOn(Task $task): bool
     {
@@ -296,14 +307,24 @@ class RunGatewayContext extends ToolAccess
             return $run->scope_container_id !== null && $task->isPlacedIn((int) $run->scope_container_id);
         }
 
+        if ($this->answersPrivately()) {
+            return true;
+        }
+
         $writableTaskIds = $run->attachedTaskIds();
 
         if ($run->task_id !== null) {
             $writableTaskIds = [(int) $run->task_id, ...$writableTaskIds];
         }
 
-        return in_array((int) $task->id, $writableTaskIds, true)
-            || ($task->parent_task_id !== null && in_array((int) $task->parent_task_id, $writableTaskIds, true));
+        if (in_array((int) $task->id, $writableTaskIds, true)
+            || ($task->parent_task_id !== null && in_array((int) $task->parent_task_id, $writableTaskIds, true))) {
+            return true;
+        }
+
+        $conversationContainerId = $run->conversationContainerId();
+
+        return $conversationContainerId !== null && $task->isPlacedIn($conversationContainerId);
     }
 
     protected function audience(): string

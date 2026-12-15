@@ -2,7 +2,7 @@
 
 namespace App\Mcp\Tools\Personal;
 
-use App\Actions\Activity\ArchiveActivity;
+use App\Actions\Activity\ArchiveActivityGroup;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('clear_notification')]
-#[Description('Clear one of your notifications from the For you page, marking it read. It stays in Cleared. Use the id list_for_you gives.')]
+#[Description('Mark a row of your For you inbox done: every notification about its task is cleared, read, and moves to Done. Use the key list_for_you gives a row, or any notification id in it.')]
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsIdempotent]
@@ -28,15 +28,15 @@ class ClearNotification extends PersonalTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'notification' => $schema->string()->description('The notification id.')->required(),
+            'notification' => $schema->string()->description('The row\'s key, or a notification id.')->required(),
         ];
     }
 
-    public function handle(Request $request, ArchiveActivity $archiveActivity): ResponseFactory
+    public function handle(Request $request, ArchiveActivityGroup $archiveActivityGroup): ResponseFactory
     {
         $request->validate(['notification' => ['required', 'string', 'max:64']]);
 
-        $archiveActivity->handle($this->person(), $request->get('notification'));
+        $archiveActivityGroup->handle($this->person(), $request->get('notification'));
 
         return Response::structured(['cleared' => true]);
     }

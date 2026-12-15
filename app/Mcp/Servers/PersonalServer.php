@@ -8,9 +8,12 @@ use App\Mcp\Tools\GetContainer;
 use App\Mcp\Tools\GetProject;
 use App\Mcp\Tools\GetProjectFile;
 use App\Mcp\Tools\GetTask;
+use App\Mcp\Tools\ListContainers;
 use App\Mcp\Tools\ListProjectFiles;
 use App\Mcp\Tools\ListSubtasks;
+use App\Mcp\Tools\ListTags;
 use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\Personal\AddBookmark;
 use App\Mcp\Tools\Personal\AddConnection;
 use App\Mcp\Tools\Personal\AddRepository;
@@ -65,7 +68,6 @@ use App\Mcp\Tools\Personal\ListApprovals;
 use App\Mcp\Tools\Personal\ListBookmarks;
 use App\Mcp\Tools\Personal\ListChats;
 use App\Mcp\Tools\Personal\ListConnections;
-use App\Mcp\Tools\Personal\ListContainers;
 use App\Mcp\Tools\Personal\ListConversations;
 use App\Mcp\Tools\Personal\ListForYou;
 use App\Mcp\Tools\Personal\ListMembers;
@@ -77,15 +79,16 @@ use App\Mcp\Tools\Personal\ListRoutineTemplates;
 use App\Mcp\Tools\Personal\ListRuntimes;
 use App\Mcp\Tools\Personal\ListSkills;
 use App\Mcp\Tools\Personal\ListStatusSets;
-use App\Mcp\Tools\Personal\ListTasks;
 use App\Mcp\Tools\Personal\ListTeams;
 use App\Mcp\Tools\Personal\ListTodos;
+use App\Mcp\Tools\Personal\MarkNotificationRead;
 use App\Mcp\Tools\Personal\MoveTask;
 use App\Mcp\Tools\Personal\PauseRoutine;
 use App\Mcp\Tools\Personal\PostMessage;
 use App\Mcp\Tools\Personal\ReadApprovalFile;
 use App\Mcp\Tools\Personal\ReadConversation;
 use App\Mcp\Tools\Personal\RefreshConnectionTools;
+use App\Mcp\Tools\Personal\RemindMeLater;
 use App\Mcp\Tools\Personal\RemoveBookmark;
 use App\Mcp\Tools\Personal\RemoveMember;
 use App\Mcp\Tools\Personal\RenameProjectFile;
@@ -162,6 +165,7 @@ class PersonalServer extends Server
         GetStandup::class,
         RunStandup::class,
         ListContainers::class,
+        ListTags::class,
         GetContainer::class,
         GetProject::class,
         ListProjectFiles::class,
@@ -204,6 +208,8 @@ class PersonalServer extends Server
         CompleteTodo::class,
         ReopenTodo::class,
         ListForYou::class,
+        MarkNotificationRead::class,
+        RemindMeLater::class,
         ClearNotification::class,
         GetNotificationSettings::class,
         UpdateNotificationSettings::class,

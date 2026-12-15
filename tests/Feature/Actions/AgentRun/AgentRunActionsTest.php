@@ -37,6 +37,7 @@ describe('CreateAgentRun action', function (): void {
         expect($run->requested_by)->toBe($fixture['user']->id);
         expect($run->runtime_id)->toBe($agent->runtime_id);
         expect($run->agent_snapshot['tool'])->toBe('pretend');
+        expect($run->agent_snapshot['shared'])->toBeFalse();
     });
 
     it('tells the stack the run\'s task and agent, and that the agent started working', function (): void {

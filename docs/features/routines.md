@@ -13,7 +13,7 @@ Open **Routines** in the sidebar and choose **New routine**, use the `create_rou
 - **May do:** for each of Comment, Tasks, Statuses, Chat and Files: **Off**, **Ask first** (it becomes an approval card for you) or **Do it** (done straight away). Comment, Tasks, Statuses and Files need a scope. Files lets the agent save Markdown and text files, such as a weekly report, to the scope's Files.
 - **Delivers to:** your inbox (your conversation with the agent), a chat or channel you're in, a task's comments, or email addresses.
 
-Start from a template if you like: *Weekly project status*, *Daily stale tasks*, *Tasks waiting for review* or *Weekly finished work*. Each comes with a built-in skill that says how to do the job; a workspace, project or agent skill with the same name wins over it.
+Start from a template if you like: *Weekly project status*, *Daily project standup* (emailed to you), *Weekly report to files* (saves a Markdown report to project Files), *Project chat to tasks* (turns chat action items into proposed tasks), *Overdue task check-in* (proposes comments on overdue tasks), *Daily stale tasks*, *Tasks waiting for review* or *Weekly finished work*. Each comes with a built-in skill that says how to do the job (a workspace, project or agent skill with the same name wins over it), plus a suggested schedule, delivery and safe **Ask first** permissions you can adjust.
 
 At most 10 active routines per person and 50 per stack.
 

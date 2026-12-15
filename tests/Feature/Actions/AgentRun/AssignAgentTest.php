@@ -143,7 +143,7 @@ describe('assigning a task to an agent', function (): void {
 });
 
 describe('an agent finishing its work', function (): void {
-    it('comments its answer and gives you a todo', function (): void {
+    it('comments its answer and tells you on For you, with no todo', function (): void {
         $fixture = agentTaskFixture();
         syncAssignees($fixture, [$fixture['agent']->user->email]);
 
@@ -153,9 +153,8 @@ describe('an agent finishing its work', function (): void {
         expect($comment->body)->toBe('Use Postgres.');
         expect($comment->user_id)->toBe($fixture['agent']->user_id);
 
-        $todo = Todo::query()->where('user_id', $fixture['user']->id)->sole();
-        expect($todo->task_comment_id)->toBe($comment->id);
-        expect($todo->title)->toBe('Frank on: Pick a database');
+        expect(Todo::query()->where('user_id', $fixture['user']->id)->count())->toBe(0);
+        expect($fixture['user']->notifications()->sole()->data['title'])->toBe('Frank finished Pick a database');
     });
 
     it('says so on the task when it fails', function (): void {
@@ -226,8 +225,7 @@ describe('keeping agent work tidy', function (): void {
 
         finishRun($fixture, AgentRunStatus::Succeeded, 'Use Postgres.');
 
-        $todo = Todo::query()->where('user_id', $fixture['user']->id)->sole();
-        expect(mb_strlen($todo->title))->toBe(255);
+        expect(TaskComment::query()->where('task_id', $fixture['task']->id)->sole()->body)->toBe('Use Postgres.');
     });
 
     it('does not fail the daemon when posting a result goes wrong', function (): void {

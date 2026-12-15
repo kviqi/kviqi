@@ -218,6 +218,24 @@ class AiRun extends Model
     }
 
     /**
+     * The container the run's conversation belongs to (a channel's project, or a chat's project,
+     * sprint or list), or null when the run answers in none or in a conversation without one.
+     */
+    public function conversationContainerId(): ?int
+    {
+        if ($this->conversation_id === null) {
+            return null;
+        }
+
+        $containerId = Conversation::query()
+            ->withoutGlobalScope('stack')
+            ->whereKey($this->conversation_id)
+            ->value('container_id');
+
+        return $containerId === null ? null : (int) $containerId;
+    }
+
+    /**
      * The containers that are the run's own: its task's main container and its other placements
      * (a deleted task gives none), the container its conversation belongs to (a channel's project,
      * or a chat's project, sprint or list), the containers holding the tasks that conversation is

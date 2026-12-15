@@ -32,7 +32,7 @@ class ProposeRoutine extends AgentGatewayTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'template' => $schema->string()->enum(array_column(RoutineTemplate::cases(), 'value'))->description('Start from a template: it fills the name, instructions, skills and schedule you leave out. Templates need a scope.'),
+            'template' => $schema->string()->enum(array_column(RoutineTemplate::cases(), 'value'))->description('Start from a template: it fills the name, instructions, skills, schedule, permissions and delivery you leave out. Templates need a scope.'),
             'timezone' => $schema->string()->description('With a template and no schedule: the IANA time zone for its schedule, such as "Europe/Copenhagen".'),
             ...RoutineToolSchema::fields($schema, withAgent: false),
         ];
@@ -47,7 +47,7 @@ class ProposeRoutine extends AgentGatewayTool
         $data = CreateRoutineData::validateAndCreate($routineInput->forNew([
             ...$request->all(),
             'agent' => $run->agent->public_id,
-        ]));
+        ], $this->gateway->viewer()));
 
         return $this->respond($proposeAgentAction->routine($run, $this->gateway->viewer(), $this->gateway->author(), $data, $this->mode()));
     }

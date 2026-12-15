@@ -43,7 +43,7 @@ class TodoController extends Controller
 
         if (! $request->wantsJson()) {
             return redirect()->route('for-you.index', [
-                'view' => $data->only_snoozed ? ForYouView::Upcoming : ForYouView::Everything,
+                'view' => $data->only_snoozed ? ForYouView::Later : ForYouView::Todos,
             ]);
         }
 

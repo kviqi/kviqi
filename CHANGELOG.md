@@ -2,6 +2,28 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.4 - 2026-12-15
+
+Run agents on almost any model with opencode, a calmer For you inbox, and agents that can do more from chats.
+
+### New
+
+- **opencode runtime.** Run any kind of agent on opencode, with OpenRouter, local models such as Ollama's and many other providers. Set the agent's model as `provider/model`. Shared agents only use API keys, configured providers and local models, never someone's personal subscription. Update the kviqi runtime on your machine to use it.
+- **Routine templates.** Start from four new templates: a daily project standup by email, a weekly report saved to Files, tasks proposed from the project chat, and check-ins on overdue tasks. Templates show what each routine produces and stay listed under your routines.
+
+### Improved
+
+- **For you shows one row per task**, across Inbox, Later, Todos and Done, with read, remind me later and done right on the row. The kviqi MCP can mark notifications read and set reminders too.
+- Agents in a project chat or a direct chat can propose comments, subtasks, status changes and edits on tasks there, and save files from a direct chat, always through an approval card.
+- Agents can propose changes to every task field, including tags, several assignees, stakeholders, team, estimates and points.
+- Agents can list projects, tasks and tags.
+- Click an image file's thumbnail to see it large. The rest of the row still opens the file.
+
+### Fixed
+
+- Agents using MCP clients that only read the first page of tools now see all of kviqi's tools.
+- Clearing all of a task's tags now works.
+
 ## 0.2.3 - 2026-12-14
 
 Invite outside guests limited to their own projects, export your stack or personal data, and paste screenshots straight onto tasks.

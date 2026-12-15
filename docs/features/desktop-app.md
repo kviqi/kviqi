@@ -68,7 +68,7 @@ To use another server, press **Ctrl+Shift+S**.
 
 ## Agents on this computer
 
-The app can run your kviqi agents here, with the AI tools installed on this computer: Claude Code, Codex, Gemini CLI, Cursor or Qwen Code. It's the same runtime as the `kviqi` command, built in.
+The app can run your kviqi agents here, with the AI tools installed on this computer: Claude Code, Codex, Gemini CLI, Cursor, Qwen Code or opencode. It's the same runtime as the `kviqi` command, built in.
 
 The first time you connect, the app shows **Agents on this computer**. Open it again any time with **Ctrl+Shift+A**.
 

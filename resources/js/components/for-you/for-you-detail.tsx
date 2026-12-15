@@ -1,25 +1,29 @@
 import { MousePointerClick } from 'lucide-react';
-import { ForYouLineDetail } from '@/components/for-you/for-you-line-detail';
+import { ForYouGroupDetail } from '@/components/for-you/for-you-group-detail';
 import { ForYouTodoDetail } from '@/components/for-you/for-you-todo-detail';
-import type { TForYouItem, TForYouTodo } from '@/lib/for-you';
+import type { IUseForYouActionsReturn } from '@/hooks/use-for-you-actions';
+import type { TForYouItem, TForYouView, TTodoData } from '@/lib/for-you';
 
 export interface IForYouDetailHandlers {
-    onToggleTodo(entry: TForYouTodo): void;
-    onDeleteTodo(entry: TForYouTodo): void;
-    onAddTodo(taskPublicId: string): void;
+    onToggleTodo(todo: TTodoData): void;
+    onDeleteTodo(todo: TTodoData): void;
 }
 
 export interface IForYouDetailProps {
     selected: TForYouItem | null;
+    view: TForYouView;
     busyTodoId: string | null;
     handlers: IForYouDetailHandlers;
+    actions: IUseForYouActionsReturn;
 }
 
 /** The open row in full, or a hint to open one. */
 export function ForYouDetail({
     selected,
+    view,
     busyTodoId,
     handlers,
+    actions,
 }: IForYouDetailProps) {
     if (selected === null) {
         return (
@@ -30,30 +34,31 @@ export function ForYouDetail({
                 />
                 <p className="text-sm font-medium">Nothing open</p>
                 <p className="max-w-60 text-[13px] text-muted-foreground">
-                    Pick something in the list to read it in full and plan your
-                    todo here.
+                    Pick a row to read it in full. It stays in the list until
+                    you mark it done.
                 </p>
             </div>
         );
     }
 
-    if (selected.type === 'line') {
+    if (selected.type === 'group') {
         return (
-            <ForYouLineDetail
-                key={selected.line.id}
-                line={selected.line}
-                onAddTodo={handlers.onAddTodo}
+            <ForYouGroupDetail
+                key={selected.group.key}
+                group={selected.group}
+                view={view}
+                actions={actions}
             />
         );
     }
 
     return (
         <ForYouTodoDetail
-            key={selected.entry.todo.public_id}
-            entry={selected.entry}
-            isBusy={busyTodoId === selected.entry.todo.public_id}
-            onToggle={() => handlers.onToggleTodo(selected.entry)}
-            onDelete={() => handlers.onDeleteTodo(selected.entry)}
+            key={selected.todo.public_id}
+            todo={selected.todo}
+            isBusy={busyTodoId === selected.todo.public_id}
+            onToggle={() => handlers.onToggleTodo(selected.todo)}
+            onDelete={() => handlers.onDeleteTodo(selected.todo)}
         />
     );
 }

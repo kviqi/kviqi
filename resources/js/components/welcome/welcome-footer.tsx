@@ -5,6 +5,7 @@ import {
     LICENSE_NAME,
 } from '@/components/welcome/constants';
 import { changelog, login } from '@/routes';
+import { index as docsIndex } from '@/routes/docs';
 
 export function WelcomeFooter() {
     const appName = usePage().props.name;
@@ -22,6 +23,12 @@ export function WelcomeFooter() {
                     >
                         GitHub
                     </a>
+                    <Link
+                        href={docsIndex()}
+                        className="transition-colors hover:text-foreground"
+                    >
+                        Docs
+                    </Link>
                     <Link
                         href={changelog()}
                         className="transition-colors hover:text-foreground"

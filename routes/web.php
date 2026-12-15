@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Docs\ListDocs;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Web\ActivityController;
 use App\Http\Controllers\Web\AgentApprovalController;
@@ -40,6 +41,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/changelog', [SiteController::class, 'changelog'])->name('changelog');
+Route::get('/docs', [SiteController::class, 'docs'])->name('docs.index');
+Route::get('/docs/{slug}', [SiteController::class, 'doc'])
+    ->whereIn('slug', ListDocs::slugs())
+    ->name('docs.show');
 
 // For crawlers: no session or cookies, and cached for a day.
 Route::withoutMiddleware('web')->middleware('cache.headers:public;max_age=86400')->group(function () {
@@ -247,6 +252,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/activity/{notification}/archive', [ActivityController::class, 'archive'])->name('activity.archive');
         Route::delete('/activity/{notification}/archive', [ActivityController::class, 'restore'])->name('activity.restore');
         Route::post('/activity/{notification}/read', [ActivityController::class, 'markRead'])->name('activity.mark-read');
+        Route::post('/activity/{notification}/group/read', [ActivityController::class, 'markGroupRead'])->name('activity.group.read');
+        Route::delete('/activity/{notification}/group/read', [ActivityController::class, 'markGroupUnread'])->name('activity.group.unread');
+        Route::post('/activity/{notification}/group/archive', [ActivityController::class, 'archiveGroup'])->name('activity.group.archive');
+        Route::delete('/activity/{notification}/group/archive', [ActivityController::class, 'restoreGroup'])->name('activity.group.restore');
+        Route::post('/activity/{notification}/group/remind', [ActivityController::class, 'remindGroup'])->name('activity.group.remind');
         Route::get('/activity/{notification}', [ActivityController::class, 'open'])->name('activity.open');
 
         Route::get('/for-you', [ForYouController::class, 'index'])->name('for-you.index');

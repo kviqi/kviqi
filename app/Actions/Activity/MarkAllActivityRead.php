@@ -14,7 +14,14 @@ class MarkAllActivityRead
 
     public function handle(User $user): void
     {
-        if ($user->unreadNotifications()->update(['read_at' => now()]) > 0) {
+        $now = now();
+
+        $marked = $user->unreadNotifications()
+            ->whereNull('archived_at')
+            ->where(fn ($query) => $query->whereNull('remind_at')->orWhere('remind_at', '<=', $now))
+            ->update(['read_at' => $now]);
+
+        if ($marked > 0) {
             $this->broadcastUserChange->handle($user->id, NotifyActivity::SUBJECT);
         }
     }

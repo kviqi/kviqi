@@ -191,7 +191,9 @@ describe('shared agents', function (): void {
             'assignee_emails' => [$fixture['agent']->user->email],
         ]), $fixture['user']);
 
-        expect(agentRuns($fixture)->sole()->requested_by)->toBe($fixture['user']->id);
+        $run = agentRuns($fixture)->sole();
+        expect($run->requested_by)->toBe($fixture['user']->id)
+            ->and($run->agent_snapshot['shared'])->toBeTrue();
     });
 
     it('moves a shared agent only to another shared machine', function (): void {

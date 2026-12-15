@@ -2,64 +2,89 @@
 
 namespace App\Actions\ForYou;
 
+use App\Actions\Container\Helpers\ApplyVisibleContainersScope;
 use App\Actions\ForYou\Data\ForYouCountsData;
 use App\Actions\ForYou\Data\ForYouProjectCountData;
+use App\Actions\ForYou\Helpers\ForYouGroupsQuery;
 use App\Actions\ForYou\Helpers\ForYouTodosQuery;
-use App\Actions\ForYou\Helpers\LoadForYouLines;
 use App\Enums\ForYouView;
+use App\Models\Container;
 use App\Models\User;
-use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CountForYou
 {
     public function __construct(
         private readonly ForYouTodosQuery $forYouTodosQuery,
-        private readonly LoadForYouLines $loadForYouLines,
+        private readonly ForYouGroupsQuery $forYouGroupsQuery,
+        private readonly ApplyVisibleContainersScope $applyVisibleContainersScope,
     ) {}
 
     /**
-     * Count each For you view by the same rules as `ListForYou`, and the projects the person has
-     * open todos in. Unread is the shared `activity_unread_count`, so it is not counted here.
+     * Count each For you list by the same rules as `ListForYou`, a task once however many lines it
+     * has, and the projects of the tasks in the inbox.
      */
     public function handle(User $user): ForYouCountsData
     {
-        $lines = $this->loadForYouLines->handle($user);
-        $todos = $this->forYouTodosQuery->handle($user, ForYouView::Everything)->count();
-        $agentUpdates = $lines['updates']->filter(fn (DatabaseNotification $line): bool => (bool) $line->from_agent)->count();
-
         return new ForYouCountsData(
-            everything: $lines['needs']->count() + $todos + $lines['updates']->count(),
-            needs_you: $lines['needs']->count(),
-            todos: $todos,
-            today: $this->forYouTodosQuery->handle($user, ForYouView::Today)->count(),
-            upcoming: $this->forYouTodosQuery->handle($user, ForYouView::Upcoming)->count(),
-            no_date: $this->forYouTodosQuery->handle($user, ForYouView::NoDate)->count(),
-            people: $lines['updates']->count() - $agentUpdates,
-            agents: $agentUpdates,
+            inbox: $this->groups($user, ForYouView::Inbox),
+            inbox_new: $this->countNew($user),
+            later: $this->groups($user, ForYouView::Later) + $this->forYouTodosQuery->handle($user, ForYouView::Later)->count(),
+            todos: $this->forYouTodosQuery->handle($user, ForYouView::Todos)->count(),
             projects: $this->projects($user),
+            next_reminder_at: $this->nextReminderAt($user),
         );
     }
 
+    /** When the soonest task or todo put off until later comes back. */
+    private function nextReminderAt(User $user): ?string
+    {
+        return collect([
+            $this->forYouGroupsQuery->lines($user, ForYouView::Later)->where('remind_at', '>', now())->min('remind_at'),
+            $this->forYouTodosQuery->handle($user, ForYouView::Later)->min('remind_at'),
+        ])
+            ->filter()
+            ->map(fn (string $at): Carbon => Carbon::parse($at))
+            ->min()
+            ?->toIso8601String();
+    }
+
+    /** The tasks in the inbox with something the person has not read: the number on the For you badge. */
+    public function countNew(User $user): int
+    {
+        return DB::query()->fromSub($this->forYouGroupsQuery->handle($user, ForYouView::Inbox, onlyNew: true), 'groups')->count();
+    }
+
+    private function groups(User $user, ForYouView $view): int
+    {
+        return DB::query()->fromSub($this->forYouGroupsQuery->handle($user, $view), 'groups')->count();
+    }
+
     /**
-     * The projects of the tasks the person's open todos are on, most todos first.
+     * The projects of the tasks in the inbox, most tasks first.
      *
      * @return array<int, ForYouProjectCountData>
      */
     private function projects(User $user): array
     {
-        return DB::table('todos')
-            ->join('tasks', 'tasks.id', '=', 'todos.task_id')
+        $visibleContainers = $this->applyVisibleContainersScope
+            ->handle(Container::query()->withoutGlobalScope('stack'), $user)
+            ->select('containers.id');
+
+        return DB::query()
+            ->fromSub($this->forYouGroupsQuery->handle($user, ForYouView::Inbox), 'groups')
+            ->join('tasks', 'tasks.id', '=', 'groups.task_id')
             ->join('containers', 'containers.id', '=', 'tasks.container_id')
-            ->whereIn('todos.id', $this->forYouTodosQuery->handle($user, ForYouView::Everything)->select('id'))
+            ->whereIn('containers.id', $visibleContainers)
             ->whereNull('tasks.deleted_at')
             ->whereNull('containers.deleted_at')
             ->groupBy('containers.public_id', 'containers.name')
             ->select(['containers.public_id', 'containers.name'])
-            ->selectRaw('COUNT(*) as todo_count')
-            ->orderByDesc('todo_count')
+            ->selectRaw('COUNT(*) as task_count')
+            ->orderByDesc('task_count')
             ->get()
-            ->map(fn (object $row): ForYouProjectCountData => new ForYouProjectCountData($row->public_id, $row->name, (int) $row->todo_count))
+            ->map(fn (object $row): ForYouProjectCountData => new ForYouProjectCountData($row->public_id, $row->name, (int) $row->task_count))
             ->all();
     }
 }

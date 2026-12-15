@@ -8,9 +8,12 @@ use App\Mcp\Tools\GetProject;
 use App\Mcp\Tools\GetProjectFile;
 use App\Mcp\Tools\GetTask;
 use App\Mcp\Tools\KviqiTool;
+use App\Mcp\Tools\ListContainers;
 use App\Mcp\Tools\ListProjectFiles;
 use App\Mcp\Tools\ListSubtasks;
+use App\Mcp\Tools\ListTags;
 use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\Personal;
 use App\Mcp\Tools\ReadProjectChat;
 use App\Mcp\Tools\ReadProjectFile;
@@ -47,7 +50,8 @@ class PersonToolAccess extends ToolAccess
     public const array GUEST_TOOLS = [
         Personal\WhoAmI::class,
         SearchWorkspace::class,
-        Personal\ListContainers::class,
+        ListContainers::class,
+        ListTags::class,
         GetContainer::class,
         GetProject::class,
         ReadProjectChat::class,
@@ -61,7 +65,7 @@ class PersonToolAccess extends ToolAccess
         Personal\ReReadProjectFile::class,
         Personal\AttachProjectFile::class,
         Personal\DownloadProjectFile::class,
-        Personal\ListTasks::class,
+        ListTasks::class,
         GetTask::class,
         ListSubtasks::class,
         Personal\CreateTask::class,
@@ -76,6 +80,8 @@ class PersonToolAccess extends ToolAccess
         Personal\CompleteTodo::class,
         Personal\ReopenTodo::class,
         Personal\ListForYou::class,
+        Personal\MarkNotificationRead::class,
+        Personal\RemindMeLater::class,
         Personal\ClearNotification::class,
         Personal\GetNotificationSettings::class,
         Personal\UpdateNotificationSettings::class,

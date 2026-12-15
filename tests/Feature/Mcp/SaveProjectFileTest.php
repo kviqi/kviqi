@@ -120,14 +120,19 @@ describe('save_project_file on an ordinary run', function (): void {
             ->assertHasErrors(["No container {$hidden['container']->public_id} is visible to this run."]);
     });
 
-    it('refuses a run in a direct conversation, which has no project', function (): void {
+    it('proposes saving a file to any project the requester can see from a direct conversation, and refuses hidden ones', function (): void {
         Storage::fake();
         $fixture = agentGatewayFixture(['task_id' => null]);
-        $stackWide = gatewayContainer($fixture, ContainerVisibility::Stack);
+        $invited = gatewayContainer($fixture, ContainerVisibility::Invited, requesterInvited: true);
+        $hidden = gatewayContainer($fixture, ContainerVisibility::Invited);
         gatewayRunInDirectConversation($fixture);
 
-        AgentGatewayServer::tool(SaveProjectFile::class, saveFileArguments($fixture, ['project' => $stackWide['container']->public_id]))
-            ->assertHasErrors(["This run may not save files in {$stackWide['container']->name}. It saves in its task's project, the project whose chat it answers in, or its routine's scope."]);
+        AgentGatewayServer::tool(SaveProjectFile::class, saveFileArguments($fixture, ['project' => $invited['container']->public_id]))
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'pending');
+
+        AgentGatewayServer::tool(SaveProjectFile::class, saveFileArguments($fixture, ['project' => $hidden['container']->public_id]))
+            ->assertHasErrors(["No container {$hidden['container']->public_id} is visible to this run."]);
     });
 
     it('gives no write rights through a deleted run task', function (): void {

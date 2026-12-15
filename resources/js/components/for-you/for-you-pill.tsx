@@ -5,6 +5,7 @@ const TONE_CLASSES: Record<TForYouPillTone, string> = {
     danger: 'bg-destructive/10 text-destructive',
     success: 'bg-messages-done-surface text-messages-done',
     warning: 'bg-warning/20 text-foreground',
+    info: 'bg-primary/10 text-primary',
 };
 
 export interface IForYouPillProps {

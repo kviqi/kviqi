@@ -45,7 +45,7 @@ export function ForYouDetailPane({
             <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg">
                 <SheetTitle className="sr-only">Open item</SheetTitle>
                 <SheetDescription className="sr-only">
-                    The item in full, and its todo.
+                    The row in full.
                 </SheetDescription>
                 <ForYouDetail {...detailProps} />
             </SheetContent>

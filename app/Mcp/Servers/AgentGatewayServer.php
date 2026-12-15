@@ -14,11 +14,14 @@ use App\Mcp\Tools\GetProjectFile;
 use App\Mcp\Tools\GetRoutine;
 use App\Mcp\Tools\GetTask;
 use App\Mcp\Tools\KviqiTool;
+use App\Mcp\Tools\ListContainers;
 use App\Mcp\Tools\ListProjectFiles;
 use App\Mcp\Tools\ListRoutines;
 use App\Mcp\Tools\ListRoutineTemplates;
 use App\Mcp\Tools\ListSubtasks;
+use App\Mcp\Tools\ListTags;
 use App\Mcp\Tools\ListTaskComments;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\ProposeRoutine;
 use App\Mcp\Tools\ProposeRoutineChange;
 use App\Mcp\Tools\ProposeSubtasks;
@@ -56,11 +59,24 @@ class AgentGatewayServer extends Server
     public const string PATH = '/mcp/agents';
 
     /**
+     * Every granted tool in one list, since some MCP clients don't ask for a second page.
+     */
+    public int $defaultPaginationLength = 200;
+
+    /**
+     * laravel/mcp caps a page at 50 by default; outside connection tools can push the total above it.
+     */
+    public int $maxPaginationLength = 200;
+
+    /**
      * The gateway's tools. A run on an API machine calls the same ones in-process (`RunApiAgent`).
      *
      * @var list<class-string<KviqiTool>>
      */
     public const array TOOLS = [
+        ListContainers::class,
+        ListTasks::class,
+        ListTags::class,
         GetTask::class,
         ListSubtasks::class,
         ListTaskComments::class,

@@ -9,6 +9,7 @@ use std::path::Path;
 use kviqi_api::generated::agent_runtime::RunGatewayData;
 use serde_json::{Value, json};
 
+use super::prompt::PromptTools;
 use crate::private_fs::{create_private_dir, write_private_file};
 
 /// The MCP server's name, which `claude` puts in each tool's name.
@@ -26,6 +27,7 @@ pub struct GatewayAccess {
     /// The granted tools, as `claude` names them: `mcp__kviqi__<tool>`.
     pub allowed_tools: Vec<String>,
     pub can_comment: bool,
+    pub prompt_tools: PromptTools,
 }
 
 /// Where the run's gateway is and what it may use: the server this runtime is
@@ -107,6 +109,7 @@ pub fn prepare(
         config_path: config_path.to_string(),
         allowed_tools: endpoint.qualified_tools().collect(),
         can_comment: endpoint.can_comment(),
+        prompt_tools: PromptTools::from(&endpoint),
     }))
 }
 

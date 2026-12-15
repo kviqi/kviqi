@@ -62,13 +62,13 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Render only the public pages on the server, the front page and the changelog, so crawlers
-     * that don't run JavaScript see their content; `resources/js/ssr.tsx` renders it. The signed-in app stays client-rendered: its
-     * pages use browser APIs and aren't for crawlers.
+     * Render only the public pages on the server (front page, docs, changelog), so crawlers
+     * that don't run JavaScript see their content; `resources/js/ssr.tsx` renders them. The
+     * signed-in app stays client-rendered: its pages use browser APIs and aren't for crawlers.
      */
     protected function configureSsr(): void
     {
-        Inertia::disableSsr(fn (): bool => ! request()->routeIs('home', 'changelog'));
+        Inertia::disableSsr(fn (): bool => ! request()->routeIs('home', 'changelog', 'docs.index', 'docs.show'));
     }
 
     /**

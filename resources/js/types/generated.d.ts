@@ -18,6 +18,9 @@ declare namespace App {
                     readonly from_agent: boolean | null;
                     readonly ids: string[] | null;
                 };
+                export type RemindActivityGroupData = {
+                    readonly remind_at: string | null;
+                };
             }
         }
         namespace Agent {
@@ -212,10 +215,19 @@ declare namespace App {
                 };
                 export type ProposedTaskChangeData = {
                     readonly task: string;
+                    readonly title: string | null;
+                    readonly description: string | null;
                     readonly status: string | null;
                     readonly priority: string | null;
+                    readonly roi: string | null;
                     readonly due_date: string | null;
+                    readonly time_estimate_minutes: number | null;
+                    readonly sprint_points: number | null;
+                    readonly team: string | null;
+                    readonly tags: string[] | null;
                     readonly assignee: string | null;
+                    readonly assignees: string[] | null;
+                    readonly stakeholders: string[] | null;
                     readonly type: string | null;
                 };
                 export type ProposedTaskFieldChangeData = {
@@ -1015,49 +1027,67 @@ declare namespace App {
                 };
             }
         }
+        namespace Docs {
+            namespace Data {
+                export type DocPageData = {
+                    readonly slug: string;
+                    readonly title: string;
+                    readonly description: string;
+                    readonly summary: string;
+                    readonly body: string;
+                };
+                export type DocPageSummaryData = {
+                    readonly slug: string;
+                    readonly title: string;
+                    readonly summary: string;
+                };
+            }
+        }
         namespace Export {
             namespace Data {
                 export type ExportData = {
-                    id: string;
-                    scope: App.Enums.ExportScope;
-                    status: App.Enums.ExportStatus;
-                    size: number | null;
-                    counts: { [key: string]: number } | null;
-                    error: string | null;
-                    started_by: string;
-                    created_at: string;
-                    finished_at: string | null;
-                    expires_at: string | null;
-                    download_url: string | null;
+                    readonly id: string;
+                    readonly scope: App.Enums.ExportScope;
+                    readonly status: App.Enums.ExportStatus;
+                    readonly size: number | null;
+                    readonly counts: Record<string, number> | null;
+                    readonly error: string | null;
+                    readonly started_by: string;
+                    readonly created_at: string;
+                    readonly finished_at: string | null;
+                    readonly expires_at: string | null;
+                    readonly download_url: string | null;
                 };
             }
         }
         namespace ForYou {
             namespace Data {
                 export type ForYouCountsData = {
-                    readonly everything: number;
-                    readonly needs_you: number;
+                    readonly inbox: number;
+                    readonly inbox_new: number;
+                    readonly later: number;
                     readonly todos: number;
-                    readonly today: number;
-                    readonly upcoming: number;
-                    readonly no_date: number;
-                    readonly people: number;
-                    readonly agents: number;
                     readonly projects: App.Actions.ForYou.Data.ForYouProjectCountData[];
+                    readonly next_reminder_at: string | null;
                 };
                 export type ForYouData = {
-                    readonly needs: App.Actions.Activity.Data.ActivityData[];
-                    readonly todos: App.Actions.ForYou.Data.ForYouTodoData[];
-                    readonly updates: App.Actions.Activity.Data.ActivityData[];
+                    readonly groups: App.Actions.ForYou.Data.ForYouGroupData[];
+                    readonly todos: App.Actions.Todo.Data.TodoData[];
+                };
+                export type ForYouGroupData = {
+                    readonly key: string;
+                    readonly task: App.Actions.Todo.Data.TodoTaskSummaryData | null;
+                    readonly lines: App.Actions.Activity.Data.ActivityData[];
+                    readonly unread_count: number;
+                    readonly needs_you: boolean;
+                    readonly result: App.Actions.Todo.Data.TodoCommentSummaryData | null;
+                    readonly remind_at: string | null;
+                    readonly updated_at: string;
                 };
                 export type ForYouProjectCountData = {
                     readonly public_id: string;
                     readonly name: string;
                     readonly count: number;
-                };
-                export type ForYouTodoData = {
-                    readonly todo: App.Actions.Todo.Data.TodoData;
-                    readonly activity: App.Actions.Activity.Data.ActivityData | null;
                 };
                 export type ListForYouData = {
                     readonly view: App.Enums.ForYouView;
@@ -1551,6 +1581,8 @@ declare namespace App {
                     readonly time: string;
                     readonly days: number[];
                     readonly schedule_description: string;
+                    readonly delivery_kind: App.Enums.RoutineDeliveryKind;
+                    readonly permissions: App.Actions.Routine.Data.RoutinePermissionsData;
                 };
                 export type SetRoutinesEnabledData = {
                     readonly enabled: boolean;
@@ -2315,18 +2347,11 @@ declare namespace App {
         export type EmailNotificationMode = 'batched' | 'daily_digest';
         export type ExportScope = 'stack' | 'person';
         export type ExportStatus = 'queued' | 'building' | 'ready' | 'failed';
-        export type ForYouView =
-            | 'everything'
-            | 'needs_you'
-            | 'unread'
-            | 'today'
-            | 'upcoming'
-            | 'no_date'
-            | 'done'
-            | 'people'
-            | 'agents'
-            | 'cleared';
+        export type ForYouView = 'inbox' | 'later' | 'todos' | 'done';
         export type GatewayTool =
+            | 'list_containers'
+            | 'list_tasks'
+            | 'list_tags'
             | 'get_task'
             | 'list_subtasks'
             | 'list_task_comments'
@@ -2428,6 +2453,10 @@ declare namespace App {
         export type RoutineStatus = 'pending' | 'active' | 'paused';
         export type RoutineTemplate =
             | 'weekly_project_status'
+            | 'daily_standup'
+            | 'weekly_report_file'
+            | 'chat_action_items'
+            | 'overdue_check_in'
             | 'daily_stale_tasks'
             | 'tasks_waiting_for_review'
             | 'weekly_finished_work';
@@ -2470,10 +2499,18 @@ declare namespace App {
             | 'subtasks_status_synced';
         export type TaskAgentState = 'waiting_for_answer' | 'planning';
         export type TaskChangeField =
+            | 'title'
+            | 'description'
             | 'type'
             | 'priority'
+            | 'roi'
             | 'due_date'
+            | 'time_estimate_minutes'
+            | 'sprint_points'
+            | 'team'
+            | 'tags'
             | 'assignee'
+            | 'stakeholders'
             | 'status';
         export type TaskCommentAgentKind = 'question' | 'plan';
         export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
