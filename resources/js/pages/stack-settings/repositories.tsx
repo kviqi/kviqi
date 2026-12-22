@@ -1,6 +1,13 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import type { TCiTriggerEventData } from '@/components/repositories/ci-trigger-events-list';
+import type { TCiTriggerData } from '@/components/repositories/ci-trigger-row';
+import { CiTriggersCard } from '@/components/repositories/ci-triggers-card';
 import { DeleteRepositoryDialog } from '@/components/repositories/delete-repository-dialog';
+import type { TIssueTriggerEventData } from '@/components/repositories/issue-trigger-events-list';
+import type { TTriggerAgentOption } from '@/components/repositories/issue-trigger-form-dialog';
+import type { TIssueTriggerData } from '@/components/repositories/issue-trigger-row';
+import { IssueTriggersCard } from '@/components/repositories/issue-triggers-card';
 import { RepositoryFormDialog } from '@/components/repositories/repository-form-dialog';
 import type { TRepositoryData } from '@/components/repositories/repository-form-dialog';
 import { RepositoryList } from '@/components/repositories/repository-list';
@@ -16,6 +23,11 @@ import { index as repositoriesIndex } from '@/routes/repositories';
 
 export interface IRepositoriesPageProps {
     repositories: TRepositoryData[];
+    issue_triggers: TIssueTriggerData[];
+    trigger_agents: TTriggerAgentOption[];
+    trigger_events: TIssueTriggerEventData[];
+    ci_triggers: TCiTriggerData[];
+    ci_trigger_events: TCiTriggerEventData[];
     github: App.Actions.GitHub.Data.GitHubSettingsData;
     /** Loaded by a partial reload when the Add dialog opens. */
     github_repositories?: TGitHubRepositoryData[];
@@ -23,6 +35,11 @@ export interface IRepositoriesPageProps {
 
 export default function Repositories({
     repositories,
+    issue_triggers,
+    trigger_agents,
+    trigger_events,
+    ci_triggers,
+    ci_trigger_events,
     github,
     github_repositories,
 }: IRepositoriesPageProps) {
@@ -41,6 +58,14 @@ export default function Repositories({
         setFormTarget('new');
         githubRepositorySuggestions.load();
     };
+
+    const tokenHint = github.has_token ? undefined : (
+        <>
+            Pull requests and CI logs show limited detail until a read token is
+            saved on the{' '}
+            <TextLink href={editGitHubSettings()}>GitHub page</TextLink>.
+        </>
+    );
 
     return (
         <>
@@ -61,21 +86,7 @@ export default function Repositories({
                 }
             />
 
-            <SettingsCard
-                title="Your repositories"
-                description={
-                    github.has_token ? undefined : (
-                        <>
-                            Pull requests show without their status until a read
-                            token is saved on the{' '}
-                            <TextLink href={editGitHubSettings()}>
-                                GitHub page
-                            </TextLink>
-                            .
-                        </>
-                    )
-                }
-            >
+            <SettingsCard title="Your repositories" description={tokenHint}>
                 <div className="px-5 pb-5">
                     <RepositoryList
                         repositories={repositories}
@@ -86,25 +97,31 @@ export default function Repositories({
                 </div>
             </SettingsCard>
 
+            <IssueTriggersCard
+                repositories={repositories}
+                triggers={issue_triggers}
+                agents={trigger_agents}
+                events={trigger_events}
+            />
+
+            <CiTriggersCard
+                repositories={repositories}
+                triggers={ci_triggers}
+                agents={trigger_agents}
+                events={ci_trigger_events}
+            />
+
             <RepositoryFormDialog
                 repository={formTarget === 'new' ? null : formTarget}
                 open={formTarget !== null}
                 suggestions={githubRepositorySuggestions.suggestions}
                 suggestionsHint={githubRepositorySuggestions.hint}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setFormTarget(null);
-                    }
-                }}
+                onOpenChange={(open) => !open && setFormTarget(null)}
             />
 
             <DeleteRepositoryDialog
                 repository={deletingRepository}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setDeletingRepository(null);
-                    }
-                }}
+                onOpenChange={(open) => !open && setDeletingRepository(null)}
             />
         </>
     );
@@ -112,13 +129,7 @@ export default function Repositories({
 
 Repositories.layout = {
     breadcrumbs: [
-        {
-            title: 'Stack settings',
-            href: editAiSettings(),
-        },
-        {
-            title: 'Repositories',
-            href: repositoriesIndex(),
-        },
+        { title: 'Stack settings', href: editAiSettings() },
+        { title: 'Repositories', href: repositoriesIndex() },
     ],
 };

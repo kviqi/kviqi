@@ -56,4 +56,9 @@ return [
         'url' => env('KVIQI_RELEASES_URL', 'https://github.com/kviqi/runtime/releases/latest/download'),
     ],
 
+    /* Greptile's API, read with a stack's own key to show Greptile's pull request reviews. */
+    'greptile' => [
+        'url' => env('GREPTILE_API_URL', 'https://api.greptile.com'),
+    ],
+
 ];

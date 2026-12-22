@@ -14,6 +14,8 @@ enum RuntimeKind: string
     case Machine = 'machine';
     case CursorCloud = 'cursor_cloud';
     case Api = 'api';
+    /** Greptile reviews pull requests for code review agents, with the stack's Greptile key. */
+    case Greptile = 'greptile';
 
     /** Whether kviqi's server does the runtime's work, with no daemon. */
     public function isHosted(): bool
@@ -24,7 +26,7 @@ enum RuntimeKind: string
     /**
      * The kinds of agent it can run, or null for any. Cursor Cloud's agents always work on a
      * repository, so it runs only coding agents. An API runtime has no checkout, git or tests, so
-     * it runs only general agents.
+     * it runs only general agents. Greptile only reviews pull requests.
      *
      * @return list<AgentKind>|null
      */
@@ -34,6 +36,7 @@ enum RuntimeKind: string
             self::Machine => null,
             self::CursorCloud => [AgentKind::Coding],
             self::Api => [AgentKind::General],
+            self::Greptile => [AgentKind::CodeReview],
         };
     }
 

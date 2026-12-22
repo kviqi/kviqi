@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\GreptileReviewStatus;
+use App\Enums\GreptileRiskLevel;
 use App\Enums\PullRequestChecksState;
 use App\Enums\PullRequestReviewDecision;
 use App\Enums\PullRequestState;
@@ -14,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A GitHub pull request attached to a task. Its status is copied from GitHub when it is refreshed.
+ * A GitHub pull request attached to a task. Its status is copied from GitHub when it is refreshed,
+ * and Greptile's newest review of it from Greptile when the stack has a Greptile key.
  *
  * @property int $id
  * @property string $public_id
@@ -33,6 +36,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_synced_at
  * @property int|null $attached_by
  * @property int|null $run_id
+ * @property string|null $greptile_review_id
+ * @property GreptileReviewStatus|null $greptile_status
+ * @property string|null $greptile_skip_reason
+ * @property string|null $greptile_failure_reason
+ * @property int|null $greptile_confidence_score
+ * @property GreptileRiskLevel|null $greptile_risk_level
+ * @property int|null $greptile_findings_count
+ * @property int|null $greptile_blocking_findings_count
+ * @property Carbon|null $greptile_synced_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -53,6 +65,12 @@ class TaskPullRequest extends Model
             'review_decision' => PullRequestReviewDecision::class,
             'checks_state' => PullRequestChecksState::class,
             'last_synced_at' => 'datetime',
+            'greptile_status' => GreptileReviewStatus::class,
+            'greptile_confidence_score' => 'integer',
+            'greptile_risk_level' => GreptileRiskLevel::class,
+            'greptile_findings_count' => 'integer',
+            'greptile_blocking_findings_count' => 'integer',
+            'greptile_synced_at' => 'datetime',
         ];
     }
 
@@ -62,6 +80,15 @@ class TaskPullRequest extends Model
     public function getRouteKeyName(): string
     {
         return 'public_id';
+    }
+
+    /**
+     * One key per pull request in a stack, however many tasks it is attached to, for caches
+     * that `$prefix` names.
+     */
+    public function stackCacheKey(string $prefix, int $stackId): string
+    {
+        return $prefix.':'.$stackId.':'.mb_strtolower("{$this->owner}/{$this->repo}").'#'.$this->number;
     }
 
     /**

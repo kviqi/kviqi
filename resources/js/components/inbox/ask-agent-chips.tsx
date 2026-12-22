@@ -17,7 +17,7 @@ export function AskAgentChips({ agents, onAsk }: IAskAgentChipsProps) {
     }
 
     return (
-        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-1">
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-1 max-md:order-first max-md:basis-full max-md:flex-nowrap max-md:overflow-x-auto max-md:pt-1.5">
             <span className="text-xs text-muted-foreground">Ask</span>
             {agents.map((agent) => (
                 <button
@@ -25,7 +25,7 @@ export function AskAgentChips({ agents, onAsk }: IAskAgentChipsProps) {
                     type="button"
                     onClick={() => onAsk(agent)}
                     aria-label={`Tag ${agent.name}`}
-                    className="flex h-11 items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-2.5 pl-1 text-[13px] font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-7"
+                    className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-2.5 pl-1 text-[13px] font-medium transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-7"
                 >
                     <UserAvatar
                         user={agent}

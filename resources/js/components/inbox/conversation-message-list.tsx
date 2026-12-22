@@ -60,7 +60,7 @@ export function ConversationMessageList({
                 <div
                     ref={scrollRef}
                     onScroll={onScroll}
-                    className="min-h-0 flex-1 overflow-y-auto pt-6 pb-3"
+                    className="min-h-0 flex-1 overflow-y-auto pt-3 pb-3 sm:pt-6"
                     role="log"
                     aria-live="polite"
                     aria-label="Messages"

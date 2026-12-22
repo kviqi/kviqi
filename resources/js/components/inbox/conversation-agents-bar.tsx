@@ -19,15 +19,15 @@ export function ConversationAgentsBar({
     );
 
     return (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2 sm:px-5">
-            <span className="text-[13px] font-semibold text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2 max-sm:flex-nowrap max-sm:overflow-x-auto sm:px-5">
+            <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">
                 {agents.length > 0 ? 'Agents here' : 'No agents here yet'}
             </span>
             <ul className="contents">
                 {agents.map((participant) => (
                     <li
                         key={participant.email}
-                        className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-3 pl-1 text-[13px]"
+                        className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-3 pl-1 text-[13px]"
                     >
                         <UserAvatar
                             user={participant}
@@ -43,7 +43,7 @@ export function ConversationAgentsBar({
             </ul>
             <AddAgentMenu
                 conversation={conversation}
-                triggerClassName="h-8 rounded-full border-dashed px-3 text-[13px]"
+                triggerClassName="h-8 shrink-0 rounded-full border-dashed px-3 text-[13px]"
             />
         </div>
     );

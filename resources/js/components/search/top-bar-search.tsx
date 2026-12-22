@@ -8,7 +8,17 @@ import { searchHitHref } from '@/lib/search-hit-href';
 
 const MIN_QUERY_LENGTH = 3;
 
-export function TopBarSearch() {
+export interface ITopBarSearchProps {
+    /** Focuses the field as it appears, as when it opens on phones. */
+    autoFocus?: boolean;
+    /** Escape was pressed, such as to close the phone search. */
+    onDismiss?(): void;
+}
+
+export function TopBarSearch({
+    autoFocus = false,
+    onDismiss,
+}: ITopBarSearchProps) {
     const inputId = useId();
     const listboxId = useId();
     const rootRef = useRef<HTMLDivElement>(null);
@@ -46,6 +56,7 @@ export function TopBarSearch() {
             event.preventDefault();
             close();
             inputRef.current?.blur();
+            onDismiss?.();
 
             return;
         }
@@ -113,6 +124,7 @@ export function TopBarSearch() {
                 inputId={inputId}
                 listboxId={listboxId}
                 inputRef={inputRef}
+                autoFocus={autoFocus}
                 query={query}
                 canShowPanel={canShowPanel}
                 activeIndex={activeIndex}

@@ -83,7 +83,7 @@ export function ComposerFormatToolbar({
         <div
             role="toolbar"
             aria-label="Formatting"
-            className="flex gap-0.5 border-b border-border bg-muted px-1.5 py-1"
+            className="flex gap-0.5 border-b border-border bg-muted px-1.5 py-1 max-md:hidden"
         >
             {FORMATS.map((format) => (
                 <button

@@ -1138,6 +1138,158 @@ declare namespace App {
                 };
             }
         }
+        namespace GitHubCiTrigger {
+            namespace Data {
+                export type CreateGitHubCiTriggerData = {
+                    readonly repository_public_id: string;
+                    readonly container_public_id: string;
+                    readonly agent_public_id: string;
+                    readonly branch: string | null;
+                    readonly workflow_name: string | null;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                };
+                export type CreatedGitHubCiTriggerData = {
+                    readonly trigger: App.Actions.GitHubCiTrigger.Data.GitHubCiTriggerData;
+                    readonly webhook_url: string;
+                    readonly webhook_secret: string | null;
+                };
+                export type GitHubCiTriggerData = {
+                    readonly public_id: string;
+                    readonly repository_public_id: string;
+                    readonly repository_name: string;
+                    readonly container_public_id: string;
+                    readonly container_name: string;
+                    readonly agent_public_id: string;
+                    readonly agent_name: string;
+                    readonly agent_avatar_emoji: string | null;
+                    readonly branch: string;
+                    readonly workflow_name: string | null;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                    readonly webhook_url: string;
+                    readonly has_webhook_secret: boolean;
+                    readonly created_at: string;
+                };
+                export type GitHubCiTriggerEventData = {
+                    readonly id: number;
+                    readonly trigger_public_id: string;
+                    readonly repository_name: string;
+                    readonly github_workflow_run_id: number;
+                    readonly workflow_name: string;
+                    readonly branch: string;
+                    readonly head_sha: string;
+                    readonly html_url: string;
+                    readonly outcome: App.Enums.GitHubCiTriggerOutcome;
+                    readonly task_public_id: string | null;
+                    readonly run_public_id: string | null;
+                    readonly reason: string | null;
+                    readonly created_at: string;
+                };
+                export type GitHubCiWebhookResultData = {
+                    readonly ok: boolean;
+                    readonly status: string;
+                    readonly outcome: App.Enums.GitHubCiTriggerOutcome | null;
+                    readonly task_public_id: string | null;
+                    readonly run_public_id: string | null;
+                    readonly reason: string | null;
+                };
+                export type UpdateGitHubCiTriggerData = {
+                    readonly container_public_id: string;
+                    readonly agent_public_id: string;
+                    readonly branch: string | null;
+                    readonly workflow_name: string | null;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                };
+            }
+        }
+        namespace GitHubIssueTrigger {
+            namespace Data {
+                export type CreateGitHubIssueTriggerData = {
+                    readonly repository_public_id: string;
+                    readonly container_public_id: string;
+                    readonly agent_public_id: string;
+                    readonly label: string;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                };
+                export type CreatedGitHubIssueTriggerData = {
+                    readonly trigger: App.Actions.GitHubIssueTrigger.Data.GitHubIssueTriggerData;
+                    readonly webhook_url: string;
+                    readonly webhook_secret: string | null;
+                };
+                export type GitHubIssueTriggerAgentOptionData = {
+                    readonly public_id: string;
+                    readonly name: string;
+                    readonly avatar_emoji: string | null;
+                    readonly kind: App.Enums.AgentKind;
+                };
+                export type GitHubIssueTriggerData = {
+                    readonly public_id: string;
+                    readonly repository_public_id: string;
+                    readonly repository_name: string;
+                    readonly container_public_id: string;
+                    readonly container_name: string;
+                    readonly agent_public_id: string;
+                    readonly agent_name: string;
+                    readonly agent_avatar_emoji: string | null;
+                    readonly label: string;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                    readonly webhook_url: string;
+                    readonly has_webhook_secret: boolean;
+                    readonly created_at: string;
+                };
+                export type GitHubIssueTriggerEventData = {
+                    readonly id: number;
+                    readonly trigger_public_id: string;
+                    readonly repository_name: string;
+                    readonly github_issue_number: number;
+                    readonly github_issue_title: string;
+                    readonly github_issue_url: string;
+                    readonly label: string;
+                    readonly outcome: App.Enums.GitHubIssueTriggerOutcome;
+                    readonly task_public_id: string | null;
+                    readonly run_public_id: string | null;
+                    readonly reason: string | null;
+                    readonly created_at: string;
+                };
+                export type GitHubIssueWebhookResultData = {
+                    readonly ok: boolean;
+                    readonly status: string;
+                    readonly outcome: App.Enums.GitHubIssueTriggerOutcome | null;
+                    readonly task_public_id: string | null;
+                    readonly run_public_id: string | null;
+                    readonly reason: string | null;
+                };
+                export type RepositoryWebhookSecretData = {
+                    readonly repository_public_id: string;
+                    readonly repository_name: string;
+                    readonly webhook_url: string;
+                    readonly webhook_secret: string;
+                };
+                export type UpdateGitHubIssueTriggerData = {
+                    readonly container_public_id: string;
+                    readonly agent_public_id: string;
+                    readonly label: string;
+                    readonly max_runs_per_hour: number;
+                    readonly enabled: boolean;
+                };
+            }
+        }
+        namespace Greptile {
+            namespace Data {
+                export type GreptileSettingsData = {
+                    readonly has_api_key: boolean;
+                    readonly api_key_verified_at: string | null;
+                    readonly api_key_unreadable: boolean;
+                };
+                export type UpdateGreptileApiKeyData = {
+                    readonly api_key: string;
+                };
+            }
+        }
         namespace Instance {
             namespace Data {
                 export type InstanceData = {
@@ -1401,6 +1553,18 @@ declare namespace App {
                     readonly attached_by_name: string | null;
                     readonly last_synced_at: string | null;
                     readonly created_at: string;
+                    readonly greptile_review: App.Actions.PullRequest.Data.TaskPullRequestGreptileReviewData | null;
+                    readonly greptile_available: boolean;
+                };
+                export type TaskPullRequestGreptileReviewData = {
+                    readonly status: App.Enums.GreptileReviewStatus | null;
+                    readonly skip_reason: string | null;
+                    readonly failure_reason: string | null;
+                    readonly confidence_score: number | null;
+                    readonly risk_level: App.Enums.GreptileRiskLevel | null;
+                    readonly findings_count: number | null;
+                    readonly blocking_findings_count: number | null;
+                    readonly synced_at: string;
                 };
             }
         }
@@ -2378,7 +2542,28 @@ declare namespace App {
             | 'get_project_file'
             | 'search_project_files'
             | 'read_project_file'
-            | 'save_project_file';
+            | 'save_project_file'
+            | 'request_greptile_review';
+        export type GitHubCiTriggerOutcome =
+            | 'started'
+            | 'skipped_duplicate'
+            | 'skipped_rate_limited'
+            | 'skipped_disabled'
+            | 'skipped_agent_unavailable'
+            | 'skipped_container_unavailable';
+        export type GitHubIssueTriggerOutcome =
+            | 'started'
+            | 'skipped_duplicate'
+            | 'skipped_rate_limited'
+            | 'skipped_disabled'
+            | 'skipped_agent_unavailable'
+            | 'skipped_container_unavailable';
+        export type GreptileReviewStatus =
+            | 'reviewing'
+            | 'completed'
+            | 'failed'
+            | 'skipped';
+        export type GreptileRiskLevel = 'low' | 'medium' | 'high' | 'critical';
         export type GroupMention =
             | 'everyone'
             | 'assignees'
@@ -2460,7 +2645,11 @@ declare namespace App {
             | 'daily_stale_tasks'
             | 'tasks_waiting_for_review'
             | 'weekly_finished_work';
-        export type RuntimeKind = 'machine' | 'cursor_cloud' | 'api';
+        export type RuntimeKind =
+            | 'machine'
+            | 'cursor_cloud'
+            | 'api'
+            | 'greptile';
         export type SearchHitType =
             | 'task'
             | 'container'

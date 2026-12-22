@@ -16,7 +16,10 @@ use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DeviceSignInController;
 use App\Http\Controllers\Api\ForYouController;
+use App\Http\Controllers\Api\GitHubCiTriggerController;
+use App\Http\Controllers\Api\GitHubIssueTriggerController;
 use App\Http\Controllers\Api\GitHubSettingsController;
+use App\Http\Controllers\Api\GreptileSettingsController;
 use App\Http\Controllers\Api\InstanceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\NavigationController;
@@ -57,6 +60,12 @@ Route::prefix('hooks/channel')->middleware('throttle:channel-hook')->group(funct
     Route::post('/', [ChannelHookController::class, 'store'])->name('api.hooks.channel');
     Route::post('/{key}', [ChannelHookController::class, 'store'])->name('api.hooks.channel.key');
 });
+
+// GitHub repository webhooks sign the body with HMAC-SHA256 (`X-Hub-Signature-256`) using the
+// repository's webhook secret. Outside Sanctum, opening this route only.
+Route::post('/hooks/github/repositories/{repositoryPublicId}', [GitHubIssueTriggerController::class, 'webhook'])
+    ->middleware('throttle:github-webhook')
+    ->name('api.hooks.github.repository');
 
 Route::prefix('v1/agent-runtime')->group(function () {
     Route::post('/pair/start', [AgentRuntimeController::class, 'startPairing'])
@@ -116,11 +125,28 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
             Route::put('/github-settings', [GitHubSettingsController::class, 'update'])->name('api.github-settings.update');
             Route::delete('/github-settings', [GitHubSettingsController::class, 'destroy'])->name('api.github-settings.destroy');
 
+            Route::get('/greptile-settings', [GreptileSettingsController::class, 'show'])->name('api.greptile-settings.show');
+            Route::put('/greptile-settings', [GreptileSettingsController::class, 'update'])->name('api.greptile-settings.update');
+            Route::delete('/greptile-settings', [GreptileSettingsController::class, 'destroy'])->name('api.greptile-settings.destroy');
+
             Route::get('/repositories', [RepositoryController::class, 'index'])->name('api.repositories.index');
             Route::get('/repositories/github', [RepositoryController::class, 'github'])->name('api.repositories.github');
             Route::post('/repositories', [RepositoryController::class, 'store'])->name('api.repositories.store');
             Route::put('/repositories/{repository}', [RepositoryController::class, 'update'])->name('api.repositories.update');
             Route::delete('/repositories/{repository}', [RepositoryController::class, 'destroy'])->name('api.repositories.destroy');
+            Route::post('/repositories/{repository}/webhook-secret', [GitHubIssueTriggerController::class, 'rotateSecret'])->name('api.repositories.webhook-secret.rotate');
+
+            Route::get('/github-issue-triggers', [GitHubIssueTriggerController::class, 'index'])->name('api.github-issue-triggers.index');
+            Route::post('/github-issue-triggers', [GitHubIssueTriggerController::class, 'store'])->name('api.github-issue-triggers.store');
+            Route::put('/github-issue-triggers/{trigger}', [GitHubIssueTriggerController::class, 'update'])->name('api.github-issue-triggers.update');
+            Route::delete('/github-issue-triggers/{trigger}', [GitHubIssueTriggerController::class, 'destroy'])->name('api.github-issue-triggers.destroy');
+            Route::get('/github-issue-triggers/{trigger}/events', [GitHubIssueTriggerController::class, 'events'])->name('api.github-issue-triggers.events.index');
+
+            Route::get('/github-ci-triggers', [GitHubCiTriggerController::class, 'index'])->name('api.github-ci-triggers.index');
+            Route::post('/github-ci-triggers', [GitHubCiTriggerController::class, 'store'])->name('api.github-ci-triggers.store');
+            Route::put('/github-ci-triggers/{trigger}', [GitHubCiTriggerController::class, 'update'])->name('api.github-ci-triggers.update');
+            Route::delete('/github-ci-triggers/{trigger}', [GitHubCiTriggerController::class, 'destroy'])->name('api.github-ci-triggers.destroy');
+            Route::get('/github-ci-triggers/{trigger}/events', [GitHubCiTriggerController::class, 'events'])->name('api.github-ci-triggers.events.index');
 
             Route::get('/stack/invites', [StackController::class, 'indexInvites'])->name('api.stack.invites.index');
             Route::post('/stack/invites', [StackController::class, 'storeInvite'])->name('api.stack.invites.store');
@@ -267,6 +293,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
         Route::get('/tasks/{task}/pull-requests', [TaskPullRequestController::class, 'index'])->name('api.tasks.pull-requests.index');
         Route::post('/tasks/{task}/pull-requests', [TaskPullRequestController::class, 'store'])->middleware('throttle:30,1')->name('api.tasks.pull-requests.store');
         Route::delete('/tasks/{task}/pull-requests/{pullRequest}', [TaskPullRequestController::class, 'destroy'])->scopeBindings()->name('api.tasks.pull-requests.destroy');
+        Route::post('/tasks/{task}/pull-requests/{pullRequest}/greptile-review', [TaskPullRequestController::class, 'requestGreptileReview'])->scopeBindings()->middleware(['not.guest', 'throttle:10,1'])->name('api.tasks.pull-requests.greptile-review');
 
         Route::get('/conversations', [ConversationController::class, 'index'])->name('api.conversations.index');
         Route::get('/chats', [ConversationController::class, 'chats'])->name('api.chats.index');

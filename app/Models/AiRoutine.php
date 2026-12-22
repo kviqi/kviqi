@@ -106,7 +106,8 @@ class AiRoutine extends Model
     /**
      * The grant each of its runs carries (`AiRun::$tool_modes`): reading tools act, the write
      * tools follow the routine's permissions, those that change tasks are off without a scope,
-     * and it never schedules follow-ups or reads or proposes routines.
+     * and it never schedules follow-ups or reads or proposes routines. A tool that neither
+     * reads (`GatewayTool::isForPlanning()`) nor has a `RoutineAction` is off.
      *
      * @return array<string, string>
      */
@@ -126,7 +127,7 @@ class AiRoutine extends Model
         $action = RoutineAction::forTool($tool);
 
         return match (true) {
-            $action === null => RoutinePermission::DoIt,
+            $action === null => $tool->isForPlanning() ? RoutinePermission::DoIt : RoutinePermission::Off,
             $action->needsScope() && $this->container_id === null => RoutinePermission::Off,
             default => $this->permission($action),
         };

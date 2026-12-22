@@ -25,7 +25,7 @@ enum RoutineAction: string
     public function gatewayTools(): array
     {
         return match ($this) {
-            self::Comment => [GatewayTool::AddTaskComment],
+            self::Comment => [GatewayTool::AddTaskComment, GatewayTool::RequestGreptileReview],
             self::Tasks => [GatewayTool::ProposeTasks, GatewayTool::ProposeSubtasks],
             self::Statuses => [GatewayTool::ChangeTaskStatus, GatewayTool::ProposeTaskChanges],
             self::Chat => [GatewayTool::SendMessage],
@@ -35,7 +35,7 @@ enum RoutineAction: string
     }
 
     /**
-     * The action whose permission governs this gateway tool, or null for a tool that only reads.
+     * The action whose permission governs this gateway tool, or null for a tool no permission governs.
      */
     public static function forTool(GatewayTool $tool): ?self
     {
@@ -62,7 +62,7 @@ enum RoutineAction: string
     public function describe(): string
     {
         return match ($this) {
-            self::Comment => 'comment on tasks in the scope',
+            self::Comment => 'comment on tasks in the scope (and, only when that happens straight away, ask Greptile to review their pull requests with request_greptile_review)',
             self::Tasks => 'create tasks and subtasks in the scope',
             self::Statuses => 'change the status of tasks in the scope (proposing changes to their title, description, tags, priority, due date, assignees or other fields with propose_task_changes always becomes an approval card)',
             self::Chat => 'post in channels the owner is in, or message a person in the stack',

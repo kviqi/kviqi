@@ -1,11 +1,14 @@
 <?php
 
 use App\Actions\PullRequest\RefreshPullRequest;
+use App\Enums\GreptileReviewStatus;
+use App\Enums\GreptileRiskLevel;
 use App\Enums\PullRequestChecksState;
 use App\Enums\PullRequestReviewDecision;
 use App\Enums\PullRequestState;
 use App\Events\StackWorkspaceChanged;
 use App\Models\StackGitHubSetting;
+use App\Models\StackGreptileSetting;
 use App\Models\Task;
 use App\Models\TaskPullRequest;
 use Illuminate\Http\Client\Request;
@@ -268,5 +271,173 @@ describe('RefreshPullRequest action', function (): void {
 
         refreshFixturePullRequest($fixture);
         Event::assertDispatchedTimes(StackWorkspaceChanged::class, 1);
+    });
+});
+
+/**
+ * Greptile's answer to the newest review of acme/web#12: no review when `$review` is null,
+ * a 500 when `$fails`.
+ *
+ * @param  array<string, mixed>|null  $review  merged over a completed review
+ */
+function fakeGreptileReview(?array $review = [], bool $fails = false): void
+{
+    $items = $review === null ? [] : [array_replace([
+        'id' => 'rev_1',
+        'status' => 'COMPLETED',
+        'skipReason' => null,
+        'failureReason' => null,
+        'mergeRequestKey' => '12',
+        'result' => [
+            'confidenceScore' => 4,
+            'riskLevel' => 'MEDIUM',
+            'findings' => [
+                ['id' => 'f1', 'severity' => 'P1', 'title' => 'Null check missing'],
+                ['id' => 'f2', 'severity' => 'P2', 'title' => 'Naming'],
+                ['id' => 'f3', 'severity' => 'P2', 'title' => 'Naming'],
+            ],
+        ],
+    ], $review)];
+
+    Http::fake([
+        'api.greptile.com/v1/code-reviews*' => $fails
+            ? Http::response(['title' => 'Server Error'], 500)
+            : Http::response(['items' => $items, 'nextCursor' => null]),
+    ]);
+}
+
+describe('RefreshPullRequest with a Greptile key', function (): void {
+    it('stores the newest completed review next to the GitHub status', function (): void {
+        $fixture = refreshPullRequestFixture();
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGitHubPullRequest('acme', 'web', 12);
+        fakeGreptileReview();
+        $this->freezeSecond();
+
+        expect(refreshFixturePullRequest($fixture))
+            ->title->toBe('Add login')
+            ->greptile_review_id->toBe('rev_1')
+            ->greptile_status->toBe(GreptileReviewStatus::Completed)
+            ->greptile_confidence_score->toBe(4)
+            ->greptile_risk_level->toBe(GreptileRiskLevel::Medium)
+            ->greptile_findings_count->toBe(3)
+            ->greptile_blocking_findings_count->toBe(1)
+            ->greptile_synced_at->toEqual(now());
+
+        Http::assertSent(function (Request $request): bool {
+            if (! str_starts_with($request->url(), 'https://api.greptile.com/v1/code-reviews')) {
+                return false;
+            }
+
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $request->hasHeader('Authorization', 'Bearer greptile_test_key')
+                && $query === ['remoteUrl' => 'github.com/acme/web', 'mergeRequestKey' => '12', 'pageSize' => '1'];
+        });
+    });
+
+    it('reads Greptile without a GitHub token', function (): void {
+        $fixture = refreshPullRequestFixture(withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGreptileReview(['status' => 'REVIEWING_FILES', 'result' => null]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->greptile_status->toBe(GreptileReviewStatus::Reviewing)
+            ->greptile_confidence_score->toBeNull()
+            ->greptile_findings_count->toBeNull()
+            ->greptile_synced_at->not->toBeNull()
+            ->last_synced_at->toBeNull();
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'api.github.com'));
+    });
+
+    it('stores why Greptile skipped or failed a review', function (array $review, GreptileReviewStatus $status, ?string $skipReason, ?string $failureReason): void {
+        $fixture = refreshPullRequestFixture(withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGreptileReview($review);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->greptile_status->toBe($status)
+            ->greptile_skip_reason->toBe($skipReason)
+            ->greptile_failure_reason->toBe($failureReason);
+    })->with([
+        'skipped' => [['status' => 'SKIPPED', 'skipReason' => 'CREDITS_EXHAUSTED', 'result' => null], GreptileReviewStatus::Skipped, 'CREDITS_EXHAUSTED', null],
+        'failed' => [['status' => 'FAILED', 'failureReason' => 'SCM_ACCESS_LOST', 'result' => null], GreptileReviewStatus::Failed, null, 'SCM_ACCESS_LOST'],
+    ]);
+
+    it('clears an earlier review when Greptile has none for the pull request', function (): void {
+        $fixture = refreshPullRequestFixture([
+            'greptile_review_id' => 'rev_old',
+            'greptile_status' => GreptileReviewStatus::Completed,
+            'greptile_confidence_score' => 5,
+            'greptile_synced_at' => now()->subHour(),
+        ], withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGreptileReview(null);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->greptile_review_id->toBeNull()
+            ->greptile_status->toBeNull()
+            ->greptile_confidence_score->toBeNull();
+    });
+
+    it('keeps the stored review when Greptile does not answer, and still copies the GitHub status', function (): void {
+        $syncedAt = now()->subHour()->startOfSecond();
+        $fixture = refreshPullRequestFixture([
+            'greptile_status' => GreptileReviewStatus::Completed,
+            'greptile_confidence_score' => 5,
+            'greptile_synced_at' => $syncedAt,
+        ]);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGitHubPullRequest('acme', 'web', 12);
+        fakeGreptileReview(fails: true);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->title->toBe('Add login')
+            ->greptile_status->toBe(GreptileReviewStatus::Completed)
+            ->greptile_confidence_score->toBe(5)
+            ->greptile_synced_at->toEqual($syncedAt);
+    });
+
+    it('keeps the stored GitHub status when only Greptile answers', function (): void {
+        $syncedAt = now()->subHour()->startOfSecond();
+        $fixture = refreshPullRequestFixture(['title' => 'Old title', 'last_synced_at' => $syncedAt]);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGitHubPullRequest('acme', 'web', 12, pull: null);
+        fakeGreptileReview();
+
+        expect(refreshFixturePullRequest($fixture))
+            ->title->toBe('Old title')
+            ->last_synced_at->toEqual($syncedAt)
+            ->greptile_status->toBe(GreptileReviewStatus::Completed);
+    });
+
+    it('broadcasts the task when only the Greptile review changed', function (): void {
+        $fixture = refreshPullRequestFixture([
+            'greptile_review_id' => 'rev_1',
+            'greptile_status' => GreptileReviewStatus::Reviewing,
+            'greptile_synced_at' => now()->subMinutes(2),
+        ], withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGreptileReview();
+        Event::fake([StackWorkspaceChanged::class]);
+
+        refreshFixturePullRequest($fixture);
+        Event::assertDispatchedTimes(StackWorkspaceChanged::class, 1);
+
+        refreshFixturePullRequest($fixture);
+        Event::assertDispatchedTimes(StackWorkspaceChanged::class, 1);
+    });
+
+    it('ignores values Greptile sends that this version does not know', function (): void {
+        $fixture = refreshPullRequestFixture(withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        fakeGreptileReview(['status' => 'SOMETHING_NEW', 'result' => ['confidenceScore' => 9, 'riskLevel' => 'EXTREME', 'findings' => 'oops']]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->greptile_status->toBeNull()
+            ->greptile_confidence_score->toBeNull()
+            ->greptile_risk_level->toBeNull()
+            ->greptile_findings_count->toBeNull()
+            ->greptile_synced_at->not->toBeNull();
     });
 });

@@ -23,9 +23,11 @@ export function TaskPullRequestsSection({
         urlError,
         isAttaching,
         detachingId,
+        requestingReviewId,
         setUrl,
         attach,
         detach,
+        requestGreptileReview,
     } = useTaskPullRequests(taskPublicId);
     const [detaching, setDetaching] = useState<TTaskPullRequestData | null>(
         null,
@@ -85,7 +87,15 @@ export function TaskPullRequestsSection({
                             key={pullRequest.public_id}
                             pullRequest={pullRequest}
                             isDetaching={detachingId === pullRequest.public_id}
+                            isRequestingReview={
+                                requestingReviewId === pullRequest.public_id
+                            }
                             onDetach={setDetaching}
+                            onRequestReview={(pullRequest) =>
+                                void requestGreptileReview(
+                                    pullRequest.public_id,
+                                )
+                            }
                         />
                     ))}
                 </ul>

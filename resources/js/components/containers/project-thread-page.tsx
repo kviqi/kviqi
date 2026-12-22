@@ -7,6 +7,7 @@ import type {
     TConversationData,
     TConversationMessageData,
 } from '@/lib/conversation-helpers';
+import { cn } from '@/lib/utils';
 
 interface IProjectThreadPageProps {
     container: TContainerData;
@@ -22,7 +23,9 @@ interface IProjectThreadPageProps {
 /**
  * A project tab that holds a conversation, such as Chat and Ask: the
  * project's header and tabs, then the conversation, or `children` without one.
- * The page sets `fullHeight` while there is a conversation.
+ * The page sets `fullHeight` while there is a conversation. On phones the
+ * conversation leaves out the project's header, which the top bar names,
+ * so it keeps most of the screen.
  */
 export function ProjectThreadPage({
     container,
@@ -33,8 +36,15 @@ export function ProjectThreadPage({
 }: IProjectThreadPageProps) {
     return (
         <div className="flex h-full min-h-0 flex-col bg-background">
-            <div className="px-4 pt-4 md:px-6 md:pt-[18px]">
-                <ContainerPageHeader container={container} />
+            <div
+                className={cn(
+                    'px-4 md:px-6 md:pt-[18px]',
+                    !conversation && 'pt-4',
+                )}
+            >
+                <div className={cn(conversation && 'max-md:hidden')}>
+                    <ContainerPageHeader container={container} />
+                </div>
                 <ProjectTabs container={container} />
             </div>
             {conversation ? (

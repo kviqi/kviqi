@@ -3,6 +3,7 @@
 namespace App\Actions\PullRequest\Helpers;
 
 use App\Actions\GitHub\Helpers\StackGitHubToken;
+use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\PullRequest\Data\TaskPullRequestData;
 use App\Actions\Realtime\BroadcastStackChange;
 use App\Models\AiRepository;
@@ -18,14 +19,15 @@ class StoreTaskPullRequest
 {
     public function __construct(
         private readonly StackGitHubToken $stackGitHubToken,
+        private readonly StackGreptileKey $stackGreptileKey,
         private readonly QueuePullRequestRefresh $queuePullRequestRefresh,
         private readonly GenerateTaskPullRequestPublicId $generateTaskPullRequestPublicId,
         private readonly BroadcastStackChange $broadcastStackChange,
     ) {}
 
     /**
-     * Store the pull request, queue a read of its status when the stack has a GitHub token,
-     * and tell the task's viewers.
+     * Store the pull request, queue a read of its status when the stack has a GitHub token or a
+     * Greptile key, and tell the task's viewers.
      *
      * @param  array{owner: string, repo: string, number: int, url: string}  $parsed  from ParsePullRequestUrl
      * @param  int|null  $runId  the agent run that opened it
@@ -59,13 +61,14 @@ class StoreTaskPullRequest
         $pullRequest->setRelation('attacher', $attacher);
 
         $hasToken = $this->stackGitHubToken->forStack($stackId) !== null;
+        $hasGreptileKey = $this->stackGreptileKey->forStack($stackId) !== null;
 
-        if ($hasToken) {
+        if ($hasToken || $hasGreptileKey) {
             $this->queuePullRequestRefresh->now($stackId, $pullRequest);
         }
 
         $this->broadcastStackChange->forStackId($stackId, 'task_pull_requests', $task->public_id);
 
-        return TaskPullRequestData::fromModel($pullRequest, $hasToken);
+        return TaskPullRequestData::fromModel($pullRequest, $hasToken, $hasGreptileKey);
     }
 }

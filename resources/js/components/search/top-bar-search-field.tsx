@@ -6,6 +6,7 @@ export interface ITopBarSearchFieldProps {
     inputId: string;
     listboxId: string;
     inputRef: Ref<HTMLInputElement>;
+    autoFocus: boolean;
     query: string;
     canShowPanel: boolean;
     activeIndex: number;
@@ -18,6 +19,7 @@ export function TopBarSearchField({
     inputId,
     listboxId,
     inputRef,
+    autoFocus,
     query,
     canShowPanel,
     activeIndex,
@@ -39,6 +41,7 @@ export function TopBarSearchField({
                     ref={inputRef}
                     id={inputId}
                     type="search"
+                    autoFocus={autoFocus}
                     value={query}
                     onChange={onChange}
                     onFocus={onFocus}

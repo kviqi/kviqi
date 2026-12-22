@@ -104,8 +104,9 @@ class AiRun extends Model
     /**
      * What the run may do with a gateway tool: its own grant when it has one, where a tool
      * left out is off, or else the tool's default. A tool that always asks first never does it,
-     * `ask_on_task` is off unless the run may ask (`mayAskOnTask()`), and a planning run only
-     * reads and comments (`GatewayTool::isForPlanning()`).
+     * one that cannot ask first is off instead, `ask_on_task` is off unless the run may ask
+     * (`mayAskOnTask()`), and a planning run only reads and comments
+     * (`GatewayTool::isForPlanning()`).
      */
     public function toolMode(GatewayTool $tool): RoutinePermission
     {
@@ -121,7 +122,11 @@ class AiRun extends Model
             return RoutinePermission::Off;
         }
 
-        return $mode === RoutinePermission::DoIt && $tool->alwaysAsksFirst() ? RoutinePermission::AskFirst : $mode;
+        return match (true) {
+            $mode === RoutinePermission::DoIt && $tool->alwaysAsksFirst() => RoutinePermission::AskFirst,
+            $mode === RoutinePermission::AskFirst && $tool->cannotAskFirst() => RoutinePermission::Off,
+            default => $mode,
+        };
     }
 
     /**

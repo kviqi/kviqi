@@ -4,6 +4,8 @@ namespace App\Actions\PullRequest;
 
 use App\Actions\GitHub\Helpers\GitHubClient;
 use App\Actions\GitHub\Helpers\StackGitHubToken;
+use App\Actions\Greptile\Helpers\FetchGreptilePullRequestReview;
+use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\PullRequest\Helpers\SummarizePullRequestStatus;
 use App\Actions\Realtime\BroadcastStackChange;
 use App\Models\Stack;
@@ -14,25 +16,33 @@ use Illuminate\Database\Eloquent\Collection;
 class RefreshPullRequest
 {
     /** @var list<string> */
-    private const array STATUS_COLUMNS = ['title', 'state', 'review_decision', 'checks_state', 'head_branch', 'author_login'];
+    private const array STATUS_COLUMNS = [
+        'title', 'state', 'review_decision', 'checks_state', 'head_branch', 'author_login',
+        'greptile_review_id', 'greptile_status', 'greptile_skip_reason', 'greptile_failure_reason',
+        'greptile_confidence_score', 'greptile_risk_level', 'greptile_findings_count', 'greptile_blocking_findings_count',
+    ];
 
     public function __construct(
         private readonly StackGitHubToken $stackGitHubToken,
+        private readonly StackGreptileKey $stackGreptileKey,
         private readonly GitHubClient $gitHubClient,
+        private readonly FetchGreptilePullRequestReview $fetchGreptilePullRequestReview,
         private readonly SummarizePullRequestStatus $summarizePullRequestStatus,
         private readonly BroadcastStackChange $broadcastStackChange,
     ) {}
 
     /**
-     * Read a pull request's state, reviews and checks from GitHub and copy them onto every task
-     * in the stack it is attached to. Tasks whose status changed get a `task_pull_requests` broadcast.
-     * Nothing changes when the stack has no readable token or GitHub does not answer.
+     * Read a pull request's state, reviews and checks from GitHub when the stack has a GitHub
+     * token, and Greptile's newest review of it when the stack has a Greptile key, and copy them
+     * onto every task in the stack it is attached to. Tasks whose status changed get a
+     * `task_pull_requests` broadcast. A source that is not set up or does not answer changes nothing.
      */
     public function handle(int $stackId, string $owner, string $repo, int $number): void
     {
         $token = $this->stackGitHubToken->forStack($stackId);
+        $greptileKey = $this->stackGreptileKey->forStack($stackId);
 
-        if ($token === null) {
+        if ($token === null && $greptileKey === null) {
             return;
         }
 
@@ -42,14 +52,29 @@ class RefreshPullRequest
             return;
         }
 
-        $attributes = $this->fetchStatus($token, $owner, $repo, $number);
+        $attributes = [];
+        $syncTimes = [];
 
-        if ($attributes === null) {
+        $gitHubStatus = $token === null ? null : $this->fetchStatus($token, $owner, $repo, $number);
+
+        if ($gitHubStatus !== null) {
+            $attributes = $gitHubStatus;
+            $syncTimes['last_synced_at'] = now();
+        }
+
+        $greptileReview = $greptileKey === null ? null : $this->fetchGreptilePullRequestReview->handle($greptileKey, $owner, $repo, $number);
+
+        if ($greptileReview !== null) {
+            $attributes = [...$attributes, ...$greptileReview];
+            $syncTimes['greptile_synced_at'] = now();
+        }
+
+        if ($syncTimes === []) {
             return;
         }
 
         $changedTaskPublicIds = $pullRequests
-            ->filter(fn (TaskPullRequest $pullRequest): bool => $pullRequest->last_synced_at === null
+            ->filter(fn (TaskPullRequest $pullRequest): bool => $this->isFirstSync($pullRequest, $syncTimes)
                 || $pullRequest->fill($attributes)->isDirty(self::STATUS_COLUMNS))
             ->map(fn (TaskPullRequest $pullRequest): ?string => $pullRequest->task?->public_id)
             ->filter()
@@ -57,9 +82,25 @@ class RefreshPullRequest
 
         TaskPullRequest::query()
             ->whereKey($pullRequests->modelKeys())
-            ->update([...$attributes, 'last_synced_at' => now()]);
+            ->update([...$attributes, ...$syncTimes]);
 
         $this->broadcastChangedTasks($stackId, $changedTaskPublicIds->all());
+    }
+
+    /**
+     * Whether a source read this time had never been read for the pull request before.
+     *
+     * @param  array<string, mixed>  $syncTimes
+     */
+    private function isFirstSync(TaskPullRequest $pullRequest, array $syncTimes): bool
+    {
+        foreach (array_keys($syncTimes) as $column) {
+            if ($pullRequest->getAttribute($column) === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

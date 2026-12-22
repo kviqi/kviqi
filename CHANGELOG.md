@@ -2,6 +2,29 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.5 - 2026-12-22
+
+Agents that start by themselves from GitHub, code reviews by Greptile, and a better kviqi on your phone.
+
+### New
+
+- **Start an agent from a GitHub issue.** Pick a label, a project and an agent under **Stack settings → Repositories**. When an issue gets that label on GitHub, kviqi makes a task from it and the agent starts working.
+- **Start an agent when CI fails.** Pick a branch, such as `main`, and an agent in the same place. When a GitHub Actions workflow fails on that branch, kviqi makes a bug task with the end of the failing log, and the agent starts on a fix.
+- **Greptile reviews on tasks.** Add your Greptile key under **Stack settings → GitHub** to see Greptile's score and number of findings on each pull request of a task. Ask for a new review with a button there, or let your agents or the kviqi MCP do it.
+- **Code review agents that use Greptile.** Pick **Greptile** under **Runs on** for a code review agent. It has Greptile review the task's pull request, posts the result on the task, and moves the task by your lanes.
+
+### Improved
+
+- kviqi fits phones better: search and the next todo are icons in the top bar, the reply box in chats is one compact row, and project boards and chats get more room.
+
+### Fixed
+
+- The list of past exports now lines up with the rest of its card.
+
+### Self-hosting
+
+- To start agents from GitHub, your server must be reachable from GitHub. kviqi shows the webhook address and secret to paste into the repository's settings on GitHub when you add the first trigger. Turn on the **Issues** and **Workflow runs** events there.
+
 ## 0.2.4 - 2026-12-15
 
 Run agents on almost any model with opencode, a calmer For you inbox, and agents that can do more from chats.

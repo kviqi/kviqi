@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
+/** Where you are; on phones only the last step, on one line. */
 export function Breadcrumbs({
     breadcrumbs,
 }: {
@@ -18,16 +19,22 @@ export function Breadcrumbs({
     return (
         <>
             {breadcrumbs.length > 0 && (
-                <Breadcrumb>
-                    <BreadcrumbList>
+                <Breadcrumb className="min-w-0">
+                    <BreadcrumbList className="max-md:flex-nowrap">
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
 
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem>
+                                    <BreadcrumbItem
+                                        className={
+                                            isLast
+                                                ? 'max-md:min-w-0'
+                                                : 'max-md:hidden'
+                                        }
+                                    >
                                         {isLast ? (
-                                            <BreadcrumbPage>
+                                            <BreadcrumbPage className="max-md:truncate">
                                                 {item.title}
                                             </BreadcrumbPage>
                                         ) : item.href !== undefined ? (
@@ -40,7 +47,9 @@ export function Breadcrumbs({
                                             <span>{item.title}</span>
                                         )}
                                     </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator />}
+                                    {!isLast && (
+                                        <BreadcrumbSeparator className="max-md:hidden" />
+                                    )}
                                 </Fragment>
                             );
                         })}

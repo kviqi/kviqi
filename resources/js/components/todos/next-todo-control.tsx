@@ -38,7 +38,7 @@ export function NextTodoControl({ variant = 'header' }: INextTodoControlProps) {
                     'flex items-center gap-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                     variant === 'pill'
                         ? 'min-h-11 max-w-[min(100%,24rem)] rounded-lg border border-border bg-muted/60 px-3 text-[13.5px] text-foreground/80 hover:bg-muted md:min-h-9'
-                        : 'max-w-[min(100%,24rem)] rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                        : 'max-w-[min(100%,24rem)] rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground max-md:size-11 max-md:justify-center max-md:p-0',
                 )}
                 aria-label={ariaLabel}
             >
@@ -46,7 +46,13 @@ export function NextTodoControl({ variant = 'header' }: INextTodoControlProps) {
                 {variant === 'pill' ? (
                     <span className="font-semibold text-foreground">Next</span>
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">
+                <span
+                    className={cn(
+                        'min-w-0 flex-1 truncate',
+                        // On phones the header shows only the icon.
+                        variant === 'header' && 'max-md:hidden',
+                    )}
+                >
                     {nextTodo ? (
                         <>
                             <span className="text-foreground/80">

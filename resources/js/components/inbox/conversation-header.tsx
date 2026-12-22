@@ -44,7 +44,7 @@ export function ConversationHeader({
     const title = conversationTitle(conversation);
 
     return (
-        <header className="sticky top-0 z-10 flex min-h-16 items-center gap-3 border-b border-border bg-background px-2 py-2.5 sm:px-5">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-border bg-background px-2 py-1.5 sm:min-h-16 sm:gap-3 sm:px-5 sm:py-2.5">
             <Button
                 asChild
                 variant="ghost"

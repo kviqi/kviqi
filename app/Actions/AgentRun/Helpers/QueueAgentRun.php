@@ -17,6 +17,7 @@ use App\Enums\RuntimeKind;
 use App\Enums\TaskAgentState;
 use App\Jobs\RunApiAgentJob;
 use App\Jobs\StartCursorCloudRunJob;
+use App\Jobs\StartGreptileReviewRunJob;
 use App\Mcp\Access\ToolAccess;
 use App\Models\AiAgent;
 use App\Models\AiRepository;
@@ -127,9 +128,10 @@ class QueueAgentRun
      * tag by anyone, gets a planning run instead (`answerAboutPlan()`), so it never starts
      * coding before the person starts the work; then there may be no new run.
      *
+     * @param  string|null  $baseBranch  override the repository's default branch as this coding run's base/PR target branch
      * @return ($comment is null ? AiRun : AiRun|null)
      */
-    public function onTask(User $user, AiAgent $agent, Task $task, string $prompt, ?TaskComment $comment = null): ?AiRun
+    public function onTask(User $user, AiAgent $agent, Task $task, string $prompt, ?TaskComment $comment = null, ?string $baseBranch = null): ?AiRun
     {
         $plan = $comment === null ? null : $this->planningState($agent, $task);
 
@@ -143,7 +145,7 @@ class QueueAgentRun
             $context['thread'] = $this->threadUpTo($comment);
         }
 
-        return $this->queue($user, $agent, $prompt, $context, $task, ['comment_id' => $comment?->id]);
+        return $this->queue($user, $agent, $prompt, $context, $task, ['comment_id' => $comment?->id], $baseBranch);
     }
 
     /**
@@ -466,12 +468,12 @@ class QueueAgentRun
      * @param  array<string, mixed>  $context
      * @param  array{comment_id?: int|null, conversation_id?: int|null, routine_id?: int|null, scope_container_id?: int|null, tool_modes?: array<string, string>, allowed_recipients?: list<string>|null, purpose?: AgentRunPurpose, repository_id?: int|null}  $origin
      */
-    private function queue(User $user, AiAgent $agent, string $prompt, array $context, ?Task $task, array $origin): AiRun
+    private function queue(User $user, AiAgent $agent, string $prompt, array $context, ?Task $task, array $origin, ?string $baseBranch = null): AiRun
     {
         [$repository, $pullRequest] = $task === null || array_key_exists('repository_id', $origin) ? [null, null] : $this->repositoryWork($agent, $task);
 
         if ($repository !== null) {
-            $context['repository'] = $this->repositoryContext($repository);
+            $context['repository'] = $this->repositoryContext($repository, $baseBranch);
             $context += $pullRequest === null
                 ? ['branch' => self::CODING_BRANCH_PREFIX.$task->public_id]
                 : ['pull_request' => ['number' => $pullRequest->number, 'url' => $pullRequest->url, 'title' => $pullRequest->title]];
@@ -512,10 +514,14 @@ class QueueAgentRun
         $this->broadcastAgentRunChange->handle($run, startedOrEnded: true);
 
         $runtimeKind = $this->runtimeOf($agent)?->kind;
-        if ($runtimeKind === RuntimeKind::CursorCloud && $agent->kind === AgentKind::Coding) {
-            StartCursorCloudRunJob::dispatch($run->id)->afterCommit();
-        } elseif ($runtimeKind === RuntimeKind::Api && $agent->kind === AgentKind::General) {
-            RunApiAgentJob::dispatch($run->id)->afterCommit();
+
+        if ($runtimeKind?->isHosted() && $runtimeKind->runs($agent->kind)) {
+            match ($runtimeKind) {
+                RuntimeKind::CursorCloud => StartCursorCloudRunJob::dispatch($run->id)->afterCommit(),
+                RuntimeKind::Api => RunApiAgentJob::dispatch($run->id)->afterCommit(),
+                RuntimeKind::Greptile => StartGreptileReviewRunJob::dispatch($run->id)->afterCommit(),
+                RuntimeKind::Machine => null,
+            };
         }
 
         if ($task !== null) {
@@ -561,13 +567,13 @@ class QueueAgentRun
      *
      * @return array{public_id: string, name: string, clone_url: string, default_branch: string, setup_commands: list<string>, test_commands: list<string>}
      */
-    private function repositoryContext(AiRepository $repository): array
+    private function repositoryContext(AiRepository $repository, ?string $baseBranch = null): array
     {
         return [
             'public_id' => $repository->public_id,
             'name' => $repository->name,
             'clone_url' => $repository->httpsCloneUrl(),
-            'default_branch' => $repository->default_branch,
+            'default_branch' => filled($baseBranch) ? $baseBranch : $repository->default_branch,
             'setup_commands' => $repository->setup_commands,
             'test_commands' => $repository->test_commands,
         ];

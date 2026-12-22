@@ -87,38 +87,47 @@ export function ExportPanel({
                 </Form>
             }
         >
-            {exports.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No exports yet.</p>
-            ) : (
-                <ul className="divide-y text-sm">
-                    {exports.map((item) => (
-                        <li
-                            key={item.id}
-                            className="flex items-center justify-between gap-4 py-2"
-                        >
-                            <div className="min-w-0">
-                                <div className="font-medium">
-                                    {formatDate(item.created_at)}
-                                    <span className="ml-2 text-muted-foreground">
-                                        {STATUS_LABELS[item.status]}
-                                        {item.size !== null &&
-                                            ` · ${formatSize(item.size)}`}
-                                    </span>
+            <div className="px-5 pb-4">
+                {exports.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        No exports yet.
+                    </p>
+                ) : (
+                    <ul className="divide-y text-sm">
+                        {exports.map((item) => (
+                            <li
+                                key={item.id}
+                                className="flex items-center justify-between gap-4 py-2"
+                            >
+                                <div className="min-w-0">
+                                    <div className="font-medium">
+                                        {formatDate(item.created_at)}
+                                        <span className="ml-2 text-muted-foreground">
+                                            {STATUS_LABELS[item.status]}
+                                            {item.size !== null &&
+                                                ` · ${formatSize(item.size)}`}
+                                        </span>
+                                    </div>
+                                    <div className="truncate text-xs text-muted-foreground">
+                                        {item.error ??
+                                            `Started by ${item.started_by}${item.expires_at ? ` · available until ${formatDate(item.expires_at)}` : ''}`}
+                                    </div>
                                 </div>
-                                <div className="truncate text-xs text-muted-foreground">
-                                    {item.error ??
-                                        `Started by ${item.started_by}${item.expires_at ? ` · available until ${formatDate(item.expires_at)}` : ''}`}
-                                </div>
-                            </div>
-                            {item.download_url && (
-                                <Button asChild size="sm" variant="outline">
-                                    <a href={item.download_url}>Download</a>
-                                </Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                                {item.download_url && (
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        variant="outline"
+                                        className="shrink-0"
+                                    >
+                                        <a href={item.download_url}>Download</a>
+                                    </Button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
         </SettingsCard>
     );
 }

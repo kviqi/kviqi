@@ -241,6 +241,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tasks/{task}/pull-requests', [TaskPullRequestController::class, 'index'])->name('tasks.pull-requests.index');
         Route::post('/tasks/{task}/pull-requests', [TaskPullRequestController::class, 'store'])->middleware('throttle:30,1')->name('tasks.pull-requests.store');
         Route::delete('/tasks/{task}/pull-requests/{pullRequest}', [TaskPullRequestController::class, 'destroy'])->scopeBindings()->name('tasks.pull-requests.destroy');
+        Route::post('/tasks/{task}/pull-requests/{pullRequest}/greptile-review', [TaskPullRequestController::class, 'requestGreptileReview'])->scopeBindings()->middleware(['not.guest', 'throttle:10,1'])->name('tasks.pull-requests.greptile-review');
 
         Route::get('/tasks/{task}/agent-runs', [AgentRunController::class, 'index'])->name('tasks.agent-runs.index');
         Route::get('/agent-runs/{run}/events', [AgentRunController::class, 'events'])->name('agent-runs.events');

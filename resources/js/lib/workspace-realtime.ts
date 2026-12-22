@@ -81,9 +81,22 @@ const SUBJECT_PAGE_PROPS: Record<string, string[]> = {
     ],
     ai_settings: ['settings', 'providers'],
     github_settings: ['settings', 'github'],
+    // The stack's Greptile key was saved or removed.
+    greptile_settings: ['greptile'],
     // The stack's kviqi GitHub App was made or disconnected.
     github_app: ['app'],
-    repository: ['repositories', 'container_repository'],
+    repository: [
+        'repositories',
+        'container_repository',
+        'issue_triggers',
+        'trigger_events',
+        'ci_triggers',
+        'ci_trigger_events',
+    ],
+    // A GitHub issue trigger changed, or a webhook delivery was recorded.
+    github_issue_trigger: ['issue_triggers', 'trigger_events'],
+    // A GitHub CI failure trigger changed, or a webhook delivery was recorded.
+    github_ci_trigger: ['ci_triggers', 'ci_trigger_events'],
     // A skill was added, changed or deleted: the skills pages and an agent's Skills card.
     skill: ['skills'],
     // A workspace's agent preset was added, changed or deleted.
@@ -116,7 +129,15 @@ const SUBJECT_PAGE_PROPS: Record<string, string[]> = {
     conversation_tasks: ['conversation_tasks'],
     // An agent's settings changed, which shows in the panel, on `/agents`,
     // on its own page and in assignee pickers.
-    agent: ['agents', 'agent', 'assignable_agents', 'chat_agents'],
+    agent: [
+        'agents',
+        'agent',
+        'assignable_agents',
+        'chat_agents',
+        'trigger_agents',
+        'issue_triggers',
+        'ci_triggers',
+    ],
     // An agent started or stopped working, which moves its teal dot in the
     // panel, on `/agents` and on its own page, and its run there.
     agent_working: [

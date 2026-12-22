@@ -759,3 +759,37 @@ function addShippingConnection(array $fixture, ?string $token = 'ship-secret'): 
         'token' => $token,
     ]));
 }
+
+/**
+ * Greptile for a review request on acme/web: it knows the repository as 104829, starts review
+ * rev_2, and lists rev_2 with `$listedStatus` as the newest review, or does not answer that when it
+ * is null. The repository lookup and the start each fail once first when asked to, so a second
+ * try succeeds.
+ */
+function fakeGreptileReviewRequest(bool $repositoryUnknownOnce = false, bool $startFailsOnce = false, ?string $listedStatus = 'COMPLETED'): void
+{
+    $repositories = Http::sequence();
+
+    if ($repositoryUnknownOnce) {
+        $repositories->push(['items' => [], 'nextCursor' => null]);
+    }
+
+    $starts = Http::sequence();
+
+    if ($startFailsOnce) {
+        $starts->push(['type' => 'merge_request_not_open'], 422);
+    }
+
+    $review = ['id' => 'rev_2', 'status' => 'PENDING', 'skipReason' => null, 'failureReason' => null, 'result' => null];
+
+    Http::fake([
+        'api.greptile.com/v1/repositories*' => $repositories->whenEmpty(Http::response([
+            'items' => [['id' => '104829', 'name' => 'acme/web', 'scm' => 'github', 'remoteUrl' => 'github.com/acme/web']],
+            'nextCursor' => null,
+        ])),
+        'api.greptile.com/v1/code-reviews?*' => $listedStatus === null
+            ? Http::response(status: 503)
+            : Http::response(['items' => [[...$review, 'status' => $listedStatus]], 'nextCursor' => null]),
+        'api.greptile.com/v1/code-reviews' => $starts->whenEmpty(Http::response($review, 201)),
+    ]);
+}

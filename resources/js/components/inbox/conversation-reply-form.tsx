@@ -76,12 +76,13 @@ export function ConversationReplyForm({
             options={{ preserveScroll: true, ...visitOptions }}
             resetOnSuccess
             onError={() => toast.error('Your reply was not sent')}
-            className="relative px-3 pt-1 pb-3 sm:px-5 sm:pb-4"
+            className="relative px-2 pt-1 pb-2 sm:px-5 sm:pb-4"
         >
             {({ processing, errors }) => (
                 <>
                     <ConversationMentionList mention={mention} />
-                    <div className="overflow-hidden rounded-[10px] border border-input bg-background shadow-xs transition-colors focus-within:border-muted-foreground/60">
+                    {/* On phones it is one row, the text beside @ and Send, without the formatting buttons. */}
+                    <div className="overflow-hidden rounded-[10px] border border-input bg-background shadow-xs transition-colors focus-within:border-muted-foreground/60 max-md:flex max-md:flex-wrap max-md:items-end">
                         <ComposerFormatToolbar textareaRef={textareaRef} />
                         <label htmlFor="conversation-reply" className="sr-only">
                             Message {recipientName}
@@ -104,7 +105,7 @@ export function ConversationReplyForm({
                                     : undefined
                             }
                             onBlur={mention.close}
-                            className="block max-h-60 min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
+                            className="block max-h-60 min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-muted-foreground max-md:field-sizing-content max-md:max-h-36 max-md:min-h-11 max-md:min-w-0 max-md:flex-1"
                         />
                         <AskAgentChips agents={askAgents} onAsk={ask} />
                         <ConversationReplyActions

@@ -5,18 +5,21 @@ import {
 } from '@/components/settings/github-app-card';
 import { GitHubSetupNotice } from '@/components/settings/github-setup-notice';
 import { GitHubTokenForm } from '@/components/settings/github-token-form';
+import { GreptileKeyForm } from '@/components/settings/greptile-key-form';
 import { SettingsPageHeader } from '@/components/settings/settings-page-header';
 import { edit as editAiSettings } from '@/routes/ai-settings';
 import { edit as editGitHubSettings } from '@/routes/github-settings';
 
 export interface IGitHubSettingsPageProps {
     settings: App.Actions.GitHub.Data.GitHubSettingsData;
+    greptile: App.Actions.Greptile.Data.GreptileSettingsData;
     /** Deferred: GitHub is asked where the app is installed. */
     app?: App.Actions.GitHub.Data.GitHubAppData | null;
 }
 
 export default function GitHubSettings({
     settings,
+    greptile,
     app,
 }: IGitHubSettingsPageProps) {
     return (
@@ -32,6 +35,7 @@ export default function GitHubSettings({
                 <GitHubAppCard app={app ?? null} />
             </Deferred>
             <GitHubTokenForm settings={settings} />
+            <GreptileKeyForm settings={greptile} />
             <GitHubSetupNotice />
         </>
     );

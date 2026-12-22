@@ -12,6 +12,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * A pull request on a task. When `status_available` is false (no GitHub token, or GitHub has
  * not answered yet), state, review decision and checks are null and only the link can be shown.
+ * `greptile_review` is null unless the stack has a Greptile key and Greptile has been asked;
+ * `greptile_available` says whether the stack has a key, so a review can be requested.
  */
 #[TypeScript]
 class TaskPullRequestData extends Data
@@ -33,12 +35,14 @@ class TaskPullRequestData extends Data
         public readonly ?string $attached_by_name,
         public readonly ?string $last_synced_at,
         public readonly string $created_at,
+        public readonly ?TaskPullRequestGreptileReviewData $greptile_review,
+        public readonly bool $greptile_available,
     ) {}
 
     /**
      * Expects `repository` and `attacher` to be loaded; they are loaded when missing.
      */
-    public static function fromModel(TaskPullRequest $pullRequest, bool $hasToken): self
+    public static function fromModel(TaskPullRequest $pullRequest, bool $hasToken, bool $hasGreptileKey = false): self
     {
         $pullRequest->loadMissing(['repository', 'attacher']);
 
@@ -61,6 +65,8 @@ class TaskPullRequestData extends Data
             attached_by_name: $pullRequest->attacher?->name,
             last_synced_at: $pullRequest->last_synced_at?->toIso8601String(),
             created_at: $pullRequest->created_at->toIso8601String(),
+            greptile_review: $hasGreptileKey ? TaskPullRequestGreptileReviewData::fromModel($pullRequest) : null,
+            greptile_available: $hasGreptileKey,
         );
     }
 }

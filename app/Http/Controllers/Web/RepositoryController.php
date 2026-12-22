@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\GitHub\GetGitHubSettings;
 use App\Actions\GitHub\ListGitHubRepositories;
+use App\Actions\GitHubCiTrigger\ListGitHubCiTriggerEvents;
+use App\Actions\GitHubCiTrigger\ListGitHubCiTriggers;
+use App\Actions\GitHubIssueTrigger\ListGitHubIssueTriggerEvents;
+use App\Actions\GitHubIssueTrigger\ListGitHubIssueTriggers;
 use App\Actions\Repository\CreateRepository;
 use App\Actions\Repository\Data\LinkContainerRepositoryData;
 use App\Actions\Repository\Data\UpsertRepositoryData;
@@ -25,6 +29,10 @@ class RepositoryController extends Controller
 {
     public function __construct(
         private readonly ListRepositories $listRepositories,
+        private readonly ListGitHubIssueTriggers $listIssueTriggers,
+        private readonly ListGitHubIssueTriggerEvents $listIssueTriggerEvents,
+        private readonly ListGitHubCiTriggers $listCiTriggers,
+        private readonly ListGitHubCiTriggerEvents $listCiTriggerEvents,
         private readonly GetGitHubSettings $getGitHubSettings,
         private readonly ListGitHubRepositories $listGitHubRepositories,
         private readonly CreateRepository $createRepository,
@@ -41,6 +49,11 @@ class RepositoryController extends Controller
 
         return Inertia::render('stack-settings/repositories', [
             'repositories' => $this->listRepositories->handle($request->user()),
+            'issue_triggers' => $this->listIssueTriggers->handle($request->user()),
+            'trigger_agents' => $this->listIssueTriggers->availableAgents($request->user()),
+            'trigger_events' => $this->listIssueTriggerEvents->forStack($request->user()),
+            'ci_triggers' => $this->listCiTriggers->handle($request->user()),
+            'ci_trigger_events' => $this->listCiTriggerEvents->forStack($request->user()),
             'github' => $this->getGitHubSettings->handle($request->user()),
             'github_repositories' => Inertia::optional(fn (): array => $this->listGitHubRepositories->handle($request->user())),
         ]);

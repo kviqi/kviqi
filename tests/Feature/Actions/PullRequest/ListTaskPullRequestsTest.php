@@ -1,9 +1,11 @@
 <?php
 
 use App\Actions\PullRequest\ListTaskPullRequests;
+use App\Enums\GreptileReviewStatus;
 use App\Jobs\RefreshPullRequestJob;
 use App\Models\Stack;
 use App\Models\StackGitHubSetting;
+use App\Models\StackGreptileSetting;
 use App\Models\Task;
 use App\Models\TaskPullRequest;
 use Illuminate\Support\Facades\Bus;
@@ -132,5 +134,56 @@ describe('ListTaskPullRequests action', function (): void {
 
         expect($result->pluck('status_available')->all())->toBe([false]);
         Bus::assertNotDispatched(RefreshPullRequestJob::class);
+    });
+});
+
+describe('ListTaskPullRequests with a Greptile key', function (): void {
+    it('shows the stored Greptile review and queues a refresh without a GitHub token', function (): void {
+        $task = listPullRequestsTask(withToken: false);
+        $stackId = $task->container()->withoutGlobalScopes()->value('stack_id');
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $stackId]);
+        listedPullRequest($task, 1, [
+            'greptile_status' => GreptileReviewStatus::Completed,
+            'greptile_confidence_score' => 4,
+            'greptile_findings_count' => 2,
+            'greptile_blocking_findings_count' => 1,
+            'greptile_synced_at' => now()->subMinutes(2),
+        ]);
+
+        $result = app(ListTaskPullRequests::class)->handle($task);
+
+        expect($result[0]->status_available)->toBeFalse()
+            ->and($result[0]->greptile_review?->status)->toBe(GreptileReviewStatus::Completed)
+            ->and($result[0]->greptile_review?->confidence_score)->toBe(4)
+            ->and($result[0]->greptile_review?->blocking_findings_count)->toBe(1)
+            ->and(refreshJobsFor(1))->toBe(1);
+    });
+
+    it('does not refresh when Greptile was read in the last minute', function (): void {
+        $task = listPullRequestsTask(withToken: false);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $task->container()->withoutGlobalScopes()->value('stack_id')]);
+        listedPullRequest($task, 1, ['greptile_synced_at' => now()->subSeconds(30)]);
+
+        app(ListTaskPullRequests::class)->handle($task);
+
+        expect(refreshJobsFor(1))->toBe(0);
+    });
+
+    it('hides the Greptile review when the stack has no Greptile key', function (): void {
+        $task = listPullRequestsTask();
+        listedPullRequest($task, 1, [
+            'greptile_status' => GreptileReviewStatus::Completed,
+            'greptile_synced_at' => now(),
+        ]);
+
+        expect(app(ListTaskPullRequests::class)->handle($task)[0]->greptile_review)->toBeNull();
+    });
+
+    it('has no Greptile review before Greptile was asked', function (): void {
+        $task = listPullRequestsTask();
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $task->container()->withoutGlobalScopes()->value('stack_id')]);
+        listedPullRequest($task, 1);
+
+        expect(app(ListTaskPullRequests::class)->handle($task)[0]->greptile_review)->toBeNull();
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Actions\PullRequest;
 
 use App\Actions\GitHub\Helpers\StackGitHubToken;
+use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\PullRequest\Data\TaskPullRequestData;
 use App\Actions\PullRequest\Helpers\QueuePullRequestRefresh;
 use App\Actions\PullRequest\Helpers\ResolveTaskStackId;
@@ -14,13 +15,15 @@ class ListTaskPullRequests
 {
     public function __construct(
         private readonly StackGitHubToken $stackGitHubToken,
+        private readonly StackGreptileKey $stackGreptileKey,
         private readonly ResolveTaskStackId $resolveTaskStackId,
         private readonly QueuePullRequestRefresh $queuePullRequestRefresh,
     ) {}
 
     /**
-     * The task's pull requests as stored, oldest first. When the stack has a token, a refresh is
-     * queued for any whose status is over a minute old; a `task_pull_requests` broadcast follows if it changes.
+     * The task's pull requests as stored, oldest first. When the stack has a GitHub token or a
+     * Greptile key, a refresh is queued for any whose status is over a minute old; a
+     * `task_pull_requests` broadcast follows if it changes.
      *
      * @return Collection<int, TaskPullRequestData>
      */
@@ -38,13 +41,14 @@ class ListTaskPullRequests
 
         $stackId = $this->resolveTaskStackId->handle($task);
         $hasToken = $this->stackGitHubToken->forStack($stackId) !== null;
+        $hasGreptileKey = $this->stackGreptileKey->forStack($stackId) !== null;
 
-        if ($hasToken) {
+        if ($hasToken || $hasGreptileKey) {
             $pullRequests->each(fn (TaskPullRequest $pullRequest) => $this->queuePullRequestRefresh->ifStale($stackId, $pullRequest));
         }
 
         return $pullRequests
-            ->map(fn (TaskPullRequest $pullRequest): TaskPullRequestData => TaskPullRequestData::fromModel($pullRequest, $hasToken))
+            ->map(fn (TaskPullRequest $pullRequest): TaskPullRequestData => TaskPullRequestData::fromModel($pullRequest, $hasToken, $hasGreptileKey))
             ->values();
     }
 }

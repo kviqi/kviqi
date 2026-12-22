@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Copies a pull request's status from GitHub onto every task in the stack it is attached to.
- * The token is read when the job runs, so it never goes into the queue payload.
+ * Copies a pull request's status from GitHub, and Greptile's newest review of it, onto every task
+ * in the stack it is attached to.
+ * The token and key are read when the job runs, so they never go into the queue payload.
  */
 #[Tries(1)]
 #[Timeout(30)]

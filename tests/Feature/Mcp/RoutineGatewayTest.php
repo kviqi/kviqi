@@ -8,6 +8,7 @@ use App\Actions\AgentGateway\IssueRunToken;
 use App\Actions\Routine\Data\RoutineEmailData;
 use App\Actions\Routine\Data\UpdateRoutineData;
 use App\Actions\Routine\DeleteRoutine;
+use App\Actions\Routine\Helpers\RegrantRoutineRuns;
 use App\Actions\Routine\ListRoutineRuns;
 use App\Actions\Routine\UpdateRoutine;
 use App\Enums\AgentApprovalKind;
@@ -27,6 +28,7 @@ use App\Mcp\Tools\ChangeTaskStatus;
 use App\Mcp\Tools\GetContainer;
 use App\Mcp\Tools\GetTask;
 use App\Mcp\Tools\ProposeTasks;
+use App\Mcp\Tools\RequestGreptileReview;
 use App\Mcp\Tools\SaveProjectFile;
 use App\Mcp\Tools\SendEmail;
 use App\Mcp\Tools\SendMessage;
@@ -40,9 +42,12 @@ use App\Models\AiRunToken;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ProjectFile;
+use App\Models\StackGreptileSetting;
 use App\Models\Task;
 use App\Models\TaskComment;
+use App\Models\TaskPullRequest;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -571,5 +576,50 @@ describe('saving files from a routine', function (): void {
         $routine = AiRoutine::factory()->allowing(['files' => RoutinePermission::DoIt])->make(['container_id' => null]);
 
         expect($routine->toolModes()[GatewayTool::SaveProjectFile->value])->toBe(RoutinePermission::Off->value);
+    });
+});
+
+describe('request_greptile_review in a routine\'s run', function (): void {
+    it('asks Greptile about a task in the scope when Comment is Do it', function (): void {
+        $fixture = routineGatewayFixture(['comment' => RoutinePermission::DoIt]);
+        StackGreptileSetting::factory()->withKey()->create(['stack_id' => $fixture['stack']->id]);
+        $pullRequest = TaskPullRequest::factory()->create([
+            'task_id' => $fixture['task']->id, 'owner' => 'acme', 'repo' => 'web', 'number' => 12, 'url' => 'https://github.com/acme/web/pull/12',
+        ]);
+        Http::preventStrayRequests();
+        fakeGreptileReviewRequest();
+
+        expect($fixture['tools'])->toContain(GatewayTool::RequestGreptileReview->value);
+        AgentGatewayServer::tool(RequestGreptileReview::class, ['task' => $fixture['task']->public_id])
+            ->assertOk()
+            ->assertStructuredContentPath('public_id', $pullRequest->public_id);
+    });
+
+    it('is not given the tool unless Comment is Do it, whatever else is', function (RoutinePermission $comment): void {
+        $fixture = routineGatewayFixture([
+            'comment' => $comment,
+            ...array_fill_keys(['tasks', 'statuses', 'chat', 'email', 'files'], RoutinePermission::DoIt),
+        ]);
+
+        expect($fixture['tools'])->not->toContain(GatewayTool::RequestGreptileReview->value);
+    })->with([RoutinePermission::Off, RoutinePermission::AskFirst]);
+
+    it('leaves routines without any tool that neither reads nor has a permission', function (): void {
+        $modes = AiRoutine::factory()->make()->toolModes();
+        $grantedWithoutReading = array_filter(GatewayTool::cases(), fn (GatewayTool $tool): bool => $modes[$tool->value] !== RoutinePermission::Off->value && ! $tool->isForPlanning());
+
+        expect(GatewayTool::values($grantedWithoutReading))->toBe([]);
+    });
+
+    it('refuses once Comment is turned down while the run is going', function (): void {
+        $fixture = routineGatewayFixture(['comment' => RoutinePermission::DoIt]);
+        Http::fake();
+        $fixture['routine']->update(['permissions' => [...$fixture['routine']->permissions, 'comment' => RoutinePermission::AskFirst->value]]);
+        app(RegrantRoutineRuns::class)->handle($fixture['routine']);
+        actForRoutineRun($fixture);
+
+        AgentGatewayServer::tool(RequestGreptileReview::class, ['task' => $fixture['task']->public_id])->assertHasErrors();
+
+        Http::assertNothingSent();
     });
 });

@@ -37,12 +37,13 @@ enum GatewayTool: string
     case SearchProjectFiles = 'search_project_files';
     case ReadProjectFile = 'read_project_file';
     case SaveProjectFile = 'save_project_file';
+    case RequestGreptileReview = 'request_greptile_review';
 
     /**
      * What the tool does for a run that has no grant of its own (`AiRun::$tool_modes`): tools
      * that change tasks, add tasks or save files propose, sending email is off (only a
-     * routine's grant turns it on), and the rest act. Those that always ask first are capped in
-     * `AiRun::toolMode()`.
+     * routine's grant turns it on), and the rest act. Those that always ask first, or never can, are
+     * capped in `AiRun::toolMode()`.
      */
     public function defaultMode(): RoutinePermission
     {
@@ -84,6 +85,15 @@ enum GatewayTool: string
     public function alwaysAsksFirst(): bool
     {
         return in_array($this, [self::ProposeRoutine, self::ProposeRoutineChange, self::ProposeTaskChanges], true);
+    }
+
+    /**
+     * Whether the tool has no approval card, so a grant that asks first turns it off: Greptile
+     * starts its review at once, and a routine may ask for one only when its Comment is "Do it".
+     */
+    public function cannotAskFirst(): bool
+    {
+        return $this === self::RequestGreptileReview;
     }
 
     /**

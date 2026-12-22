@@ -123,6 +123,7 @@ use App\Mcp\Tools\Personal\UploadProjectFileVersion;
 use App\Mcp\Tools\Personal\WhoAmI;
 use App\Mcp\Tools\ReadProjectChat;
 use App\Mcp\Tools\ReadProjectFile;
+use App\Mcp\Tools\RequestGreptileReview;
 use App\Mcp\Tools\SearchProjectFiles;
 use App\Mcp\Tools\SearchWorkspace;
 use Laravel\Mcp\Server;
@@ -203,6 +204,7 @@ class PersonalServer extends Server
         ListTaskComments::class,
         AddTaskComment::class,
         DeleteTaskComment::class,
+        RequestGreptileReview::class,
         ListTodos::class,
         CreateTodo::class,
         CompleteTodo::class,

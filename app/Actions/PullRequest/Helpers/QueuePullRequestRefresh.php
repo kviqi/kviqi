@@ -13,12 +13,18 @@ class QueuePullRequestRefresh
 
     /**
      * Queue a refresh when the status is over a minute old and no refresh of the same pull
-     * request was queued in the stack in the last minute.
+     * request was queued in the stack in the last minute. The status is as old as its newest
+     * read, from GitHub or from Greptile, since one refresh reads both.
      */
     public function ifStale(int $stackId, TaskPullRequest $pullRequest): void
     {
-        $isFresh = $pullRequest->last_synced_at !== null
-            && $pullRequest->last_synced_at->gt(now()->subSeconds(self::REFRESH_INTERVAL_SECONDS));
+        $syncedAt = $pullRequest->last_synced_at;
+
+        if ($pullRequest->greptile_synced_at !== null && ($syncedAt === null || $pullRequest->greptile_synced_at->gt($syncedAt))) {
+            $syncedAt = $pullRequest->greptile_synced_at;
+        }
+
+        $isFresh = $syncedAt !== null && $syncedAt->gt(now()->subSeconds(self::REFRESH_INTERVAL_SECONDS));
 
         if ($isFresh || ! Cache::add($this->key($stackId, $pullRequest), true, self::REFRESH_INTERVAL_SECONDS)) {
             return;
@@ -42,11 +48,8 @@ class QueuePullRequestRefresh
         RefreshPullRequestJob::dispatch($stackId, $pullRequest->owner, $pullRequest->repo, $pullRequest->number);
     }
 
-    /**
-     * One key per pull request in a stack, however many tasks it is attached to.
-     */
     private function key(int $stackId, TaskPullRequest $pullRequest): string
     {
-        return 'github-pull-request-refresh:'.$stackId.':'.mb_strtolower("{$pullRequest->owner}/{$pullRequest->repo}").'#'.$pullRequest->number;
+        return $pullRequest->stackCacheKey('github-pull-request-refresh', $stackId);
     }
 }

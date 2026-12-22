@@ -11,6 +11,7 @@ use App\Actions\GitHub\GetGitHubApp;
 use App\Actions\GitHub\GetGitHubSettings;
 use App\Actions\GitHub\SetGitHubToken;
 use App\Actions\GitHub\StartGitHubAppSetup;
+use App\Actions\Greptile\GetGreptileSettings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class GitHubSettingsController extends Controller
         private readonly StartGitHubAppSetup $startGitHubAppSetup,
         private readonly CompleteGitHubAppSetup $completeGitHubAppSetup,
         private readonly DisconnectGitHubApp $disconnectGitHubApp,
+        private readonly GetGreptileSettings $getGreptileSettings,
     ) {}
 
     /** Render the stack's GitHub settings. */
@@ -38,6 +40,7 @@ class GitHubSettingsController extends Controller
 
         return Inertia::render('stack-settings/github', [
             'settings' => $this->getGitHubSettings->handle($request->user()),
+            'greptile' => $this->getGreptileSettings->handle($request->user()),
             'app' => Inertia::defer(fn () => $this->getGitHubApp->handle($request->user())),
         ]);
     }

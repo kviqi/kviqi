@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Greptile\RequestGreptileReview;
 use App\Actions\PullRequest\AttachPullRequest;
 use App\Actions\PullRequest\Data\AttachPullRequestData;
 use App\Actions\PullRequest\Data\TaskPullRequestData;
@@ -21,6 +22,7 @@ class TaskPullRequestController extends Controller
         private readonly ListTaskPullRequests $listTaskPullRequests,
         private readonly AttachPullRequest $attachPullRequest,
         private readonly DetachPullRequest $detachPullRequest,
+        private readonly RequestGreptileReview $requestGreptileReview,
     ) {}
 
     /**
@@ -51,5 +53,13 @@ class TaskPullRequestController extends Controller
         $this->detachPullRequest->handle($task, $pullRequest);
 
         return response()->noContent();
+    }
+
+    /** Ask Greptile to review the pull request again and post its review on it. */
+    public function requestGreptileReview(Task $task, TaskPullRequest $pullRequest): TaskPullRequestData
+    {
+        Gate::authorize('update', $task);
+
+        return $this->requestGreptileReview->handle($task, $pullRequest);
     }
 }

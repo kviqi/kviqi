@@ -12,7 +12,10 @@ export interface IConversationReplyActionsProps {
     onMention?(): void;
 }
 
-/** Under the reply box: `@`, what sending does, and Send. */
+/**
+ * Under the reply box: `@`, what sending does, and Send. On phones `@` and
+ * Send sit beside the text and what sending does goes under it.
+ */
 export function ConversationReplyActions({
     hintId,
     hint,
@@ -20,7 +23,7 @@ export function ConversationReplyActions({
     onMention,
 }: IConversationReplyActionsProps) {
     return (
-        <div className="flex items-center gap-2 px-2 pb-2">
+        <div className="flex items-center gap-2 px-2 pb-2 max-md:contents">
             {onMention ? (
                 <Button
                     type="button"
@@ -36,7 +39,7 @@ export function ConversationReplyActions({
             ) : null}
             <p
                 id={hintId}
-                className="min-w-0 flex-1 px-1 text-xs text-muted-foreground"
+                className="min-w-0 flex-1 px-1 text-xs text-muted-foreground max-md:order-last max-md:basis-full max-md:px-3 max-md:pb-1.5"
             >
                 <span className="hidden pointer-fine:inline">
                     Enter to send, Shift + Enter for a new line.{' '}
@@ -48,7 +51,7 @@ export function ConversationReplyActions({
                 size="icon"
                 disabled={processing}
                 aria-label="Send"
-                className="h-11 w-11 shrink-0 rounded-md md:h-8 md:w-9"
+                className="size-10 shrink-0 rounded-md max-md:m-0.5 md:h-8 md:w-9"
             >
                 {processing ? <Spinner /> : <SendHorizontal aria-hidden />}
             </Button>

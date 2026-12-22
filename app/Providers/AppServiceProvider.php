@@ -138,6 +138,15 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(60)->by(is_string($key) && $key !== '' ? 'hook:'.ConversationIntegration::hash($key) : 'hook-no-key:'.$request->ip()),
             ];
         });
+
+        RateLimiter::for('github-webhook', function (Request $request): array {
+            $repoId = $request->route('repositoryPublicId');
+
+            return [
+                Limit::perMinute(300)->by('github-hook-ip:'.$request->ip()),
+                Limit::perMinute(120)->by(is_string($repoId) && $repoId !== '' ? 'github-hook-repo:'.hash('sha256', $repoId) : 'github-hook-unknown:'.$request->ip()),
+            ];
+        });
     }
 
     /**

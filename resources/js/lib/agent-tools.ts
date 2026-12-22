@@ -10,6 +10,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
     codex: 'Codex',
     cursor: 'Cursor',
     'cursor-cloud': 'Cursor Cloud',
+    greptile: 'Greptile',
     api: 'API',
     qwen: 'Qwen Code',
     antigravity: 'Antigravity',

@@ -194,6 +194,7 @@ During a run, an agent can use kviqi itself:
 | `add_task_comment` | Posts a comment, or a reply in a thread, as the agent |
 | `send_message` | Sends you a message or a question in [your inbox](#your-inbox) |
 | `schedule_follow_up` | Asks to be started again later, from 1 hour to 90 days ahead |
+| `request_greptile_review` | Asks Greptile to review a pull request on its own task again, for example after pushing fixes, when the stack has a Greptile key. At most once every 10 minutes per pull request, and not while Greptile is still reviewing it |
 | `propose_subtasks` | Proposes 1 to 10 subtasks under a task in scope. Nothing is created until you [approve](#approvals) |
 | `propose_tasks` | Proposes 1 to 10 new tasks in a container, for example to turn a chat into tasks. Nothing is created until you [approve](#approvals), and you can edit them first |
 | `change_task_status` | Proposes moving a task in scope to another status. Nothing changes until you [approve](#approvals) |
@@ -290,6 +291,19 @@ When the agent is assigned or a lane starts it, kviqi starts a Cursor cloud agen
 
 The agent can use the kviqi tools through the run's own token, and gets your kviqi skills in its prompt. Cursor reads the repository's own rules and skills itself.
 
+## Greptile
+
+A code review agent can hand its reviews to [Greptile](https://greptile.com) instead of running on a machine.
+
+1. A stack admin saves the stack's Greptile key in **Stack settings → GitHub**. That adds a shared **Greptile** runtime. Removing the key removes the runtime too, and saving a key again brings it back, with its agents.
+2. Create a code review agent and pick **Greptile** under **Runs on**. Only code review agents can run there.
+
+When a lane or an assignment starts the agent, kviqi asks Greptile to review the task's pull request. Greptile posts its comments on the pull request. If Greptile is already reviewing it, for example after a push, kviqi uses that review instead of starting another. kviqi asks for a pull request at most once every 10 minutes, so a run may wait a while for its turn. kviqi checks every 30 seconds and stops waiting after 30 minutes in all.
+
+When the review is done, kviqi posts Greptile's score, summary and findings as the agent's review, and moves the task by your lanes. The review asks for changes when Greptile finds a P0 or P1 problem or scores the pull request under 3 out of 5. Otherwise it approves. If Greptile finishes without a review kviqi can read, the task stays where it is. Greptile chooses its own model.
+
+Greptile gets the first 2,000 characters of the agent's instructions with each review the agent starts, on top of your Greptile settings. A review Greptile was already running doesn't get them.
+
 ## API machines
 
 A general agent can run on kviqi's own server instead of a machine, with an API key from OpenAI, OpenRouter or Anthropic. Nothing has to be installed or kept running, so it suits agents that only answer questions and act in kviqi, such as one you chat with or tag in comments.
@@ -344,7 +358,7 @@ An agent set to Qwen Code runs your own `qwen`, Alibaba's coding agent, for any 
 
 ## opencode
 
-An agent set to opencode runs your own `opencode`, an open-source coding agent, for any kind of agent. opencode works with many model providers, OpenRouter, and local models such as Ollama's, so it's the way to give kviqi agents almost any model. It needs a runtime newer than 0.10.0 and opencode 2.5 or newer.
+An agent set to opencode runs your own `opencode`, an open-source coding agent, for any kind of agent. opencode works with many model providers, OpenRouter, and local models such as Ollama's, so it's the way to give kviqi agents almost any model. It needs runtime 0.10.1 or the desktop app 0.1.3, and opencode 2.5 or newer.
 
 - **The model:** set the agent's model as opencode names it, `provider/model`, such as `openrouter/qwen/qwen3-coder` or `ollama/qwen3:8b`. Leave it empty for the model your opencode settings choose.
 - **Its own settings for each run:** kviqi starts a private opencode server for the run, so a background opencode service plays no part, and passes its settings through `OPENCODE_CONFIG_CONTENT`. They hold one agent, `kviqi`, that may use only what the run may use, and make the kviqi gateway the only MCP server. The repository's own opencode settings aren't read. opencode may still read the repository's `AGENTS.md`, and your own settings still give it your providers, such as a local Ollama.

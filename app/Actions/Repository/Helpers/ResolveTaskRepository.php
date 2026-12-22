@@ -24,6 +24,15 @@ class ResolveTaskRepository
             return null;
         }
 
+        return $this->forContainer($container);
+    }
+
+    /**
+     * The repository resolved for a container: its own link first, else a link on another
+     * container of its sprint series (preferring the backlog, then the oldest container).
+     */
+    public function forContainer(Container $container): ?AiRepository
+    {
         return AiRepository::query()
             ->withoutGlobalScope('stack')
             ->select('ai_repositories.*')

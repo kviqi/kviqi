@@ -7,7 +7,10 @@ use App\Http\Controllers\Web\AgentConnectionController;
 use App\Http\Controllers\Web\AgentRuntimeController;
 use App\Http\Controllers\Web\AiSettingsController;
 use App\Http\Controllers\Web\ExportController;
+use App\Http\Controllers\Web\GitHubCiTriggerController;
+use App\Http\Controllers\Web\GitHubIssueTriggerController;
 use App\Http\Controllers\Web\GitHubSettingsController;
+use App\Http\Controllers\Web\GreptileSettingsController;
 use App\Http\Controllers\Web\MailSettingsController;
 use App\Http\Controllers\Web\McpConnectionController;
 use App\Http\Controllers\Web\PersonalityPresetController;
@@ -62,6 +65,8 @@ Route::middleware(['auth', 'verified', 'has.stack', 'not.guest'])->group(functio
     Route::post('stack-settings/github/app', [GitHubSettingsController::class, 'startApp'])->name('github-settings.app.start');
     Route::get('stack-settings/github/app/callback', [GitHubSettingsController::class, 'completeApp'])->name('github-settings.app.callback');
     Route::delete('stack-settings/github/app', [GitHubSettingsController::class, 'destroyApp'])->name('github-settings.app.destroy');
+    Route::put('stack-settings/github/greptile', [GreptileSettingsController::class, 'update'])->name('greptile-settings.update');
+    Route::delete('stack-settings/github/greptile', [GreptileSettingsController::class, 'destroy'])->name('greptile-settings.destroy');
 
     Route::get('stack-settings/mail', [MailSettingsController::class, 'edit'])->name('mail-settings.edit');
     Route::put('stack-settings/mail', [MailSettingsController::class, 'update'])->name('mail-settings.update');
@@ -86,6 +91,15 @@ Route::middleware(['auth', 'verified', 'has.stack', 'not.guest'])->group(functio
     Route::post('stack-settings/repositories', [RepositoryController::class, 'store'])->name('repositories.store');
     Route::put('stack-settings/repositories/{repository}', [RepositoryController::class, 'update'])->name('repositories.update');
     Route::delete('stack-settings/repositories/{repository}', [RepositoryController::class, 'destroy'])->name('repositories.destroy');
+    Route::post('stack-settings/repositories/{repository}/webhook-secret', [GitHubIssueTriggerController::class, 'rotateSecret'])->name('repositories.webhook-secret.rotate');
+
+    Route::post('stack-settings/github-issue-triggers', [GitHubIssueTriggerController::class, 'store'])->name('github-issue-triggers.store');
+    Route::put('stack-settings/github-issue-triggers/{trigger}', [GitHubIssueTriggerController::class, 'update'])->name('github-issue-triggers.update');
+    Route::delete('stack-settings/github-issue-triggers/{trigger}', [GitHubIssueTriggerController::class, 'destroy'])->name('github-issue-triggers.destroy');
+
+    Route::post('stack-settings/github-ci-triggers', [GitHubCiTriggerController::class, 'store'])->name('github-ci-triggers.store');
+    Route::put('stack-settings/github-ci-triggers/{trigger}', [GitHubCiTriggerController::class, 'update'])->name('github-ci-triggers.update');
+    Route::delete('stack-settings/github-ci-triggers/{trigger}', [GitHubCiTriggerController::class, 'destroy'])->name('github-ci-triggers.destroy');
 
     Route::permanentRedirect('stack-settings/agents', '/agents');
 

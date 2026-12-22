@@ -2370,6 +2370,80 @@ pub mod enums {
         ReadProjectFile,
         #[serde(rename = "save_project_file")]
         SaveProjectFile,
+        #[serde(rename = "request_greptile_review")]
+        RequestGreptileReview,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\GitHubCiTriggerOutcome`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum GitHubCiTriggerOutcome {
+        #[serde(rename = "started")]
+        Started,
+        #[serde(rename = "skipped_duplicate")]
+        SkippedDuplicate,
+        #[serde(rename = "skipped_rate_limited")]
+        SkippedRateLimited,
+        #[serde(rename = "skipped_disabled")]
+        SkippedDisabled,
+        #[serde(rename = "skipped_agent_unavailable")]
+        SkippedAgentUnavailable,
+        #[serde(rename = "skipped_container_unavailable")]
+        SkippedContainerUnavailable,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\GitHubIssueTriggerOutcome`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum GitHubIssueTriggerOutcome {
+        #[serde(rename = "started")]
+        Started,
+        #[serde(rename = "skipped_duplicate")]
+        SkippedDuplicate,
+        #[serde(rename = "skipped_rate_limited")]
+        SkippedRateLimited,
+        #[serde(rename = "skipped_disabled")]
+        SkippedDisabled,
+        #[serde(rename = "skipped_agent_unavailable")]
+        SkippedAgentUnavailable,
+        #[serde(rename = "skipped_container_unavailable")]
+        SkippedContainerUnavailable,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\GreptileReviewStatus`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum GreptileReviewStatus {
+        #[serde(rename = "reviewing")]
+        Reviewing,
+        #[serde(rename = "completed")]
+        Completed,
+        #[serde(rename = "failed")]
+        Failed,
+        #[serde(rename = "skipped")]
+        Skipped,
+        /// A value this version does not know yet.
+        #[serde(other)]
+        Unknown,
+    }
+
+    /// `App\Enums\GreptileRiskLevel`
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum GreptileRiskLevel {
+        #[serde(rename = "low")]
+        Low,
+        #[serde(rename = "medium")]
+        Medium,
+        #[serde(rename = "high")]
+        High,
+        #[serde(rename = "critical")]
+        Critical,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -2744,6 +2818,8 @@ pub mod enums {
         CursorCloud,
         #[serde(rename = "api")]
         Api,
+        #[serde(rename = "greptile")]
+        Greptile,
         /// A value this version does not know yet.
         #[serde(other)]
         Unknown,
@@ -3192,6 +3268,324 @@ pub mod git_hub {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             let mut debug = f.debug_struct("UpdateGitHubTokenData");
             debug.field("token", &"<redacted>");
+            debug.finish()
+        }
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod git_hub_ci_trigger {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\GitHubCiTrigger\Data\CreateGitHubCiTriggerData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct CreateGitHubCiTriggerData {
+        pub repository_public_id: String,
+        pub container_public_id: String,
+        pub agent_public_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub branch: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub workflow_name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub max_runs_per_hour: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub enabled: Option<bool>,
+    }
+
+    /// `App\Actions\GitHubCiTrigger\Data\CreatedGitHubCiTriggerData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct CreatedGitHubCiTriggerData {
+        pub trigger: GitHubCiTriggerData,
+        pub webhook_url: String,
+        #[serde(default)]
+        pub webhook_secret: Option<String>,
+    }
+
+    impl std::fmt::Debug for CreatedGitHubCiTriggerData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("CreatedGitHubCiTriggerData");
+            debug.field("trigger", &self.trigger);
+            debug.field("webhook_url", &self.webhook_url);
+            debug.field("webhook_secret", &"<redacted>");
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\GitHubCiTrigger\Data\GitHubCiTriggerData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubCiTriggerData {
+        pub public_id: String,
+        pub repository_public_id: String,
+        pub repository_name: String,
+        pub container_public_id: String,
+        pub container_name: String,
+        pub agent_public_id: String,
+        pub agent_name: String,
+        #[serde(default)]
+        pub agent_avatar_emoji: Option<String>,
+        pub branch: String,
+        #[serde(default)]
+        pub workflow_name: Option<String>,
+        pub max_runs_per_hour: i64,
+        pub enabled: bool,
+        pub webhook_url: String,
+        pub has_webhook_secret: bool,
+        pub created_at: String,
+    }
+
+    impl std::fmt::Debug for GitHubCiTriggerData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("GitHubCiTriggerData");
+            debug.field("public_id", &self.public_id);
+            debug.field("repository_public_id", &self.repository_public_id);
+            debug.field("repository_name", &self.repository_name);
+            debug.field("container_public_id", &self.container_public_id);
+            debug.field("container_name", &self.container_name);
+            debug.field("agent_public_id", &self.agent_public_id);
+            debug.field("agent_name", &self.agent_name);
+            debug.field("agent_avatar_emoji", &self.agent_avatar_emoji);
+            debug.field("branch", &self.branch);
+            debug.field("workflow_name", &self.workflow_name);
+            debug.field("max_runs_per_hour", &self.max_runs_per_hour);
+            debug.field("enabled", &self.enabled);
+            debug.field("webhook_url", &self.webhook_url);
+            debug.field("has_webhook_secret", &"<redacted>");
+            debug.field("created_at", &self.created_at);
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\GitHubCiTrigger\Data\GitHubCiTriggerEventData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubCiTriggerEventData {
+        pub id: i64,
+        pub trigger_public_id: String,
+        pub repository_name: String,
+        pub github_workflow_run_id: i64,
+        pub workflow_name: String,
+        pub branch: String,
+        pub head_sha: String,
+        pub html_url: String,
+        pub outcome: super::enums::GitHubCiTriggerOutcome,
+        #[serde(default)]
+        pub task_public_id: Option<String>,
+        #[serde(default)]
+        pub run_public_id: Option<String>,
+        #[serde(default)]
+        pub reason: Option<String>,
+        pub created_at: String,
+    }
+
+    /// `App\Actions\GitHubCiTrigger\Data\GitHubCiWebhookResultData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubCiWebhookResultData {
+        pub ok: bool,
+        pub status: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub outcome: Option<super::enums::GitHubCiTriggerOutcome>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub task_public_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub run_public_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub reason: Option<String>,
+    }
+
+    /// `App\Actions\GitHubCiTrigger\Data\UpdateGitHubCiTriggerData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateGitHubCiTriggerData {
+        pub container_public_id: String,
+        pub agent_public_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub branch: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub workflow_name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub max_runs_per_hour: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub enabled: Option<bool>,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod git_hub_issue_trigger {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\GitHubIssueTrigger\Data\CreateGitHubIssueTriggerData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct CreateGitHubIssueTriggerData {
+        pub repository_public_id: String,
+        pub container_public_id: String,
+        pub agent_public_id: String,
+        pub label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub max_runs_per_hour: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub enabled: Option<bool>,
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\CreatedGitHubIssueTriggerData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct CreatedGitHubIssueTriggerData {
+        pub trigger: GitHubIssueTriggerData,
+        pub webhook_url: String,
+        #[serde(default)]
+        pub webhook_secret: Option<String>,
+    }
+
+    impl std::fmt::Debug for CreatedGitHubIssueTriggerData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("CreatedGitHubIssueTriggerData");
+            debug.field("trigger", &self.trigger);
+            debug.field("webhook_url", &self.webhook_url);
+            debug.field("webhook_secret", &"<redacted>");
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\GitHubIssueTriggerAgentOptionData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubIssueTriggerAgentOptionData {
+        pub public_id: String,
+        pub name: String,
+        #[serde(default)]
+        pub avatar_emoji: Option<String>,
+        pub kind: super::enums::AgentKind,
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\GitHubIssueTriggerData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubIssueTriggerData {
+        pub public_id: String,
+        pub repository_public_id: String,
+        pub repository_name: String,
+        pub container_public_id: String,
+        pub container_name: String,
+        pub agent_public_id: String,
+        pub agent_name: String,
+        #[serde(default)]
+        pub agent_avatar_emoji: Option<String>,
+        pub label: String,
+        pub max_runs_per_hour: i64,
+        pub enabled: bool,
+        pub webhook_url: String,
+        pub has_webhook_secret: bool,
+        pub created_at: String,
+    }
+
+    impl std::fmt::Debug for GitHubIssueTriggerData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("GitHubIssueTriggerData");
+            debug.field("public_id", &self.public_id);
+            debug.field("repository_public_id", &self.repository_public_id);
+            debug.field("repository_name", &self.repository_name);
+            debug.field("container_public_id", &self.container_public_id);
+            debug.field("container_name", &self.container_name);
+            debug.field("agent_public_id", &self.agent_public_id);
+            debug.field("agent_name", &self.agent_name);
+            debug.field("agent_avatar_emoji", &self.agent_avatar_emoji);
+            debug.field("label", &self.label);
+            debug.field("max_runs_per_hour", &self.max_runs_per_hour);
+            debug.field("enabled", &self.enabled);
+            debug.field("webhook_url", &self.webhook_url);
+            debug.field("has_webhook_secret", &"<redacted>");
+            debug.field("created_at", &self.created_at);
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\GitHubIssueTriggerEventData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubIssueTriggerEventData {
+        pub id: i64,
+        pub trigger_public_id: String,
+        pub repository_name: String,
+        pub github_issue_number: i64,
+        pub github_issue_title: String,
+        pub github_issue_url: String,
+        pub label: String,
+        pub outcome: super::enums::GitHubIssueTriggerOutcome,
+        #[serde(default)]
+        pub task_public_id: Option<String>,
+        #[serde(default)]
+        pub run_public_id: Option<String>,
+        #[serde(default)]
+        pub reason: Option<String>,
+        pub created_at: String,
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\GitHubIssueWebhookResultData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GitHubIssueWebhookResultData {
+        pub ok: bool,
+        pub status: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub outcome: Option<super::enums::GitHubIssueTriggerOutcome>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub task_public_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub run_public_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub reason: Option<String>,
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\RepositoryWebhookSecretData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct RepositoryWebhookSecretData {
+        pub repository_public_id: String,
+        pub repository_name: String,
+        pub webhook_url: String,
+        pub webhook_secret: String,
+    }
+
+    impl std::fmt::Debug for RepositoryWebhookSecretData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("RepositoryWebhookSecretData");
+            debug.field("repository_public_id", &self.repository_public_id);
+            debug.field("repository_name", &self.repository_name);
+            debug.field("webhook_url", &self.webhook_url);
+            debug.field("webhook_secret", &"<redacted>");
+            debug.finish()
+        }
+    }
+
+    /// `App\Actions\GitHubIssueTrigger\Data\UpdateGitHubIssueTriggerData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateGitHubIssueTriggerData {
+        pub container_public_id: String,
+        pub agent_public_id: String,
+        pub label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub max_runs_per_hour: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub enabled: Option<bool>,
+    }
+}
+
+#[allow(missing_docs, clippy::all, clippy::pedantic)]
+pub mod greptile {
+    use serde::{Deserialize, Serialize};
+
+    /// `App\Actions\Greptile\Data\GreptileSettingsData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct GreptileSettingsData {
+        pub has_api_key: bool,
+        #[serde(default)]
+        pub api_key_verified_at: Option<String>,
+        pub api_key_unreadable: bool,
+    }
+
+    /// `App\Actions\Greptile\Data\UpdateGreptileApiKeyData`
+    #[derive(Clone, PartialEq, Serialize, Deserialize)]
+    pub struct UpdateGreptileApiKeyData {
+        pub api_key: String,
+    }
+
+    impl std::fmt::Debug for UpdateGreptileApiKeyData {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let mut debug = f.debug_struct("UpdateGreptileApiKeyData");
+            debug.field("api_key", &"<redacted>");
             debug.finish()
         }
     }
@@ -3664,6 +4058,29 @@ pub mod pull_request {
         #[serde(default)]
         pub last_synced_at: Option<String>,
         pub created_at: String,
+        #[serde(default)]
+        pub greptile_review: Option<TaskPullRequestGreptileReviewData>,
+        pub greptile_available: bool,
+    }
+
+    /// `App\Actions\PullRequest\Data\TaskPullRequestGreptileReviewData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct TaskPullRequestGreptileReviewData {
+        #[serde(default)]
+        pub status: Option<super::enums::GreptileReviewStatus>,
+        #[serde(default)]
+        pub skip_reason: Option<String>,
+        #[serde(default)]
+        pub failure_reason: Option<String>,
+        #[serde(default)]
+        pub confidence_score: Option<i64>,
+        #[serde(default)]
+        pub risk_level: Option<super::enums::GreptileRiskLevel>,
+        #[serde(default)]
+        pub findings_count: Option<i64>,
+        #[serde(default)]
+        pub blocking_findings_count: Option<i64>,
+        pub synced_at: String,
     }
 }
 

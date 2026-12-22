@@ -60,7 +60,8 @@ export const ROUTINE_ACTIONS: IRoutineActionOption[] = [
     {
         action: 'comment',
         label: 'Comment',
-        description: 'Comments on tasks in its scope',
+        description:
+            'Comments on tasks in its scope. Do it also lets it ask Greptile to review their pull requests',
         needsScope: true,
     },
     {

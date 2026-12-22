@@ -30,6 +30,7 @@ use App\Mcp\Tools\ProposeTasks;
 use App\Mcp\Tools\ReadConversation;
 use App\Mcp\Tools\ReadProjectChat;
 use App\Mcp\Tools\ReadProjectFile;
+use App\Mcp\Tools\RequestGreptileReview;
 use App\Mcp\Tools\SaveProjectFile;
 use App\Mcp\Tools\ScheduleFollowUp;
 use App\Mcp\Tools\SearchProjectFiles;
@@ -104,6 +105,7 @@ class AgentGatewayServer extends Server
         SearchProjectFiles::class,
         ReadProjectFile::class,
         SaveProjectFile::class,
+        RequestGreptileReview::class,
     ];
 
     protected array $tools = self::TOOLS;

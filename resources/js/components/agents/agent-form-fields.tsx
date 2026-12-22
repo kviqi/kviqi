@@ -50,6 +50,8 @@ export function AgentFormFields({
     // As the server decides it: a coding agent, except on Cursor Cloud.
     const canPlanFirst = kind === 'coding' && runtime?.kind !== 'cursor_cloud';
     const onApiMachine = runtime?.kind === 'api';
+    // Greptile picks its own model.
+    const onGreptile = runtime?.kind === 'greptile';
     const [avatarEmoji, setAvatarEmoji] = useState<string | null>(
         agent?.avatar_emoji ?? null,
     );
@@ -140,23 +142,27 @@ export function AgentFormFields({
                         />
                     </DialogFormField>
 
-                    <DialogFormField
-                        label="Model"
-                        htmlFor="agent-model"
-                        hint={
-                            onApiMachine
-                                ? "A model of the machine's provider, such as claude-sonnet-5-5, or vendor/model on OpenRouter. Leave empty for the machine's default."
-                                : "Leave empty for the tool's default. On Vertex AI, use a model your Google Cloud project has turned on."
-                        }
-                        error={errors.model}
-                    >
-                        <Input
-                            id="agent-model"
-                            name="model"
-                            placeholder={runtime?.default_model ?? 'Default'}
-                            defaultValue={agent?.model ?? ''}
-                        />
-                    </DialogFormField>
+                    {onGreptile ? null : (
+                        <DialogFormField
+                            label="Model"
+                            htmlFor="agent-model"
+                            hint={
+                                onApiMachine
+                                    ? "A model of the machine's provider, such as claude-sonnet-5-5, or vendor/model on OpenRouter. Leave empty for the machine's default."
+                                    : "Leave empty for the tool's default. On Vertex AI, use a model your Google Cloud project has turned on."
+                            }
+                            error={errors.model}
+                        >
+                            <Input
+                                id="agent-model"
+                                name="model"
+                                placeholder={
+                                    runtime?.default_model ?? 'Default'
+                                }
+                                defaultValue={agent?.model ?? ''}
+                            />
+                        </DialogFormField>
+                    )}
 
                     {onApiMachine ? (
                         <DialogFormField

@@ -297,7 +297,7 @@ describe('starting due routines when a runtime syncs', function (): void {
         syncAgentRuntime($fixture);
 
         $prompt = routineRuns($fixture['routine'])->sole()->prompt;
-        expect($prompt)->toContain('You may comment on tasks in the scope: it happens straight away.');
+        expect($prompt)->toContain('You may comment on tasks in the scope (and, only when that happens straight away, ask Greptile to review their pull requests with request_greptile_review): it happens straight away.');
         expect($prompt)->toContain('You may create tasks and subtasks in the scope: it becomes an approval card');
         expect($prompt)->not->toContain('change the status');
         expect($prompt)->toContain('(id '.$fixture['container']->public_id.')');
