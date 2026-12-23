@@ -5,6 +5,7 @@ namespace App\Actions\Greptile;
 use App\Actions\AgentRuntime\Helpers\ReportHostedAttempt;
 use App\Actions\Greptile\Helpers\DescribeGreptileReview;
 use App\Actions\Greptile\Helpers\GreptileClient;
+use App\Actions\Greptile\Helpers\GreptileMinimumScore;
 use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\Greptile\Helpers\StoreGreptileReview;
 use App\Enums\GreptileReviewStatus;
@@ -36,8 +37,8 @@ class FollowGreptileReviewRun
         private readonly GreptileClient $greptileClient,
         private readonly StackGreptileKey $stackGreptileKey,
         private readonly DescribeGreptileReview $describeGreptileReview,
+        private readonly GreptileMinimumScore $greptileMinimumScore,
         private readonly StoreGreptileReview $storeGreptileReview,
-        private readonly StartGreptileReviewRun $startGreptileReviewRun,
         private readonly ReportHostedAttempt $report,
     ) {}
 
@@ -83,7 +84,7 @@ class FollowGreptileReviewRun
             $runtime = AiRuntime::withoutGlobalScopes()->find($attempt->runtime_id);
 
             if ($runtime !== null) {
-                $this->report->succeeded($runtime, $attempt, $this->describeGreptileReview->handle($review));
+                $this->report->succeeded($runtime, $attempt, $this->describeGreptileReview->handle($review, $this->greptileMinimumScore->forStack($attempt->stack_id)));
             }
 
             return;
@@ -118,7 +119,7 @@ class FollowGreptileReviewRun
     private function storeReview(AiRunAttempt $attempt, array $review): void
     {
         $run = AiRun::withoutGlobalScopes()->find($attempt->run_id);
-        $pullRequest = $run === null ? null : $this->startGreptileReviewRun->pullRequest($run);
+        $pullRequest = $run?->pullRequest();
 
         if ($pullRequest !== null) {
             $taskPublicId = Task::withoutGlobalScopes()->whereKey($run->task_id)->value('public_id');

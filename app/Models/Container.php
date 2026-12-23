@@ -32,6 +32,7 @@ use Laravel\Scout\Searchable;
  * @property string|null $description
  * @property ContainerVisibility $visibility
  * @property bool $show_description
+ * @property bool $show_done_by_default
  * @property ContainerView $default_view
  * @property int $status_set_id
  * @property int|null $sprint_series_id
@@ -56,6 +57,7 @@ class Container extends Model
         'default_view' => 'list',
         'visibility' => 'invited',
         'show_description' => false,
+        'show_done_by_default' => false,
     ];
 
     /**
@@ -67,6 +69,7 @@ class Container extends Model
             'type' => ContainerType::class,
             'visibility' => ContainerVisibility::class,
             'show_description' => 'boolean',
+            'show_done_by_default' => 'boolean',
             'default_view' => ContainerView::class,
             'start_date' => 'date',
             'end_date' => 'date',

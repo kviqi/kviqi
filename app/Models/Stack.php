@@ -16,10 +16,11 @@ use Illuminate\Support\Carbon;
  * @property string $public_id
  * @property string $name
  * @property bool $routines_enabled whether routines start in this stack; stack admins turn it off
+ * @property int $greptile_minimum_score the lowest Greptile score, out of 5, that approves a pull request
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-#[Fillable(['name', 'public_id', 'routines_enabled'])]
+#[Fillable(['name', 'public_id', 'routines_enabled', 'greptile_minimum_score'])]
 #[UseFactory(StackFactory::class)]
 class Stack extends Model
 {
@@ -33,6 +34,7 @@ class Stack extends Model
     {
         return [
             'routines_enabled' => 'boolean',
+            'greptile_minimum_score' => 'integer',
         ];
     }
 

@@ -2,7 +2,7 @@
 
 An agent is your own worker. It belongs to you, runs on your machine, and uses the tools you have installed. A [shared agent](#shared-agents) belongs to the whole stack and runs on a shared machine instead.
 
-Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Qwen Code, opencode and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models, and opencode can use almost any model, including local ones. Antigravity, Gemini CLI, Codex, Cursor, Qwen Code and opencode are built from their docs and haven't been tried on the real programs yet.
+Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Qwen Code, opencode and the pretend agent can do work. Claude Code can also use DeepSeek and Qwen models, and opencode can use almost any model, including local ones. Antigravity, Gemini CLI, Codex, Cursor and Qwen Code are built from their docs and haven't been tried on the real programs yet.
 
 ## Connect your computer
 
@@ -140,6 +140,7 @@ For example, a coding agent you assign moves the task into **In progress** and, 
 - A code review agent starts only when the task has a pull request it can review. Otherwise it says so in a comment.
 - A review starts with a line saying `Verdict: approve` or `Verdict: changes requested`. Without one, the task stays where it is.
 - Reviews send a pull request back at most three times. After that, the task stays for a person to look at.
+- With a GitHub read token in **Stack settings → GitHub**, an approved task waits for the pull request's checks. When they pass, or there are none, it moves on. When one fails, the review agent names it in a comment and sends the task back like a request for changes, unless the pull request has already had more than three reviews. If they are still running after an hour, or kviqi couldn't read them, the task stays for a person. Without a token, an approved task moves on at once.
 - Changing a project's status set moves its tasks, but starts no agent.
 
 An agent with no setting in a project moves a task it picks up into the first in-progress lane, unless it reviews code, and leaves it there when done.
@@ -300,7 +301,7 @@ A code review agent can hand its reviews to [Greptile](https://greptile.com) ins
 
 When a lane or an assignment starts the agent, kviqi asks Greptile to review the task's pull request. Greptile posts its comments on the pull request. If Greptile is already reviewing it, for example after a push, kviqi uses that review instead of starting another. kviqi asks for a pull request at most once every 10 minutes, so a run may wait a while for its turn. kviqi checks every 30 seconds and stops waiting after 30 minutes in all.
 
-When the review is done, kviqi posts Greptile's score, summary and findings as the agent's review, and moves the task by your lanes. The review asks for changes when Greptile finds a P0 or P1 problem or scores the pull request under 3 out of 5. Otherwise it approves. If Greptile finishes without a review kviqi can read, the task stays where it is. Greptile chooses its own model.
+When the review is done, kviqi posts Greptile's score, summary and findings as the agent's review, and moves the task by your lanes. The review asks for changes when Greptile finds a P0 or P1 problem or scores the pull request under the score you ask for: 3 out of 5, until a stack admin picks another under **Stack settings → GitHub → Ready to merge**. Otherwise it approves. If you ask for 4 or 5 and Greptile gives no score, the task stays where it is. If Greptile finishes without a review kviqi can read, the task stays where it is. Greptile chooses its own model.
 
 Greptile gets the first 2,000 characters of the agent's instructions with each review the agent starts, on top of your Greptile settings. A review Greptile was already running doesn't get them.
 
@@ -360,13 +361,19 @@ An agent set to Qwen Code runs your own `qwen`, Alibaba's coding agent, for any 
 
 An agent set to opencode runs your own `opencode`, an open-source coding agent, for any kind of agent. opencode works with many model providers, OpenRouter, and local models such as Ollama's, so it's the way to give kviqi agents almost any model. It needs runtime 0.10.1 or the desktop app 0.1.3, and opencode 2.5 or newer.
 
+kviqi looks for a command called `opencode`. The opencode desktop app has its own copy under another name, so if that is all you have on Linux, link to it, then restart kviqi:
+
+```bash
+ln -s /opt/OpenCode/resources/opencode-cli ~/.local/bin/opencode
+```
+
 - **The model:** set the agent's model as opencode names it, `provider/model`, such as `openrouter/qwen/qwen3-coder` or `ollama/qwen3:8b`. Leave it empty for the model your opencode settings choose.
 - **Its own settings for each run:** kviqi starts a private opencode server for the run, so a background opencode service plays no part, and passes its settings through `OPENCODE_CONFIG_CONTENT`. They hold one agent, `kviqi`, that may use only what the run may use, and make the kviqi gateway the only MCP server. The repository's own opencode settings aren't read. opencode may still read the repository's `AGENTS.md`, and your own settings still give it your providers, such as a local Ollama.
 - **In an empty folder:** it gets the task and the thread, plus the kviqi tools. It can't read or edit files or run commands. Only a general agent can search and read the web.
-- **Coding:** in the task's working copy, it can read and edit files there and run `git status`, `git diff` and the repository's test commands, each exactly as written. It can't read `.env` files or anything outside the working copy.
+- **Coding:** in the task's working copy, it can read and edit files there and run `git status`, `git diff` and the repository's test commands, each exactly as written. It can't open `.env` files or anything outside the working copy. opencode leaves two gaps: its search can still show lines from a `.env` file in the working copy, and it follows symlinks that are in the repository.
 - **Code review and planning:** it can read files and run the read-only `git` commands.
-- **Which login it uses:** a personal agent uses whatever you set opencode up with, including a plan you signed in to. The provider's terms for that plan are yours to keep. A shared agent, which anyone in the stack can start, uses only an API key in `~/.config/kviqi/env`, such as `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, a provider in your opencode settings, or a local model. It never uses a plan someone signed in to, such as a Claude or ChatGPT subscription or GitHub Copilot, since that would share one person's plan with the stack. On a shared machine, put API keys in `~/.config/kviqi/env` rather than saving them in opencode.
-- **Not tried on a live opencode yet.** It is built from the opencode 2.5 docs and source and tested with a stand-in program.
+- **Which login it uses:** a personal agent uses whatever you set opencode up with, including a plan you signed in to. The provider's terms for that plan are yours to keep. A shared agent, which anyone in the stack can start, sees nothing you saved by signing in to opencode, API keys included. It uses only an API key in `~/.config/kviqi/env`, such as `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, a provider in your opencode settings, or a local model. It never uses a plan such as a Claude or ChatGPT subscription or GitHub Copilot, since that would share one person's plan with the stack.
+- **Tried on:** opencode 2.5.1 on Linux, with a scripted model, for general, coding, review and planning runs.
 
 ## DeepSeek and Qwen models in Claude Code
 

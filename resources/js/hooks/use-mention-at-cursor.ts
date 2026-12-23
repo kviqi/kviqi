@@ -6,6 +6,7 @@ import {
     matchingMentions,
     mentionOptionId,
     mentionQueryAt,
+    writeIntoTextarea,
 } from '@/lib/mention-at-cursor';
 import type { ITextAtCursor } from '@/lib/mention-at-cursor';
 
@@ -39,15 +40,6 @@ export interface IUseMentionAtCursorReturn<TCandidate> {
         'aria-controls'?: string;
         'aria-activedescendant'?: string;
     };
-}
-
-function writeIntoTextarea(
-    textarea: HTMLTextAreaElement,
-    { text, cursor }: ITextAtCursor,
-): void {
-    textarea.value = text;
-    textarea.focus();
-    textarea.setSelectionRange(cursor, cursor);
 }
 
 /**

@@ -1,9 +1,11 @@
 <?php
 
 use App\Actions\Greptile\ClearGreptileApiKey;
+use App\Actions\Greptile\Data\SetGreptileMinimumScoreData;
 use App\Actions\Greptile\Data\UpdateGreptileApiKeyData;
 use App\Actions\Greptile\GetGreptileSettings;
 use App\Actions\Greptile\SetGreptileApiKey;
+use App\Actions\Greptile\SetGreptileMinimumScore;
 use App\Models\StackGreptileSetting;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -91,6 +93,23 @@ describe('ClearGreptileApiKey action', function (): void {
             ->and(StackGreptileSetting::query()->where('stack_id', $fixture['stack']->id)->exists())->toBeFalse()
             ->and(StackGreptileSetting::query()->where('stack_id', $other['stack']->id)->exists())->toBeTrue();
     });
+});
+
+describe('SetGreptileMinimumScore action', function (): void {
+    it('sets the score for the admin\'s stack only, and keeps it when the key is removed', function (): void {
+        $fixture = stackFixture();
+        $other = stackFixture();
+
+        $result = app(SetGreptileMinimumScore::class)->handle($fixture['admin'], SetGreptileMinimumScoreData::from(['minimum_score' => 5]));
+
+        expect($result->minimum_score)->toBe(5)
+            ->and(app(ClearGreptileApiKey::class)->handle($fixture['admin'])->minimum_score)->toBe(5)
+            ->and(app(GetGreptileSettings::class)->handle($other['admin'])->minimum_score)->toBe(3);
+    });
+
+    it('refuses a score Greptile cannot give', function (int $score): void {
+        expectValidationError(fn () => SetGreptileMinimumScoreData::validate(['minimum_score' => $score]), 'minimum_score');
+    })->with([0, 6]);
 });
 
 describe('GetGreptileSettings action', function (): void {

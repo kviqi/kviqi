@@ -11,6 +11,7 @@
         "format:check": "prettier --check resources/ services/",
         "lint": "eslint . --fix",
         "lint:check": "eslint .",
+        "test": "node --experimental-strip-types --test \"resources/js/**/*.test.ts\"",
         "types:check": "tsc --noEmit"
     },
     "devDependencies": {

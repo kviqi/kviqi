@@ -195,6 +195,8 @@ fn answers_in_an_empty_folder_with_nothing_but_the_kviqi_tools() {
             "--agent",
             "kviqi",
             "--archived",
+            "--title",
+            "kviqi run",
             "--model",
             "openrouter/qwen/qwen3-coder",
         ]
@@ -235,6 +237,7 @@ fn keeps_the_token_and_other_secrets_out_of_the_environment() {
         call.environment
             .contains("OPENROUTER_API_KEY=sk-or-0123456789abcdef")
     );
+    assert!(!call.environment.contains("OPENCODE_DB"));
 }
 
 #[test]
@@ -261,8 +264,13 @@ fn a_shared_agent_may_not_use_a_plan_someone_signed_in_to() {
 
         run(&fake, &manifest);
 
+        let call = fake.call();
+        assert!(
+            call.environment.contains("OPENCODE_DB=:memory:"),
+            "{shared:?}"
+        );
         assert_eq!(
-            fake.call().policies()[2..],
+            call.policies()[2..],
             [
                 json!({"action": "integration.use", "resource": "*#*", "effect": "deny"}),
                 json!({"action": "provider.use", "resource": "claude-agent", "effect": "deny"}),
@@ -398,6 +406,8 @@ fn codes_in_the_worktree_with_its_file_tools_and_listed_commands() {
     let mut expected = reading();
     expected.extend([
         allow("edit", "*"),
+        deny("edit", "."),
+        deny("edit", "/*"),
         allow("shell", "git status"),
         allow("shell", "git diff"),
         allow("shell", "git diff --staged"),

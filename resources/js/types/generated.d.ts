@@ -645,6 +645,7 @@ declare namespace App {
                     readonly description: string | null;
                     readonly visibility: App.Enums.ContainerVisibility;
                     readonly show_description: boolean;
+                    readonly show_done_by_default: boolean;
                     readonly default_view: App.Enums.ContainerView;
                     readonly start_date: string | null;
                     readonly end_date: string | null;
@@ -751,6 +752,7 @@ declare namespace App {
                     readonly end_date: string | null;
                     readonly visibility?: App.Enums.ContainerVisibility;
                     readonly show_description?: boolean;
+                    readonly show_done_by_default?: boolean;
                     readonly new_status_set_name: string | null;
                     readonly sync_users: boolean;
                     readonly user_emails: string[];
@@ -1284,6 +1286,10 @@ declare namespace App {
                     readonly has_api_key: boolean;
                     readonly api_key_verified_at: string | null;
                     readonly api_key_unreadable: boolean;
+                    readonly minimum_score: number;
+                };
+                export type SetGreptileMinimumScoreData = {
+                    readonly minimum_score: number;
                 };
                 export type UpdateGreptileApiKeyData = {
                     readonly api_key: string;
@@ -1536,6 +1542,11 @@ declare namespace App {
                 export type AttachPullRequestData = {
                     readonly url: string;
                 };
+                export type TaskPullRequestCheckData = {
+                    readonly name: string;
+                    readonly state: App.Enums.PullRequestChecksState;
+                    readonly url: string | null;
+                };
                 export type TaskPullRequestData = {
                     readonly public_id: string;
                     readonly url: string;
@@ -1547,6 +1558,7 @@ declare namespace App {
                     readonly state: App.Enums.PullRequestState | null;
                     readonly review_decision: App.Enums.PullRequestReviewDecision | null;
                     readonly checks_state: App.Enums.PullRequestChecksState | null;
+                    readonly checks: App.Actions.PullRequest.Data.TaskPullRequestCheckData[];
                     readonly head_branch: string | null;
                     readonly author_login: string | null;
                     readonly repository_public_id: string | null;
@@ -1561,6 +1573,8 @@ declare namespace App {
                     readonly skip_reason: string | null;
                     readonly failure_reason: string | null;
                     readonly confidence_score: number | null;
+                    readonly minimum_score: number;
+                    readonly verdict: App.Enums.PullRequestReviewDecision | null;
                     readonly risk_level: App.Enums.GreptileRiskLevel | null;
                     readonly findings_count: number | null;
                     readonly blocking_findings_count: number | null;

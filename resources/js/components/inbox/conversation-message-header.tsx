@@ -5,9 +5,13 @@ import { MessageEditedMark } from '@/components/inbox/message-edited-mark';
 import { QuestionBadge } from '@/components/inbox/question-badge';
 import { RelativeTime } from '@/components/relative-time';
 import type { TConversationMessageData } from '@/lib/conversation-helpers';
+import { cn } from '@/lib/utils';
 
 export interface IConversationMessageHeaderProps {
     message: TConversationMessageData;
+    nameClassName?: string;
+    /** Leaves out the plain "Agent" tag, where only an agent can answer. */
+    hidesAgentTag?: boolean;
 }
 
 /**
@@ -38,16 +42,20 @@ function authorTag(
  */
 export function ConversationMessageHeader({
     message,
+    nameClassName = 'text-[15px]',
+    hidesAgentTag = false,
 }: IConversationMessageHeaderProps) {
     const { isGroup } = useMessageListContext();
     const tag = authorTag(message, isGroup);
 
     return (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[15px] font-bold text-foreground">
+            <span className={cn('font-bold text-foreground', nameClassName)}>
                 {message.author.name}
             </span>
-            {tag ? <AgentTag label={tag} /> : null}
+            {tag && !(hidesAgentTag && tag === 'Agent') ? (
+                <AgentTag label={tag} />
+            ) : null}
             <RelativeTime value={message.created_at} format="clock" />
             <MessageEditedMark message={message} />
             {message.kind === 'question' ? <QuestionBadge /> : null}

@@ -27,7 +27,7 @@ export function AgentFormDialog({
 }: IAgentFormDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent className="md:max-w-[860px]">
                 <DialogHeader>
                     <DialogTitle>
                         {agent ? 'Edit agent' : 'Create agent'}

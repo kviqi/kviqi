@@ -127,6 +127,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'abilities:*'])->group(function
 
             Route::get('/greptile-settings', [GreptileSettingsController::class, 'show'])->name('api.greptile-settings.show');
             Route::put('/greptile-settings', [GreptileSettingsController::class, 'update'])->name('api.greptile-settings.update');
+            Route::put('/greptile-settings/minimum-score', [GreptileSettingsController::class, 'minimumScore'])->name('api.greptile-settings.minimum-score');
             Route::delete('/greptile-settings', [GreptileSettingsController::class, 'destroy'])->name('api.greptile-settings.destroy');
 
             Route::get('/repositories', [RepositoryController::class, 'index'])->name('api.repositories.index');

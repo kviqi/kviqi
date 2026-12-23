@@ -6,6 +6,7 @@ import type { ITaskAgentChatAgentPickerProps } from '@/components/containers/tas
 import type { TContainerData } from '@/components/containers/types';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { CLEAR_CHAT_COMMAND } from '@/hooks/use-task-agent-chat-panel';
 import { show as projectAsk } from '@/routes/containers/ask';
 import { store as storeDirect } from '@/routes/inbox/direct';
 
@@ -33,7 +34,7 @@ export function TaskAgentChatPanelHeader({
     const agent = picker.agentChat?.agent ?? null;
 
     return (
-        <header className="flex min-h-16 shrink-0 items-center gap-1 border-b border-border px-2 py-2 sm:px-3">
+        <header className="flex min-h-13 shrink-0 items-center gap-1 border-b border-border px-2 py-1 sm:px-3">
             <TaskAgentChatAgentPicker {...picker} />
             {agent ? (
                 <Button
@@ -43,7 +44,7 @@ export function TaskAgentChatPanelHeader({
                     onClick={onNewChat}
                     disabled={isStarting}
                     aria-label="New chat"
-                    title="New chat"
+                    title={`New chat (${CLEAR_CHAT_COMMAND})`}
                     className={ICON_BUTTON_CLASS}
                 >
                     {isStarting ? <Spinner /> : <SquarePen />}

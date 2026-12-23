@@ -149,7 +149,8 @@ class ContainerController extends Controller
     }
 
     /**
-     * Render task board rows for a container. The agents the person can ask about tasks
+     * Render task board rows for a container. Without `?include_done=`, the container's own
+     * default decides whether done tasks show. The agents the person can ask about tasks
      * (`agents`) and their chats with each agent here for the chat panel (`agent_chats`) load on
      * a partial reload that asks for them; the unread messages in their chats here, for the dot
      * on the panel's toggle (`chat_unread_count`), load after the page. With `?chat=` naming a
@@ -161,7 +162,7 @@ class ContainerController extends Controller
         Gate::authorize('view', $container);
 
         $includeSubtasks = filter_var($request->query('include_subtasks', false), FILTER_VALIDATE_BOOLEAN);
-        $includeDone = filter_var($request->query('include_done', false), FILTER_VALIDATE_BOOLEAN);
+        $includeDone = filter_var($request->query('include_done') ?? $container->show_done_by_default, FILTER_VALIDATE_BOOLEAN);
         $savedView = $this->savedViewFromQuery($container, $request->query('view'));
         $filters = $savedView !== null
             ? ContainerTaskFilterData::from($savedView->filters ?? [])

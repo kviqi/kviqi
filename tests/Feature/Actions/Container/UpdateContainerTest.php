@@ -121,6 +121,49 @@ describe('UpdateContainer action', function (): void {
         expect($result->visibility)->toBe(ContainerVisibility::Stack);
     });
 
+    it('saves whether done tasks show by default', function (bool $before, bool $after): void {
+        $fixture = stackFixture();
+        $fixture['container']->update(['show_done_by_default' => $before]);
+
+        $data = UpdateContainerData::validateAndCreate([
+            'name' => $fixture['container']->name,
+            'status_set_key' => $fixture['set']->key,
+            'show_done_by_default' => $after,
+        ]);
+
+        $result = app(UpdateContainer::class)->handle($fixture['container']->fresh(), $data);
+
+        expect($result->show_done_by_default)->toBe($after);
+        expect($fixture['container']->fresh()->show_done_by_default)->toBe($after);
+    })->with([
+        'turned on' => [false, true],
+        'turned off' => [true, false],
+    ]);
+
+    it('keeps whether done tasks show by default when an update omits it', function (bool $current): void {
+        $fixture = stackFixture();
+        $fixture['container']->update(['show_done_by_default' => $current]);
+
+        $data = UpdateContainerData::validateAndCreate([
+            'name' => 'Renamed only',
+            'status_set_key' => $fixture['set']->key,
+        ]);
+
+        $result = app(UpdateContainer::class)->handle($fixture['container']->fresh(), $data);
+
+        expect($result->name)->toBe('Renamed only');
+        expect($result->show_done_by_default)->toBe($current);
+        expect($fixture['container']->fresh()->show_done_by_default)->toBe($current);
+    })->with(['on' => true, 'off' => false]);
+
+    it('rejects a show done default that is not a boolean', function (): void {
+        expectValidationError(fn () => UpdateContainerData::validateAndCreate([
+            'name' => 'Board',
+            'status_set_key' => 'any',
+            'show_done_by_default' => 'sometimes',
+        ]), 'show_done_by_default');
+    });
+
     it('creates a stack status set and moves tasks onto it', function (): void {
         $fixture = taskFixture();
         $task = Task::factory()->create([

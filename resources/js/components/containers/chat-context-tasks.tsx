@@ -16,8 +16,7 @@ export interface IChatContextTasksProps {
 }
 
 /**
- * What a chat is about, in the task list's chat panel and the Ask tab: a chip
- * per task with its ×, and "+ Add task". With none, the agent works from the
+ * What a chat is about, in the Ask tab: a chip per task with its ×, and "+ Add task". With none, the agent works from the
  * whole container. A refused change says why under it.
  */
 export function ChatContextTasks({

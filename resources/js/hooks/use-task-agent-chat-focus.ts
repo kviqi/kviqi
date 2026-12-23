@@ -5,6 +5,15 @@ import { ASK_AGENT_BODY_ID } from '@/components/containers/task-ask-agent-compos
 /** The panel's message box: a chat's reply box, or the first message's. */
 const MESSAGE_BOX_SELECTOR = `#conversation-reply, #${ASK_AGENT_BODY_ID}`;
 
+/** The panel's message box, once it is there. */
+export function findChatMessageBox(
+    panel: HTMLElement | null,
+): HTMLTextAreaElement | null {
+    return (
+        panel?.querySelector<HTMLTextAreaElement>(MESSAGE_BOX_SELECTOR) ?? null
+    );
+}
+
 /**
  * Puts the cursor in the chat panel's message box while `isRequested`, as
  * soon as the box is there (the chat may still be opening), then calls
@@ -21,10 +30,7 @@ export function useTaskAgentChatFocus(
             return;
         }
 
-        const messageBox =
-            panelRef.current?.querySelector<HTMLTextAreaElement>(
-                MESSAGE_BOX_SELECTOR,
-            );
+        const messageBox = findChatMessageBox(panelRef.current);
 
         if (messageBox) {
             messageBox.focus();

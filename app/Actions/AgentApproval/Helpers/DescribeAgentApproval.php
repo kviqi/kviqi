@@ -2,6 +2,7 @@
 
 namespace App\Actions\AgentApproval\Helpers;
 
+use App\Actions\Shared\Helpers\EscapeMarkdown;
 use App\Enums\AgentApprovalKind;
 use App\Enums\AgentApprovalStatus;
 use App\Enums\RoutineChangeProposal;
@@ -34,7 +35,7 @@ class DescribeAgentApproval
         return match ($approval->status) {
             AgentApprovalStatus::Approved => 'Done: '.$this->describe($approval, done: true, private: $private).'.',
             AgentApprovalStatus::Failed => $private || ! $approval->kind->isPrivateToRequester()
-                ? 'Failed: '.$this->escapeMarkdown((string) $approval->result_message)
+                ? 'Failed: '.EscapeMarkdown::text((string) $approval->result_message)
                 : 'Failed: '.$this->describe($approval, done: false, private: false).'.',
             AgentApprovalStatus::Denied => 'Denied: '.$this->describe($approval, done: false, private: $private).'.',
             AgentApprovalStatus::Pending, AgentApprovalStatus::Expired => null,
@@ -56,8 +57,8 @@ class DescribeAgentApproval
         }
 
         if ($approval->kind === AgentApprovalKind::SaveProjectFile) {
-            $place = ' to '.$this->escapeMarkdown((string) ($action['container']['name'] ?? ''));
-            $name = '"'.$this->escapeMarkdown((string) ($action['name'] ?? '')).'"';
+            $place = ' to '.EscapeMarkdown::text((string) ($action['container']['name'] ?? ''));
+            $name = '"'.EscapeMarkdown::text((string) ($action['name'] ?? '')).'"';
 
             return isset($action['file']['id'])
                 ? ($done ? 'saved ' : 'saving ').'a new version of '.$name
@@ -65,7 +66,7 @@ class DescribeAgentApproval
         }
 
         if ($approval->kind === AgentApprovalKind::OutsideTool) {
-            return ($done ? 'called ' : 'calling ').$this->escapeMarkdown((string) ($action['tool'] ?? '')).' on '.$this->escapeMarkdown((string) ($action['connection']['name'] ?? ''));
+            return ($done ? 'called ' : 'calling ').EscapeMarkdown::text((string) ($action['tool'] ?? '')).' on '.EscapeMarkdown::text((string) ($action['connection']['name'] ?? ''));
         }
 
         if ($approval->kind === AgentApprovalKind::CreateTasks) {
@@ -79,38 +80,38 @@ class DescribeAgentApproval
         if ($approval->kind === AgentApprovalKind::CreateRoutine) {
             $summary = (array) ($action['summary'] ?? []);
 
-            return ($done ? 'made ' : '').'a routine: '.$this->escapeMarkdown((string) ($summary['name'] ?? '')).', '
-                .$this->escapeMarkdown((string) ($summary['schedule_description'] ?? ''));
+            return ($done ? 'made ' : '').'a routine: '.EscapeMarkdown::text((string) ($summary['name'] ?? '')).', '
+                .EscapeMarkdown::text((string) ($summary['schedule_description'] ?? ''));
         }
 
         if ($approval->kind === AgentApprovalKind::ChangeRoutine) {
             $change = RoutineChangeProposal::tryFrom((string) ($action['change'] ?? '')) ?? RoutineChangeProposal::Update;
 
-            return $change->verb($done).' the routine '.$this->escapeMarkdown((string) ($action['routine']['name'] ?? ''));
+            return $change->verb($done).' the routine '.EscapeMarkdown::text((string) ($action['routine']['name'] ?? ''));
         }
 
         if ($approval->kind === AgentApprovalKind::SendEmail) {
             $to = array_values((array) ($action['to'] ?? []));
             $more = count($to) > 1 ? ' and '.(count($to) - 1).' more' : '';
 
-            return ($done ? 'sent ' : '').'an email to '.$this->escapeMarkdown((string) ($to[0] ?? '')).$more;
+            return ($done ? 'sent ' : '').'an email to '.EscapeMarkdown::text((string) ($to[0] ?? '')).$more;
         }
 
         if ($approval->kind === AgentApprovalKind::SendMessage) {
-            return ($done ? 'sent ' : '').'a message to '.$this->escapeMarkdown((string) ($action['to']['name'] ?? ''));
+            return ($done ? 'sent ' : '').'a message to '.EscapeMarkdown::text((string) ($action['to']['name'] ?? ''));
         }
 
         if ($approval->kind === AgentApprovalKind::UpdateTasks) {
             $changes = array_values((array) ($action['changes'] ?? []));
             $count = count($changes);
             $what = $count === 1
-                ? '"'.$this->escapeMarkdown((string) ($changes[0]['task']['title'] ?? '')).'"'
+                ? '"'.EscapeMarkdown::text((string) ($changes[0]['task']['title'] ?? '')).'"'
                 : $count.' '.Str::plural('task', $count);
 
             return ($done ? 'changed ' : 'changing ').$what;
         }
 
-        $taskTitle = '"'.$this->escapeMarkdown((string) $action['task']['title']).'"';
+        $taskTitle = '"'.EscapeMarkdown::text((string) $action['task']['title']).'"';
 
         if ($approval->kind === AgentApprovalKind::AddTaskComment) {
             return ($done ? 'posted ' : '').'a comment on '.$taskTitle;
@@ -122,7 +123,7 @@ class DescribeAgentApproval
             return ($done ? 'created ' : '').$count.' '.Str::plural('subtask', $count).' on '.$taskTitle;
         }
 
-        return ($done ? 'moved ' : 'moving ').$taskTitle.' to '.$this->escapeMarkdown((string) $action['to_status']['name']);
+        return ($done ? 'moved ' : 'moving ').$taskTitle.' to '.EscapeMarkdown::text((string) $action['to_status']['name']);
     }
 
     /**
@@ -132,7 +133,7 @@ class DescribeAgentApproval
      */
     public function inNeutralWords(AiApproval $approval, bool $done = false): string
     {
-        $owner = $this->escapeMarkdown((string) $approval->loadMissing('requester')->requester?->name);
+        $owner = EscapeMarkdown::text((string) $approval->loadMissing('requester')->requester?->name);
 
         if ($approval->kind === AgentApprovalKind::SaveProjectFile) {
             return ($done ? 'saved ' : 'saving ')."a file for {$owner}";
@@ -149,16 +150,5 @@ class DescribeAgentApproval
         $change = RoutineChangeProposal::tryFrom((string) ($approval->action['change'] ?? '')) ?? RoutineChangeProposal::Update;
 
         return $change->verb($done)." a routine of {$owner}'s";
-    }
-
-    /**
-     * Text people wrote, made safe inside a Markdown message: on one line, with every
-     * Markdown character escaped.
-     */
-    private function escapeMarkdown(string $text): string
-    {
-        $oneLine = trim((string) preg_replace('/\s+/u', ' ', $text));
-
-        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|<>~&])/', '\\\\$1', $oneLine);
     }
 }

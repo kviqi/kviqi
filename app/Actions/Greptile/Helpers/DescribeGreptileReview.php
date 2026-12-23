@@ -3,19 +3,16 @@
 namespace App\Actions\Greptile\Helpers;
 
 use App\Enums\GreptileRiskLevel;
+use App\Enums\PullRequestReviewDecision;
 
 /**
  * Turns Greptile's completed review into a code review run's review, starting with the verdict
- * line `ReadReviewVerdict` reads: changes requested when Greptile found a P0 or P1 problem or
- * scored the pull request under `MIN_APPROVING_SCORE`, approve otherwise. It reads the score and
- * findings as the pull request's Greptile badge does. A review with no result gets no verdict,
- * so lanes leave the task where it is.
+ * line `ReadReviewVerdict` reads. `GreptileMinimumScore::verdict()` decides it, for the pull
+ * request's Greptile badge too. A review it can't decide, or one with no result, gets no verdict
+ * line, so lanes leave the task where it is.
  */
 class DescribeGreptileReview
 {
-    /** The lowest confidence score (out of 5) that can approve a pull request. */
-    public const int MIN_APPROVING_SCORE = 3;
-
     /** Findings listed per group; the rest are counted. */
     private const int MAX_LISTED_FINDINGS = 10;
 
@@ -28,8 +25,9 @@ class DescribeGreptileReview
 
     /**
      * @param  array<array-key, mixed>  $review  Greptile's Review object
+     * @param  int  $minimumScore  the lowest score that approves, from `GreptileMinimumScore`
      */
-    public function handle(array $review): string
+    public function handle(array $review, int $minimumScore): string
     {
         if (! is_array($review['result'] ?? null)) {
             return 'Greptile finished without a review kviqi could read. Look for its comments on the pull request.';
@@ -37,7 +35,6 @@ class DescribeGreptileReview
 
         $columns = $this->fetchGreptilePullRequestReview->columnsForReview($review);
         $score = $columns['greptile_confidence_score'];
-        $approves = $columns['greptile_blocking_findings_count'] === 0 && ($score === null || $score >= self::MIN_APPROVING_SCORE);
 
         [$blocking, $others] = collect(is_array($review['result']['findings'] ?? null) ? $review['result']['findings'] : [])
             ->filter(fn (mixed $finding): bool => is_array($finding))
@@ -46,12 +43,23 @@ class DescribeGreptileReview
         $summary = is_string($review['result']['body'] ?? null) ? trim($review['result']['body']) : '';
 
         return implode("\n\n", array_filter([
-            $approves ? 'Verdict: approve' : 'Verdict: changes requested',
+            $this->verdict($score, $columns['greptile_blocking_findings_count'], $minimumScore),
             $this->headline($score, $columns['greptile_risk_level'], (int) $columns['greptile_findings_count'], (int) $columns['greptile_blocking_findings_count']),
             $summary === '' ? null : mb_strimwidth($summary, 0, self::MAX_SUMMARY_CHARACTERS, '…'),
             $this->findingList('Blocking findings (P0 or P1)', $blocking->all()),
             $this->findingList('Other findings', $others->all()),
         ]));
+    }
+
+    private function verdict(?int $score, ?int $blockingCount, int $minimumScore): string
+    {
+        return match (GreptileMinimumScore::verdict($score, $blockingCount, $minimumScore)) {
+            PullRequestReviewDecision::Approved => 'Verdict: approve',
+            PullRequestReviewDecision::ChangesRequested => 'Verdict: changes requested'.($score !== null && $score < $minimumScore ? "\n\nThis stack only approves pull requests Greptile scores {$minimumScore}/5 or higher." : ''),
+            default => $score === null
+                ? "Greptile gave no score, so I can't tell whether the pull request reaches the {$minimumScore}/5 this stack asks for."
+                : "Greptile gave no list of findings, so I can't tell whether the pull request is ready.",
+        };
     }
 
     private function headline(?int $score, ?GreptileRiskLevel $riskLevel, int $findingsCount, int $blockingCount): string

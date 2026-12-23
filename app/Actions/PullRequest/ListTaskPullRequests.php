@@ -3,6 +3,7 @@
 namespace App\Actions\PullRequest;
 
 use App\Actions\GitHub\Helpers\StackGitHubToken;
+use App\Actions\Greptile\Helpers\GreptileMinimumScore;
 use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\PullRequest\Data\TaskPullRequestData;
 use App\Actions\PullRequest\Helpers\QueuePullRequestRefresh;
@@ -16,6 +17,7 @@ class ListTaskPullRequests
     public function __construct(
         private readonly StackGitHubToken $stackGitHubToken,
         private readonly StackGreptileKey $stackGreptileKey,
+        private readonly GreptileMinimumScore $greptileMinimumScore,
         private readonly ResolveTaskStackId $resolveTaskStackId,
         private readonly QueuePullRequestRefresh $queuePullRequestRefresh,
     ) {}
@@ -47,8 +49,10 @@ class ListTaskPullRequests
             $pullRequests->each(fn (TaskPullRequest $pullRequest) => $this->queuePullRequestRefresh->ifStale($stackId, $pullRequest));
         }
 
+        $greptileMinimumScore = $hasGreptileKey ? $this->greptileMinimumScore->forStack($stackId) : null;
+
         return $pullRequests
-            ->map(fn (TaskPullRequest $pullRequest): TaskPullRequestData => TaskPullRequestData::fromModel($pullRequest, $hasToken, $hasGreptileKey))
+            ->map(fn (TaskPullRequest $pullRequest): TaskPullRequestData => TaskPullRequestData::fromModel($pullRequest, $hasToken, $greptileMinimumScore))
             ->values();
     }
 }

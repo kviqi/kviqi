@@ -75,3 +75,13 @@ export function insertAtSign({ text, cursor }: ITextAtCursor): ITextAtCursor {
 export function mentionOptionId(listId: string, index: number): string {
     return `${listId}-option-${index}`;
 }
+
+/** Writes into a text box whose text a form owns, and places the cursor. */
+export function writeIntoTextarea(
+    textarea: HTMLTextAreaElement,
+    { text, cursor }: ITextAtCursor,
+): void {
+    textarea.value = text;
+    textarea.focus();
+    textarea.setSelectionRange(cursor, cursor);
+}

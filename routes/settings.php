@@ -66,6 +66,7 @@ Route::middleware(['auth', 'verified', 'has.stack', 'not.guest'])->group(functio
     Route::get('stack-settings/github/app/callback', [GitHubSettingsController::class, 'completeApp'])->name('github-settings.app.callback');
     Route::delete('stack-settings/github/app', [GitHubSettingsController::class, 'destroyApp'])->name('github-settings.app.destroy');
     Route::put('stack-settings/github/greptile', [GreptileSettingsController::class, 'update'])->name('greptile-settings.update');
+    Route::put('stack-settings/github/greptile/minimum-score', [GreptileSettingsController::class, 'minimumScore'])->name('greptile-settings.minimum-score');
     Route::delete('stack-settings/github/greptile', [GreptileSettingsController::class, 'destroy'])->name('greptile-settings.destroy');
 
     Route::get('stack-settings/mail', [MailSettingsController::class, 'edit'])->name('mail-settings.edit');

@@ -1,17 +1,12 @@
-import {
-    CircleCheck,
-    CircleDot,
-    CircleMinus,
-    CircleX,
-    GitMerge,
-    GitPullRequest,
-    GitPullRequestClosed,
-    GitPullRequestDraft,
-} from 'lucide-react';
+import { CircleCheck, CircleDot, CircleMinus, CircleX } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { TTaskPullRequestData } from '@/hooks/use-task-pull-requests';
-import { isPullRequestStatusStale } from '@/lib/pull-request-status';
+import {
+    PULL_REQUEST_CHECK_STYLES,
+    PULL_REQUEST_STATE_STYLES,
+    isPullRequestStatusStale,
+} from '@/lib/pull-request-status';
 import { cn } from '@/lib/utils';
 
 type TBadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
@@ -20,17 +15,6 @@ type TStatusBadge = {
     label: string;
     variant: TBadgeVariant;
     icon: LucideIcon;
-};
-
-const STATE_BADGES: Record<App.Enums.PullRequestState, TStatusBadge> = {
-    open: { label: 'Open', variant: 'default', icon: GitPullRequest },
-    draft: { label: 'Draft', variant: 'outline', icon: GitPullRequestDraft },
-    closed: {
-        label: 'Closed',
-        variant: 'destructive',
-        icon: GitPullRequestClosed,
-    },
-    merged: { label: 'Merged', variant: 'secondary', icon: GitMerge },
 };
 
 const REVIEW_BADGES: Record<
@@ -58,10 +42,18 @@ const CHECKS_BADGES: Record<
     success: {
         label: 'Checks passed',
         variant: 'secondary',
-        icon: CircleCheck,
+        icon: PULL_REQUEST_CHECK_STYLES.success.icon,
     },
-    failure: { label: 'Checks failing', variant: 'destructive', icon: CircleX },
-    pending: { label: 'Checks running', variant: 'outline', icon: CircleDot },
+    failure: {
+        label: 'Checks failing',
+        variant: 'destructive',
+        icon: PULL_REQUEST_CHECK_STYLES.failure.icon,
+    },
+    pending: {
+        label: 'Checks running',
+        variant: 'outline',
+        icon: PULL_REQUEST_CHECK_STYLES.pending.icon,
+    },
     none: null,
 };
 
@@ -82,23 +74,33 @@ export interface IPullRequestStatusBadgesProps {
     pullRequest: TTaskPullRequestData;
 }
 
-/**
- * State, review and checks, each as an icon plus a text label.
- */
-export function PullRequestStatusBadges({
+/** Open, draft, closed or merged, in that state's colour. */
+export function PullRequestStateBadge({
     pullRequest,
 }: IPullRequestStatusBadgesProps) {
     if (!pullRequest.status_available) {
         return <Badge variant="outline">Status unavailable</Badge>;
     }
 
+    if (!pullRequest.state) {
+        return null;
+    }
+
+    const { label, badge } = PULL_REQUEST_STATE_STYLES[pullRequest.state];
+
+    return (
+        <Badge variant="outline" className={badge}>
+            {label}
+        </Badge>
+    );
+}
+
+/** Review and checks, each as an icon plus a text label. */
+export function PullRequestStatusBadges({
+    pullRequest,
+}: IPullRequestStatusBadgesProps) {
     return (
         <>
-            <StatusBadge
-                badge={
-                    pullRequest.state ? STATE_BADGES[pullRequest.state] : null
-                }
-            />
             <StatusBadge
                 badge={
                     pullRequest.review_decision
@@ -138,6 +140,21 @@ function pluralize(count: number, noun: string): string {
 }
 
 /** Turn Greptile's newest review into one badge. */
+/** The same verdict the code review agent gives: ready, not ready, or it can't tell. */
+function greptileVerdictLook(
+    verdict: TGreptileReviewData['verdict'],
+): Pick<TStatusBadge, 'variant' | 'icon'> {
+    if (verdict === 'approved') {
+        return { variant: 'secondary', icon: CircleCheck };
+    }
+
+    if (verdict === 'changes_requested') {
+        return { variant: 'destructive', icon: CircleX };
+    }
+
+    return { variant: 'outline', icon: CircleMinus };
+}
+
 function greptileBadge(review: TGreptileReviewData): TStatusBadge {
     switch (review.status) {
         case 'reviewing':
@@ -175,19 +192,20 @@ function greptileBadge(review: TGreptileReviewData): TStatusBadge {
                     : `Greptile ${review.confidence_score}/5`,
             ];
 
+            if (
+                review.confidence_score !== null &&
+                review.confidence_score < review.minimum_score
+            ) {
+                parts.push(`needs ${review.minimum_score}/5`);
+            }
+
             if (review.findings_count !== null) {
                 parts.push(pluralize(review.findings_count, 'finding'));
             }
 
-            const isBlocking =
-                (review.blocking_findings_count ?? 0) > 0 ||
-                review.risk_level === 'high' ||
-                review.risk_level === 'critical';
-
             return {
                 label: parts.join(' · '),
-                variant: isBlocking ? 'destructive' : 'secondary',
-                icon: isBlocking ? CircleX : CircleCheck,
+                ...greptileVerdictLook(review.verdict),
             };
         }
         default:

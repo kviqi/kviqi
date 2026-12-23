@@ -1,11 +1,16 @@
+import { useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { TaskAgentChatIntro } from '@/components/containers/task-agent-chat-intro';
+import type { TContainerData } from '@/components/containers/types';
 import { ConversationThreadBody } from '@/components/inbox/conversation-thread-body';
 import {
     CHAT_PANEL_PROPS,
     CHAT_THREAD_PROPS,
 } from '@/hooks/use-task-agent-chat';
 import type { IOpenTaskAgentChat } from '@/hooks/use-task-agent-chat';
+import { findChatMessageBox } from '@/hooks/use-task-agent-chat-focus';
 import { CLEAR_CHAT_COMMAND } from '@/hooks/use-task-agent-chat-panel';
+import { writeIntoTextarea } from '@/lib/mention-at-cursor';
 
 /**
  * What a reply and polling reload: the thread, its tasks, and the panel's
@@ -25,9 +30,12 @@ const REPLY_VISIT_OPTIONS = {
 
 export interface ITaskAgentChatThreadProps {
     chat: IOpenTaskAgentChat;
-    /** What the chat is about, shown just above the reply box. */
+    agentName: string;
+    /** How many tasks the chat is about; none means the whole container. */
+    taskCount: number;
+    containerType: TContainerData['type'];
+    /** What the chat is about, shown at the top of the reply box. */
     context: ReactNode;
-    footer: ReactNode;
     /** `/clear` sent alone: start over instead of posting it. */
     onClear(): void;
 }
@@ -57,17 +65,35 @@ function interceptClear(
 }
 
 /**
- * The open chat in the panel: its messages, the tasks it is about just above
- * the reply box, and the reply box, as in Chat.
+ * The open chat in the panel: its messages, and the reply box with the tasks
+ * it is about. An empty one with just the agent, such as after "New chat",
+ * shows the starter questions.
  */
 export function TaskAgentChatThread({
     chat,
+    agentName,
+    taskCount,
+    containerType,
     context,
-    footer,
     onClear,
 }: ITaskAgentChatThreadProps) {
+    const panelRef = useRef<HTMLDivElement>(null);
+
+    const pickStarter = (prompt: string): void => {
+        const textarea = findChatMessageBox(panelRef.current);
+
+        // Read-only while a message sends, which then empties the box.
+        if (textarea && !textarea.readOnly) {
+            writeIntoTextarea(textarea, {
+                text: prompt,
+                cursor: prompt.length,
+            });
+        }
+    };
+
     return (
         <div
+            ref={panelRef}
             onSubmitCapture={(event) => interceptClear(event, onClear)}
             className="flex min-h-0 flex-1 flex-col"
         >
@@ -76,8 +102,18 @@ export function TaskAgentChatThread({
                 messages={chat.messages}
                 pollProps={PANEL_THREAD_PROPS}
                 replyVisitOptions={REPLY_VISIT_OPTIONS}
-                beforeReply={<div className="shrink-0">{context}</div>}
-                replyFooter={footer}
+                isCompact
+                replyContext={context}
+                emptyState={
+                    chat.conversation.replies_start_agent ? (
+                        <TaskAgentChatIntro
+                            agentName={agentName}
+                            taskCount={taskCount}
+                            containerType={containerType}
+                            onPickStarter={pickStarter}
+                        />
+                    ) : undefined
+                }
             />
         </div>
     );

@@ -67,7 +67,7 @@ class StartGreptileReviewRun
         }
 
         $apiKey = $this->stackGreptileKey->forStack($run->stack_id);
-        $pullRequest = $this->pullRequest($run);
+        $pullRequest = $run->pullRequest();
 
         $refusal = match (true) {
             $runtime->revoked_at !== null => ['greptile_removed', 'The stack\'s Greptile runtime was removed. A stack admin brings it back by saving the Greptile key again.'],
@@ -107,18 +107,6 @@ class StartGreptileReviewRun
         ]);
 
         $this->follow($attempt);
-    }
-
-    /**
-     * The task's pull request the run reviews, as kviqi picked it when the run was queued.
-     */
-    public function pullRequest(AiRun $run): ?TaskPullRequest
-    {
-        if ($run->task_id === null || $run->pull_request_url === null) {
-            return null;
-        }
-
-        return TaskPullRequest::query()->where('task_id', $run->task_id)->where('url', $run->pull_request_url)->first();
     }
 
     /**

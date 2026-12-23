@@ -9,6 +9,8 @@ export interface IMessageListContext {
     conversationLabel: string;
     /** In a chat or channel, agents' messages say whose agent wrote them. */
     isGroup: boolean;
+    /** The simpler look for a narrow panel, such as beside the task list. */
+    isCompact: boolean;
 }
 
 export const MessageListContext = createContext<IMessageListContext | null>(

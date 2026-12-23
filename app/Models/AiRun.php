@@ -420,6 +420,18 @@ class AiRun extends Model
     }
 
     /**
+     * The pull request on the run's task that the run opened, updated or reviews.
+     */
+    public function pullRequest(): ?TaskPullRequest
+    {
+        if ($this->task_id === null || $this->pull_request_url === null) {
+            return null;
+        }
+
+        return TaskPullRequest::query()->where('task_id', $this->task_id)->where('url', $this->pull_request_url)->first();
+    }
+
+    /**
      * The person who asked for this run. Tools see only what they could see.
      *
      * @return BelongsTo<User, $this>

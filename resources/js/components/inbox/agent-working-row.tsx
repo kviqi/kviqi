@@ -13,6 +13,8 @@ const reloadConversation = (): void => {
 
 export interface IAgentWorkingRowProps {
     agent: { name: string; avatar_emoji: string | null };
+    /** Leaves out the avatar, for a narrow panel. */
+    isCompact?: boolean;
     /** Its run waits for a free place on its machine, so it hasn't started. */
     isWaiting: boolean;
     /** Your own live run in this conversation; without it there is no Stop. */
@@ -25,6 +27,7 @@ export interface IAgentWorkingRowProps {
  */
 export function AgentWorkingRow({
     agent,
+    isCompact = false,
     isWaiting,
     runPublicId,
 }: IAgentWorkingRowProps) {
@@ -32,11 +35,13 @@ export function AgentWorkingRow({
 
     return (
         <div className="flex items-center gap-3 px-4 py-2 sm:px-5">
-            <UserAvatar
-                user={agent}
-                variant="tile"
-                className="size-9 shrink-0 rounded-lg text-[13px]"
-            />
+            {isCompact ? null : (
+                <UserAvatar
+                    user={agent}
+                    variant="tile"
+                    className="size-9 shrink-0 rounded-lg text-[13px]"
+                />
+            )}
             <div className="flex min-h-9 min-w-0 items-center gap-2.5 rounded-full border border-border bg-muted py-1 pr-1 pl-3.5">
                 <AgentWorkingDots />
                 <span

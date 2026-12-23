@@ -26,6 +26,7 @@ export interface ITaskAskAgentChipsProps {
     /** Goes after the chips, such as "+ Add task". */
     trailing?: ReactNode;
     className?: string;
+    chipClassName?: string;
 }
 
 /** A chip per task a chat is about: its status ring, title and ×. */
@@ -35,6 +36,7 @@ export function TaskAskAgentChips({
     linkTasks = false,
     trailing,
     className,
+    chipClassName,
 }: ITaskAskAgentChipsProps) {
     return (
         <ul
@@ -42,7 +44,10 @@ export function TaskAskAgentChips({
             className={cn('flex flex-wrap gap-1.5', className)}
         >
             {tasks.map((task) => (
-                <li key={task.public_id} className={CHIP_CLASS}>
+                <li
+                    key={task.public_id}
+                    className={cn(CHIP_CLASS, chipClassName)}
+                >
                     {task.status ? (
                         <StatusRing
                             type={task.status.type}
@@ -81,7 +86,9 @@ export function TaskAskAgentChips({
                     ) : null}
                 </li>
             ))}
-            {trailing ? <li className="flex">{trailing}</li> : null}
+            {trailing ? (
+                <li className="flex shrink-0 gap-1.5">{trailing}</li>
+            ) : null}
         </ul>
     );
 }

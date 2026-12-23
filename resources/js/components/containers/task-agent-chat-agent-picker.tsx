@@ -24,7 +24,7 @@ export interface ITaskAgentChatAgentPickerProps {
 }
 
 /**
- * The agent the panel talks to, with the chat's title under it. It opens a
+ * The agent the panel talks to, with the chat's title beside it. It opens a
  * list of every agent you can use, each with a dot while your chats with it
  * here have unread messages and "Working" while it answers in one.
  */
@@ -37,11 +37,8 @@ export function TaskAgentChatAgentPicker({
     if (agentChats === undefined) {
         return (
             <div className="flex min-w-0 flex-1 items-center gap-2.5" aria-busy>
-                <Skeleton className="size-9 shrink-0 rounded-lg" />
-                <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="h-3 w-36" />
-                </div>
+                <Skeleton className="size-[26px] shrink-0 rounded-[7px]" />
+                <Skeleton className="h-3.5 w-36" />
             </div>
         );
     }
@@ -57,7 +54,7 @@ export function TaskAgentChatAgentPicker({
         <DropdownMenu>
             <DropdownMenuTrigger
                 disabled={agentChats.length === 0}
-                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <span className="relative flex shrink-0">
                     <UserAvatar
@@ -66,7 +63,7 @@ export function TaskAgentChatAgentPicker({
                             avatar_emoji: agent?.avatar_emoji,
                         }}
                         variant="tile"
-                        className="size-9 rounded-lg text-[15px]"
+                        className="size-[26px] rounded-[7px] text-[13px]"
                     />
                     {agentChat?.is_working ? (
                         <span
@@ -75,9 +72,9 @@ export function TaskAgentChatAgentPicker({
                         />
                     ) : null}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="flex items-center gap-1">
-                        <span className="truncate text-[15px] font-bold">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span className="flex max-w-[60%] shrink-0 items-center gap-1">
+                        <span className="truncate text-sm font-bold">
                             {agent?.name ?? 'No agent'}
                         </span>
                         <ChevronDown

@@ -1,13 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { ChatContextTasks } from '@/components/containers/chat-context-tasks';
+import { ChatPanelTasks } from '@/components/containers/chat-panel-tasks';
 import { TaskAgentChatEmpty } from '@/components/containers/task-agent-chat-empty';
 import { TaskAgentChatThread } from '@/components/containers/task-agent-chat-thread';
 import type { TContainerData } from '@/components/containers/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { IOpenTaskAgentChat } from '@/hooks/use-task-agent-chat';
 import type { IUseTaskAgentChatPanelReturn } from '@/hooks/use-task-agent-chat-panel';
-import { CLEAR_CHAT_COMMAND } from '@/hooks/use-task-agent-chat-panel';
-import { conversationAgent } from '@/lib/conversation-helpers';
 import { index as agentsIndex } from '@/routes/agents';
 
 export interface ITaskAgentChatBodyProps {
@@ -29,32 +27,22 @@ export function TaskAgentChatBody({
     const agentName = panel.agentChat?.agent.name ?? 'the agent';
     const startOver = () => void panel.startOver();
     const context = (
-        <ChatContextTasks
+        <ChatPanelTasks
             tasks={panel.tasks}
             canChange={panel.canChangeTasks}
-            emptyText={`the whole ${container.type}. Select tasks to ask about them.`}
-            className="shrink-0 px-3 pt-2 pb-1 sm:px-5"
+            containerType={container.type}
         />
     );
 
     if (chat) {
-        const isJustYouAndAgent =
-            chat.conversation.participants.length === 1 &&
-            conversationAgent(chat.conversation) !== null;
-
         return (
             <TaskAgentChatThread
                 chat={chat}
+                agentName={agentName}
+                taskCount={panel.tasks.tasks.length}
+                containerType={container.type}
                 context={context}
                 onClear={startOver}
-                footer={
-                    <p className="-mt-2 shrink-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground sm:px-5">
-                        {isJustYouAndAgent
-                            ? `Only you and ${agentName} see this chat. `
-                            : null}
-                        Type {CLEAR_CHAT_COMMAND} to start a new one.
-                    </p>
-                }
             />
         );
     }
@@ -84,6 +72,8 @@ export function TaskAgentChatBody({
         <TaskAgentChatEmpty
             key={panel.agentChat?.agent.public_id}
             agentName={agentName}
+            taskCount={panel.tasks.tasks.length}
+            containerType={container.type}
             context={context}
             processing={panel.isStarting}
             canSend={panel.agentChat !== null}

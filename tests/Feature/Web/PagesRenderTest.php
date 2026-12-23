@@ -276,6 +276,30 @@ it('renders the page', function (string $routeName, array $parameters, string $c
         ->assertInertia(fn (Assert $page) => $page->component($component));
 })->with('pages')->with('viewers');
 
+it('shows done tasks by the container\'s default unless the URL says otherwise', function (bool $default, array $query, bool $isShown): void {
+    $world = taskFixture();
+    $world['container']->update(['show_done_by_default' => $default]);
+    Task::factory()->for($world['container'])->for($world['done'], 'status')->create();
+
+    if (isset($query['view'])) {
+        $query['view'] = ContainerSavedView::factory()->create(['container_id' => $world['container']->id])->public_id;
+    }
+
+    $this->actingAs($world['user'])
+        ->get(route('containers.tasks', ['container' => $world['container']->public_id, ...$query]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('include_done', $isShown)
+            ->has('tasks', $isShown ? 1 : 0));
+})->with([
+    'default on' => [true, [], true],
+    'default on, hidden in the URL' => [true, ['include_done' => '0'], false],
+    'default on, in a saved view' => [true, ['view' => 'saved'], true],
+    'default on, in a saved view, hidden in the URL' => [true, ['view' => 'saved', 'include_done' => '0'], false],
+    'default off' => [false, [], false],
+    'default off, shown in the URL' => [false, ['include_done' => '1'], true],
+]);
+
 it('returns the JSON a page loads', function (string $routeName, array $parameters, string $viewer): void {
     $world = pagesRenderWorld();
 

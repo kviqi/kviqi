@@ -1,12 +1,9 @@
-import { ArrowUp } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
-import { TaskAskAgentStarters } from '@/components/containers/task-ask-agent-starters';
-import InputError from '@/components/input-error';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import {
-    COMPOSER_TEXTAREA_CLASS,
-    ComposerBox,
-    ComposerSendButton,
-} from '@/components/task-comments/composer-box';
+    COMPACT_COMPOSER_TEXTAREA_CLASS,
+    CompactComposerBox,
+} from '@/components/inbox/compact-composer-box';
+import InputError from '@/components/input-error';
 import { isPlainEnter } from '@/lib/composer-keys';
 
 /** The text box's id, which the panel focuses when asked to. */
@@ -14,6 +11,9 @@ export const ASK_AGENT_BODY_ID = 'task-ask-agent-body';
 
 export interface ITaskAskAgentComposerProps {
     agentName: string;
+    /** What the chat will be about, at the top of the box. */
+    context: ReactNode;
+    textareaRef: RefObject<HTMLTextAreaElement | null>;
     body: string;
     onBodyChange(body: string): void;
     processing: boolean;
@@ -30,12 +30,14 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
 }
 
 /**
- * The first message to an agent: the text box with its send button (Enter
- * sends, as in a chat's reply box), and starter questions that fill it. It
- * goes in a form, which sends it.
+ * The first message to an agent: what it is about, the text and its send
+ * button (Enter sends, as in a chat's reply box). It goes in a form, which
+ * sends it.
  */
 export function TaskAskAgentComposer({
     agentName,
+    context,
+    textareaRef,
     body,
     onBodyChange,
     processing,
@@ -45,19 +47,14 @@ export function TaskAskAgentComposer({
     const label = `Message ${agentName}`;
 
     return (
-        <div className="space-y-2">
-            <TaskAskAgentStarters disabled={processing} onPick={onBodyChange} />
-            <ComposerBox
-                toolbar={
-                    <ComposerSendButton
-                        label="Send"
-                        icon={ArrowUp}
-                        processing={processing}
-                        disabled={!canSend || body.trim() === ''}
-                    />
-                }
+        <>
+            <CompactComposerBox
+                context={context}
+                processing={processing}
+                canSend={canSend && body.trim() !== ''}
             >
                 <textarea
+                    ref={textareaRef}
                     id={ASK_AGENT_BODY_ID}
                     value={body}
                     onChange={(event) => onBodyChange(event.target.value)}
@@ -66,11 +63,11 @@ export function TaskAskAgentComposer({
                     aria-label={label}
                     aria-invalid={error ? true : undefined}
                     placeholder={label}
-                    rows={3}
-                    className={COMPOSER_TEXTAREA_CLASS}
+                    rows={2}
+                    className={COMPACT_COMPOSER_TEXTAREA_CLASS}
                 />
-            </ComposerBox>
-            <InputError message={error} />
-        </div>
+            </CompactComposerBox>
+            <InputError message={error} className="mt-1" />
+        </>
     );
 }

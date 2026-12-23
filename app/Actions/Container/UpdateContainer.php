@@ -47,6 +47,7 @@ class UpdateContainer
                 'description' => $data->description,
                 'visibility' => $data->visibility instanceof Optional ? $container->visibility : $data->visibility,
                 'show_description' => $data->show_description instanceof Optional ? $container->show_description : $data->show_description,
+                'show_done_by_default' => $data->show_done_by_default instanceof Optional ? $container->show_done_by_default : $data->show_done_by_default,
                 'status_set_id' => $statusSet->id,
                 'start_date' => $data->start_date,
                 'end_date' => $data->end_date,

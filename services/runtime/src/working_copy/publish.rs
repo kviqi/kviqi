@@ -1,5 +1,5 @@
 //! After `claude` finishes: commit what it left, push the branch, and open a
-//! draft pull request, or reuse the open one.
+//! pull request, or reuse the open one.
 
 use std::fs;
 use std::time::Duration;
@@ -220,7 +220,6 @@ impl WorkingCopy<'_> {
                 "create".into(),
                 "--repo".into(),
                 spec.name.clone(),
-                "--draft".into(),
                 "--head".into(),
                 spec.branch.clone(),
                 "--base".into(),
@@ -263,7 +262,7 @@ mod tests {
         assert_eq!(pull_request_url(""), None);
         assert_eq!(pull_request_url("null\n"), None);
         assert_eq!(
-            pull_request_url("Creating draft pull request\nhttps://github.com/a/b/pull/7\n"),
+            pull_request_url("Creating pull request\nhttps://github.com/a/b/pull/7\n"),
             Some("https://github.com/a/b/pull/7".into())
         );
     }

@@ -1,11 +1,17 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { TaskAgentChatIntro } from '@/components/containers/task-agent-chat-intro';
 import { TaskAskAgentComposer } from '@/components/containers/task-ask-agent-composer';
+import type { TContainerData } from '@/components/containers/types';
+import { COMPACT_COMPOSER_FORM_CLASS } from '@/components/inbox/compact-composer-box';
 import { CLEAR_CHAT_COMMAND } from '@/hooks/use-task-agent-chat-panel';
 
 export interface ITaskAgentChatEmptyProps {
     agentName: string;
-    /** What the chat will be about, above the message box. */
+    /** How many tasks the chat will be about; none means the whole container. */
+    taskCount: number;
+    containerType: TContainerData['type'];
+    /** Those tasks, at the top of the message box. */
     context: ReactNode;
     processing: boolean;
     canSend: boolean;
@@ -18,11 +24,13 @@ export interface ITaskAgentChatEmptyProps {
 }
 
 /**
- * The panel before you have a chat with this agent here: what it can do,
- * the tasks it will be about, and the first message, which starts the chat.
+ * The panel before you have a chat with this agent here: what it will work
+ * from, starter questions, and the first message, which starts the chat.
  */
 export function TaskAgentChatEmpty({
     agentName,
+    taskCount,
+    containerType,
     context,
     processing,
     canSend,
@@ -31,6 +39,12 @@ export function TaskAgentChatEmpty({
     onClear,
 }: ITaskAgentChatEmptyProps) {
     const [body, setBody] = useState('');
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const pickStarter = (prompt: string): void => {
+        setBody(prompt);
+        textareaRef.current?.focus();
+    };
 
     const handleSubmit = async (event: FormEvent): Promise<void> => {
         event.preventDefault();
@@ -56,22 +70,21 @@ export function TaskAgentChatEmpty({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-8 text-center">
-                <p className="text-[15px] font-semibold">
-                    Chat with {agentName}
-                </p>
-                <p className="max-w-[300px] text-[13px] text-muted-foreground">
-                    Ask about the tasks here, or select some to talk about them.
-                    Anything it wants to change comes to you first.
-                </p>
-            </div>
-            {context}
+            <TaskAgentChatIntro
+                agentName={agentName}
+                taskCount={taskCount}
+                containerType={containerType}
+                disabled={processing}
+                onPickStarter={pickStarter}
+            />
             <form
                 onSubmit={(event) => void handleSubmit(event)}
-                className="shrink-0 px-3 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5"
+                className={COMPACT_COMPOSER_FORM_CLASS}
             >
                 <TaskAskAgentComposer
                     agentName={agentName}
+                    context={context}
+                    textareaRef={textareaRef}
                     body={body}
                     onBodyChange={setBody}
                     processing={processing}

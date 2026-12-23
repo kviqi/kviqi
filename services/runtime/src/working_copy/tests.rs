@@ -415,7 +415,7 @@ fn refuses_to_commit_changes_that_add_a_secret() {
 }
 
 #[test]
-fn commits_what_is_left_pushes_and_opens_a_draft_pull_request() {
+fn commits_what_is_left_pushes_and_opens_a_pull_request() {
     require_git!();
     let setup = Setup::new();
     let copies = setup.working_copies(&setup.gh(""));
@@ -451,7 +451,7 @@ fn commits_what_is_left_pushes_and_opens_a_draft_pull_request() {
     let create = calls[0].join("\n");
     assert!(
         create.starts_with(
-            "pr\ncreate\n--repo\nacme/web\n--draft\n--head\nkviqi/tsk0000001\n--base\nmain\n--title=Fix the login\n"
+            "pr\ncreate\n--repo\nacme/web\n--head\nkviqi/tsk0000001\n--base\nmain\n--title=Fix the login\n"
         ),
         "{create}"
     );

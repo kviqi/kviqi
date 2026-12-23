@@ -17,6 +17,7 @@ use App\Models\AiRunAttempt;
 use App\Models\AiRunToken;
 use App\Models\ProjectFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
@@ -73,6 +74,7 @@ use App\Enums\AgentKind;
 use App\Enums\AgentRunStatus;
 use App\Enums\AiProvider;
 use App\Enums\ContainerType;
+use App\Enums\PullRequestState;
 use App\Models\AiAgent;
 use App\Models\AiConnection;
 use App\Models\AiRepository;
@@ -87,6 +89,7 @@ use App\Models\Status;
 use App\Models\StatusSet;
 use App\Models\Task;
 use App\Models\TaskContainerPlacement;
+use App\Models\TaskPullRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Http;
@@ -488,6 +491,79 @@ function boardViewer(): User
 }
 
 /**
+ * Karl, a coding agent, and Rune, a code review agent on the same machine, on a board with the
+ * lanes In progress, Ready for review and Testing between its open and done ones. Karl moves a
+ * task he starts into In progress, listens there for tasks he is assigned to, and moves it into
+ * Ready for review when done. Rune listens on Ready for review, moves an approved task into
+ * Testing and sends one back to In progress for changes.
+ *
+ * @return array<string, mixed>
+ */
+function laneFixture(bool $withPullRequest = true): array
+{
+    $fixture = codingAgentFixture();
+    $fixture['done']->update(['sort_order' => 4]);
+    $fixture['in_progress'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'in_progress', 'name' => 'In progress', 'sort_order' => 1]);
+    $fixture['ready'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'ready', 'name' => 'Ready for review', 'sort_order' => 2]);
+    $fixture['testing'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'testing', 'name' => 'Testing', 'sort_order' => 3]);
+    $fixture['karl'] = $fixture['agent'];
+    $fixture['rune'] = AiAgent::factory()->ownedBy($fixture['user'], $fixture['karl']->runtime)->create(['kind' => AgentKind::CodeReview, 'name' => 'Rune']);
+
+    saveAgentLanes($fixture, $fixture['karl'], ['listen_status_key' => 'in_progress', 'only_when_assigned' => true, 'start_status_key' => 'in_progress', 'done_status_key' => 'ready']);
+    saveAgentLanes($fixture, $fixture['rune'], ['listen_status_key' => 'ready', 'done_status_key' => 'testing', 'changes_status_key' => 'in_progress']);
+
+    if ($withPullRequest) {
+        TaskPullRequest::factory()->create([
+            'task_id' => $fixture['task']->id,
+            'repository_id' => $fixture['repository']->id,
+            'url' => 'https://github.com/acme/web/pull/7',
+            'owner' => 'acme',
+            'repo' => 'web',
+            'number' => 7,
+            'state' => PullRequestState::Open,
+        ]);
+    }
+
+    return $fixture;
+}
+
+/**
+ * Finish the run the machine is working on, claiming the next queued one first if it has none.
+ * A finish can also claim the next run, so the machine may already be working on it.
+ *
+ * @param  array<string, mixed>  $fixture
+ */
+function finishWorkingRun(array $fixture, string $summary): void
+{
+    syncAgentRuntime($fixture);
+    $attempt = AiRunAttempt::query()->withoutGlobalScope('stack')->where('runtime_id', $fixture['karl']->runtime_id)->where('status', AgentRunStatus::Running)->sole();
+
+    syncAgentRuntime($fixture, attempts: [[
+        'attempt' => $attempt->public_id,
+        'state' => AgentRunStatus::Succeeded->value,
+        'summary' => $summary,
+    ]]);
+}
+
+/**
+ * @param  array<string, mixed>  $fixture
+ */
+function laneStatus(array $fixture): string
+{
+    return $fixture['task']->fresh()->status->key;
+}
+
+/**
+ * A check run as GitHub returns it. An Actions job or workflow run has the same fields.
+ *
+ * @return array<string, string|null>
+ */
+function gitHubCheckRun(string $status, ?string $conclusion = null, string $name = 'Tests', ?string $url = null): array
+{
+    return ['name' => $name, 'status' => $status, 'conclusion' => $conclusion, 'html_url' => $url];
+}
+
+/**
  * Fake GitHub's answers about one pull request: the pull request itself, its reviews, and the
  * check runs and combined commit status of its head commit. Pass null for a call that should
  * fail with a server error.
@@ -496,12 +572,16 @@ function boardViewer(): User
  * @param  list<array<string, mixed>>|null  $reviews
  * @param  list<array<string, mixed>>|null  $checkRuns
  * @param  array<string, mixed>|null  $combinedStatus  defaults to a commit without statuses
+ * @param  list<array<string, mixed>>|null  $workflowRuns  the head commit's GitHub Actions runs, read only when the check runs can't be
+ * @param  array<int, list<array<string, mixed>>>  $jobs  each workflow run's jobs, by run id
  */
-function fakeGitHubPullRequest(string $owner, string $repo, int $number, ?array $pull = [], ?array $reviews = [], ?array $checkRuns = [], ?array $combinedStatus = ['state' => 'pending', 'total_count' => 0, 'statuses' => []]): void
+function fakeGitHubPullRequest(string $owner, string $repo, int $number, ?array $pull = [], ?array $reviews = [], ?array $checkRuns = [], ?array $combinedStatus = ['state' => 'pending', 'total_count' => 0, 'statuses' => []], ?array $workflowRuns = null, array $jobs = []): void
 {
     $base = "api.github.com/repos/{$owner}/{$repo}";
 
     Http::fake([
+        "{$base}/actions/runs?*" => $workflowRuns === null ? Http::response([], 403) : Http::response(['workflow_runs' => $workflowRuns]),
+        "{$base}/actions/runs/*/jobs*" => fn (Request $request) => Http::response(['jobs' => $jobs[(int) basename(dirname((string) parse_url($request->url(), PHP_URL_PATH)))] ?? []]),
         "{$base}/pulls/{$number}/reviews*" => $reviews === null ? Http::response([], 500) : Http::response($reviews),
         "{$base}/commits/*/check-runs*" => $checkRuns === null
             ? Http::response([], 500)

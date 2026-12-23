@@ -45,6 +45,7 @@ use App\Mcp\Tools\Personal\PostMessage;
 use App\Mcp\Tools\Personal\RemindMeLater;
 use App\Mcp\Tools\Personal\SetAgentLanes;
 use App\Mcp\Tools\Personal\UpdateAgent;
+use App\Mcp\Tools\Personal\UpdateContainer;
 use App\Mcp\Tools\Personal\UpdatePersonalityPreset;
 use App\Mcp\Tools\Personal\UpdateSkill;
 use App\Mcp\Tools\Personal\UpdateStatus;
@@ -244,6 +245,67 @@ describe('changing tasks', function (): void {
 
         expect(Task::query()->whereKey([$fixture['task']->id, $second->id])->exists())->toBeFalse()
             ->and(app(BulkDeleteTasks::class)->toArray()['annotations'])->toMatchArray(['destructiveHint' => true]);
+    });
+});
+
+describe('changing containers', function (): void {
+    it('sets whether done tasks show by default, and changes nothing else', function (): void {
+        $fixture = personalServerFixture();
+        $container = $fixture['container'];
+        $container->update([
+            'description' => 'Keep me',
+            'visibility' => ContainerVisibility::Invited,
+            'show_description' => true,
+            'start_date' => '2026-08-01',
+            'end_date' => '2026-08-31',
+        ]);
+        $before = $container->fresh()->attributesToArray();
+        $server = PersonalServer::actingAs($fixture['member']);
+
+        $server->tool(UpdateContainer::class, ['container' => $container->public_id, 'show_done_by_default' => true])
+            ->assertOk()
+            ->assertSee('"show_done_by_default":true');
+
+        $after = $container->fresh()->attributesToArray();
+        unset($before['updated_at'], $after['updated_at']);
+
+        expect($after)->toBe([...$before, 'show_done_by_default' => true])
+            ->and($container->users()->pluck('users.id')->all())->toBe([$fixture['member']->id]);
+
+        $server->tool(UpdateContainer::class, ['container' => $container->public_id, 'show_done_by_default' => false])->assertOk();
+
+        expect($container->fresh()->show_done_by_default)->toBeFalse();
+    });
+
+    it('needs the setting to be given', function (): void {
+        $fixture = personalServerFixture();
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(UpdateContainer::class, ['container' => $fixture['container']->public_id])
+            ->assertHasErrors();
+    });
+
+    it('does not reach a container in another stack', function (): void {
+        $fixture = personalServerFixture();
+        $other = taskFixture()['container'];
+
+        PersonalServer::actingAs($fixture['member'])
+            ->tool(UpdateContainer::class, ['container' => $other->public_id, 'show_done_by_default' => true])
+            ->assertHasErrors(['is visible to you']);
+
+        expect($other->fresh()->show_done_by_default)->toBeFalse();
+    });
+
+    it('refuses a guest, even in a container they are in', function (): void {
+        $fixture = personalServerFixture();
+        $guest = User::factory()->guest()->create(['stack_id' => $fixture['stack']->id]);
+        $fixture['container']->users()->attach($guest);
+
+        PersonalServer::actingAs($guest)
+            ->tool(UpdateContainer::class, ['container' => $fixture['container']->public_id, 'show_done_by_default' => true])
+            ->assertHasErrors();
+
+        expect($fixture['container']->fresh()->show_done_by_default)->toBeFalse();
     });
 });
 

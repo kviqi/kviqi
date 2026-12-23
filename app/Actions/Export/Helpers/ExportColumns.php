@@ -20,7 +20,7 @@ class ExportColumns
      */
     public const array TABLES = [
         'containers' => [
-            'allowed' => ['id', 'public_id', 'type', 'name', 'description', 'visibility', 'show_description', 'default_view', 'status_set_id', 'sprint_series_id', 'sprint_series_role', 'series_sequence', 'start_date', 'end_date', 'created_at', 'updated_at'],
+            'allowed' => ['id', 'public_id', 'type', 'name', 'description', 'visibility', 'show_description', 'show_done_by_default', 'default_view', 'status_set_id', 'sprint_series_id', 'sprint_series_role', 'series_sequence', 'start_date', 'end_date', 'created_at', 'updated_at'],
             'omitted' => ['stack_id', 'deleted_at'],
         ],
         'tasks' => [

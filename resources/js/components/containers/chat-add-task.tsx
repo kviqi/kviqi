@@ -8,11 +8,14 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MIN_TASK_QUERY_LENGTH, useTaskSearch } from '@/hooks/use-task-search';
+import { cn } from '@/lib/utils';
 
 export interface IChatAddTaskProps {
     /** Tasks the chat is already about, which the results leave out. */
     attachedPublicIds: string[];
     disabled?: boolean;
+    /** Just the plus, where there is little room. */
+    isIconOnly?: boolean;
     onAdd(task: ITaskChip): void;
 }
 
@@ -20,6 +23,7 @@ export interface IChatAddTaskProps {
 export function ChatAddTask({
     attachedPublicIds,
     disabled = false,
+    isIconOnly = false,
     onAdd,
 }: IChatAddTaskProps) {
     const search = useTaskSearch(null);
@@ -33,10 +37,17 @@ export function ChatAddTask({
             <DropdownMenuTrigger asChild disabled={disabled}>
                 <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-dashed border-border px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:border-muted-foreground/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 pointer-coarse:h-9"
+                    aria-label={isIconOnly ? 'Add task' : undefined}
+                    title={isIconOnly ? 'Add task' : undefined}
+                    className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-[7px] text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 pointer-coarse:h-9',
+                        isIconOnly
+                            ? 'w-7 justify-center hover:bg-muted pointer-coarse:w-9'
+                            : 'border border-dashed border-border px-2 hover:border-muted-foreground/60',
+                    )}
                 >
                     <Plus className="size-3.5" aria-hidden />
-                    Add task
+                    {isIconOnly ? null : 'Add task'}
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

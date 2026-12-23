@@ -29,7 +29,7 @@ export default function ContainerSettings(props: IContainerSettingsPageProps) {
 
     return (
         <ContainerSettingsForm
-            key={`${container.public_id}:${container.visibility}:${container.show_description}:${container.name}`}
+            key={`${container.public_id}:${container.visibility}:${container.show_description}:${container.show_done_by_default}:${container.name}`}
             {...props}
         />
     );
@@ -119,6 +119,36 @@ function ContainerSettingsForm({
                                     container page
                                 </label>
                                 <InputError message={errors.show_description} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <label className="flex items-start gap-2 text-sm">
+                                    <input
+                                        type="hidden"
+                                        name="show_done_by_default"
+                                        value="0"
+                                    />
+                                    <input
+                                        type="checkbox"
+                                        name="show_done_by_default"
+                                        value="1"
+                                        defaultChecked={
+                                            container.show_done_by_default
+                                        }
+                                        className="mt-0.5 size-4 rounded border-input"
+                                    />
+                                    <span>
+                                        Show done tasks by default
+                                        <span className="block text-muted-foreground">
+                                            For everyone who opens this
+                                            container. They can still hide them
+                                            with Show done.
+                                        </span>
+                                    </span>
+                                </label>
+                                <InputError
+                                    message={errors.show_done_by_default}
+                                />
                             </div>
 
                             <fieldset className="grid gap-3">

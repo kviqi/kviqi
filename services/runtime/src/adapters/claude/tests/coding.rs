@@ -35,7 +35,7 @@ fn coding_adapter(claude: &Path, gh: &Path, origin: &Origin, data: &Path) -> Cla
 }
 
 #[test]
-fn works_in_the_worktree_then_pushes_and_opens_a_draft_pull_request() {
+fn works_in_the_worktree_then_pushes_and_opens_a_pull_request() {
     if !has_git() {
         return;
     }

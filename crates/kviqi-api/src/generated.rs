@@ -1208,6 +1208,7 @@ pub mod container {
         pub description: Option<String>,
         pub visibility: super::enums::ContainerVisibility,
         pub show_description: bool,
+        pub show_done_by_default: bool,
         pub default_view: super::enums::ContainerView,
         #[serde(default)]
         pub start_date: Option<String>,
@@ -1374,6 +1375,8 @@ pub mod container {
         pub visibility: Option<super::enums::ContainerVisibility>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub show_description: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub show_done_by_default: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub new_status_set_name: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3574,6 +3577,13 @@ pub mod greptile {
         #[serde(default)]
         pub api_key_verified_at: Option<String>,
         pub api_key_unreadable: bool,
+        pub minimum_score: i64,
+    }
+
+    /// `App\Actions\Greptile\Data\SetGreptileMinimumScoreData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct SetGreptileMinimumScoreData {
+        pub minimum_score: i64,
     }
 
     /// `App\Actions\Greptile\Data\UpdateGreptileApiKeyData`
@@ -4030,6 +4040,15 @@ pub mod pull_request {
         pub url: String,
     }
 
+    /// `App\Actions\PullRequest\Data\TaskPullRequestCheckData`
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+    pub struct TaskPullRequestCheckData {
+        pub name: String,
+        pub state: super::enums::PullRequestChecksState,
+        #[serde(default)]
+        pub url: Option<String>,
+    }
+
     /// `App\Actions\PullRequest\Data\TaskPullRequestData`
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct TaskPullRequestData {
@@ -4047,6 +4066,7 @@ pub mod pull_request {
         pub review_decision: Option<super::enums::PullRequestReviewDecision>,
         #[serde(default)]
         pub checks_state: Option<super::enums::PullRequestChecksState>,
+        pub checks: Vec<TaskPullRequestCheckData>,
         #[serde(default)]
         pub head_branch: Option<String>,
         #[serde(default)]
@@ -4074,6 +4094,9 @@ pub mod pull_request {
         pub failure_reason: Option<String>,
         #[serde(default)]
         pub confidence_score: Option<i64>,
+        pub minimum_score: i64,
+        #[serde(default)]
+        pub verdict: Option<super::enums::PullRequestReviewDecision>,
         #[serde(default)]
         pub risk_level: Option<super::enums::GreptileRiskLevel>,
         #[serde(default)]

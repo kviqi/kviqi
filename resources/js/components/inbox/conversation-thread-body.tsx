@@ -29,10 +29,15 @@ export interface IConversationThreadBodyProps {
     pollProps: string[];
     /** Extra options for the reply's visit, from `ConversationReplyForm`. */
     replyVisitOptions?: FormComponentOptions;
-    /** Something just above the reply box, such as the tasks a chat is about. */
-    beforeReply?: ReactNode;
-    /** A line under the reply box. */
-    replyFooter?: ReactNode;
+    /**
+     * The simpler look for a narrow panel: bubbles, smaller text and a plain
+     * reply box, with `replyContext` at its top.
+     */
+    isCompact?: boolean;
+    /** What a compact reply box shows above the text, such as the chat's tasks. */
+    replyContext?: ReactNode;
+    /** Shown in place of the messages while there are none. */
+    emptyState?: ReactNode;
 }
 
 /**
@@ -44,8 +49,9 @@ export function ConversationThreadBody({
     messages,
     pollProps,
     replyVisitOptions,
-    beforeReply,
-    replyFooter,
+    isCompact = false,
+    replyContext,
+    emptyState,
 }: IConversationThreadBodyProps) {
     const isRealtimeConnected = useRealtimeConnected();
     const isGroup = isGroupConversation(conversation);
@@ -57,19 +63,26 @@ export function ConversationThreadBody({
 
     return (
         <>
-            <ConversationMessageList
-                key={conversation.public_id}
-                conversationPublicId={conversation.public_id}
-                conversationLabel={conversationTitle(conversation)}
-                isGroup={isGroup}
-                messages={messages}
+            {emptyState && messages.length === 0 ? (
+                emptyState
+            ) : (
+                <ConversationMessageList
+                    key={conversation.public_id}
+                    conversationPublicId={conversation.public_id}
+                    conversationLabel={conversationTitle(conversation)}
+                    isGroup={isGroup}
+                    isCompact={isCompact}
+                    messages={messages}
+                />
+            )}
+            <ConversationWorkingAgents
+                conversation={conversation}
+                isCompact={isCompact}
             />
-            <ConversationWorkingAgents conversation={conversation} />
-            {beforeReply}
             <ConversationReplyForm
                 key={conversation.public_id}
                 conversationPublicId={conversation.public_id}
-                hint={replyHint(conversation)}
+                hint={replyHint(conversation, isCompact)}
                 mentionCandidates={
                     isGroup
                         ? conversationMentionCandidates(
@@ -80,8 +93,9 @@ export function ConversationThreadBody({
                 }
                 recipientName={conversationHeading(conversation)}
                 visitOptions={replyVisitOptions}
+                isCompact={isCompact}
+                context={replyContext}
             />
-            {replyFooter}
         </>
     );
 }

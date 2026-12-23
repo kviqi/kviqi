@@ -17,6 +17,7 @@ class SetGreptileApiKey
         private readonly GreptileClient $greptileClient,
         private readonly BroadcastStackChange $broadcastStackChange,
         private readonly EnsureGreptileRuntime $ensureGreptileRuntime,
+        private readonly GetGreptileSettings $getGreptileSettings,
     ) {}
 
     /**
@@ -33,7 +34,7 @@ class SetGreptileApiKey
             ]);
         }
 
-        $settings = StackGreptileSetting::query()->updateOrCreate(
+        StackGreptileSetting::query()->updateOrCreate(
             ['stack_id' => $actor->stack_id],
             [
                 'api_key' => $data->api_key,
@@ -44,6 +45,6 @@ class SetGreptileApiKey
         $this->ensureGreptileRuntime->handle($actor);
         $this->broadcastStackChange->forUser($actor, 'greptile_settings');
 
-        return GreptileSettingsData::fromModel($settings);
+        return $this->getGreptileSettings->handle($actor);
     }
 }

@@ -272,15 +272,16 @@ describe('A For you row', function (): void {
 
         expect($nextReminderAt())->toBeNull();
 
-        app(RemindActivityGroup::class)->handle($fixture['user'], $line->id, RemindActivityGroupData::from(['remind_at' => now()->addDay()->toIso8601String()]));
-        $todoBack = now()->addHours(2)->startOfSecond();
+        $lineBack = now()->addDay()->toIso8601String();
+        app(RemindActivityGroup::class)->handle($fixture['user'], $line->id, RemindActivityGroupData::from(['remind_at' => $lineBack]));
+        $todoBack = now()->addHours(2);
         plainTodo($fixture['user'], ['remind_at' => $todoBack]);
 
         expect($nextReminderAt())->toBe($todoBack->toIso8601String());
 
         $this->travel(3)->hours();
 
-        expect($nextReminderAt())->toBe(now()->subHours(3)->addDay()->startOfSecond()->toIso8601String());
+        expect($nextReminderAt())->toBe($lineBack);
     });
 
     it('comes back from Later sooner when something new happens on its task, or when brought back', function (): void {

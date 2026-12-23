@@ -175,9 +175,8 @@ export function AgentRunsOnField({
                 className="text-[12.5px] text-muted-foreground"
             >
                 {runtimes.some((runtime) => runtime.is_shared)
-                    ? 'A machine from Runtimes, and the tool on it. An agent on a shared machine is shared with everyone in the stack'
-                    : 'A machine you paired in Runtimes, and the tool on it'}
-                . Rename machines in Runtimes
+                    ? 'On a shared machine, everyone in the stack can use it.'
+                    : 'A machine you paired in Runtimes, and the tool on it.'}
             </span>
             <InputError message={error} />
         </div>

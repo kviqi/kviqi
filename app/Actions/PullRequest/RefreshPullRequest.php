@@ -6,8 +6,10 @@ use App\Actions\GitHub\Helpers\GitHubClient;
 use App\Actions\GitHub\Helpers\StackGitHubToken;
 use App\Actions\Greptile\Helpers\FetchGreptilePullRequestReview;
 use App\Actions\Greptile\Helpers\StackGreptileKey;
+use App\Actions\PullRequest\Helpers\FetchCommitChecks;
 use App\Actions\PullRequest\Helpers\SummarizePullRequestStatus;
 use App\Actions\Realtime\BroadcastStackChange;
+use App\Enums\PullRequestChecksState;
 use App\Models\Stack;
 use App\Models\TaskPullRequest;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +19,7 @@ class RefreshPullRequest
 {
     /** @var list<string> */
     private const array STATUS_COLUMNS = [
-        'title', 'state', 'review_decision', 'checks_state', 'head_branch', 'author_login',
+        'title', 'state', 'review_decision', 'checks_state', 'checks', 'head_branch', 'author_login',
         'greptile_review_id', 'greptile_status', 'greptile_skip_reason', 'greptile_failure_reason',
         'greptile_confidence_score', 'greptile_risk_level', 'greptile_findings_count', 'greptile_blocking_findings_count',
     ];
@@ -26,6 +28,7 @@ class RefreshPullRequest
         private readonly StackGitHubToken $stackGitHubToken,
         private readonly StackGreptileKey $stackGreptileKey,
         private readonly GitHubClient $gitHubClient,
+        private readonly FetchCommitChecks $fetchCommitChecks,
         private readonly FetchGreptilePullRequestReview $fetchGreptilePullRequestReview,
         private readonly SummarizePullRequestStatus $summarizePullRequestStatus,
         private readonly BroadcastStackChange $broadcastStackChange,
@@ -36,20 +39,23 @@ class RefreshPullRequest
      * token, and Greptile's newest review of it when the stack has a Greptile key, and copy them
      * onto every task in the stack it is attached to. Tasks whose status changed get a
      * `task_pull_requests` broadcast. A source that is not set up or does not answer changes nothing.
+     *
+     * @return PullRequestChecksState what GitHub says about the checks right now: pending when it
+     *                                shows no failed one and kviqi couldn't read them all
      */
-    public function handle(int $stackId, string $owner, string $repo, int $number): void
+    public function handle(int $stackId, string $owner, string $repo, int $number): PullRequestChecksState
     {
         $token = $this->stackGitHubToken->forStack($stackId);
         $greptileKey = $this->stackGreptileKey->forStack($stackId);
 
         if ($token === null && $greptileKey === null) {
-            return;
+            return PullRequestChecksState::Pending;
         }
 
         $pullRequests = $this->attachedPullRequests($stackId, $owner, $repo, $number);
 
         if ($pullRequests->isEmpty()) {
-            return;
+            return PullRequestChecksState::Pending;
         }
 
         $attributes = [];
@@ -58,7 +64,7 @@ class RefreshPullRequest
         $gitHubStatus = $token === null ? null : $this->fetchStatus($token, $owner, $repo, $number);
 
         if ($gitHubStatus !== null) {
-            $attributes = $gitHubStatus;
+            $attributes = $gitHubStatus['attributes'];
             $syncTimes['last_synced_at'] = now();
         }
 
@@ -70,7 +76,7 @@ class RefreshPullRequest
         }
 
         if ($syncTimes === []) {
-            return;
+            return PullRequestChecksState::Pending;
         }
 
         $changedTaskPublicIds = $pullRequests
@@ -85,6 +91,12 @@ class RefreshPullRequest
             ->update([...$attributes, ...$syncTimes]);
 
         $this->broadcastChangedTasks($stackId, $changedTaskPublicIds->all());
+
+        $checksState = $gitHubStatus['attributes']['checks_state'] ?? PullRequestChecksState::Pending;
+
+        return $checksState === PullRequestChecksState::Failure || ($gitHubStatus['checks_are_complete'] ?? false)
+            ? $checksState
+            : PullRequestChecksState::Pending;
     }
 
     /**
@@ -138,11 +150,10 @@ class RefreshPullRequest
     }
 
     /**
-     * Two rounds of parallel requests: the pull request and its reviews, then the head commit's
-     * check runs and legacy statuses. A failed reviews or checks request is left out, so the
-     * stored value stays.
+     * Rounds of parallel requests: the pull request and its reviews, then the head commit's
+     * checks. A failed reviews or checks request is left out, so the stored value stays.
      *
-     * @return array<string, mixed>|null
+     * @return array{attributes: array<string, mixed>, checks_are_complete: bool}|null
      */
     private function fetchStatus(string $token, string $owner, string $repo, int $number): ?array
     {
@@ -171,22 +182,20 @@ class RefreshPullRequest
         }
 
         $headSha = $pull['head']['sha'] ?? null;
+        $checksAreComplete = false;
 
         if (is_string($headSha) && $headSha !== '') {
-            $commit = "{$base}/commits/".rawurlencode($headSha);
-
-            $checks = $this->gitHubClient->getMany($token, [
-                'check_runs' => ['path' => "{$commit}/check-runs", 'query' => ['per_page' => 100]],
-                'status' => ['path' => "{$commit}/status"],
-            ]);
+            $checks = $this->fetchCommitChecks->handle($token, $base, $headSha);
+            $checksAreComplete = $checks['is_complete'];
 
             $checksState = $this->summarizePullRequestStatus->checksState($checks['check_runs'], $checks['status']);
 
             if ($checksState !== null) {
                 $attributes['checks_state'] = $checksState;
+                $attributes['checks'] = $this->summarizePullRequestStatus->checks($checks['check_runs'], $checks['status']);
             }
         }
 
-        return $attributes;
+        return ['attributes' => $attributes, 'checks_are_complete' => $checksAreComplete];
     }
 }

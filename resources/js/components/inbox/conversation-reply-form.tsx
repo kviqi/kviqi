@@ -1,19 +1,28 @@
 import type { FormComponentOptions } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AskAgentChips } from '@/components/inbox/ask-agent-chips';
+import {
+    COMPACT_COMPOSER_FORM_CLASS,
+    COMPACT_COMPOSER_TEXTAREA_CLASS,
+    CompactComposerBox,
+} from '@/components/inbox/compact-composer-box';
 import { ComposerFormatToolbar } from '@/components/inbox/composer-format-toolbar';
 import { ConversationMentionList } from '@/components/inbox/conversation-mention-list';
 import { ConversationReplyActions } from '@/components/inbox/conversation-reply-actions';
+import { ConversationReplyTextarea } from '@/components/inbox/conversation-reply-textarea';
 import InputError from '@/components/input-error';
 import { useMentionAtCursor } from '@/hooks/use-mention-at-cursor';
-import { isPlainEnter } from '@/lib/composer-keys';
 import type { IConversationMentionCandidate } from '@/lib/conversation-mentions';
 import { store as storeMessage } from '@/routes/inbox/messages';
 
 const MAX_SUGGESTIONS = 8;
+const HINT_ID = 'conversation-reply-hint';
+
+const TEXTAREA_CLASS =
+    'block max-h-60 min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-muted-foreground max-md:field-sizing-content max-md:max-h-36 max-md:min-h-11 max-md:min-w-0 max-md:flex-1';
 
 export interface IConversationReplyFormProps {
     conversationPublicId: string;
@@ -28,6 +37,10 @@ export interface IConversationReplyFormProps {
      * reply box sits on another page that must keep its state.
      */
     visitOptions?: FormComponentOptions;
+    /** Without the formatting buttons, and Send beside the text. */
+    isCompact?: boolean;
+    /** Sits above the text in a compact box, such as the chat's tasks. */
+    context?: ReactNode;
 }
 
 /**
@@ -43,6 +56,8 @@ export function ConversationReplyForm({
     mentionCandidates,
     recipientName,
     visitOptions,
+    isCompact = false,
+    context,
 }: IConversationReplyFormProps) {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const mention = useMentionAtCursor({
@@ -59,16 +74,23 @@ export function ConversationReplyForm({
         mention.select(agent);
     };
 
-    const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-        if (mention.handleKeyDown(event)) {
-            return;
-        }
+    const askChips = <AskAgentChips agents={askAgents} onAsk={ask} />;
+    const onMention = mentionCandidates.length > 0 ? mention.start : undefined;
 
-        if (isPlainEnter(event)) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-        }
-    };
+    const messageField = (processing: boolean, hasError: boolean) => (
+        <ConversationReplyTextarea
+            textareaRef={textareaRef}
+            mention={mention}
+            canMention={mentionCandidates.length > 0}
+            recipientName={recipientName}
+            hintId={HINT_ID}
+            processing={processing}
+            hasError={hasError}
+            className={
+                isCompact ? COMPACT_COMPOSER_TEXTAREA_CLASS : TEXTAREA_CLASS
+            }
+        />
+    );
 
     return (
         <Form
@@ -76,49 +98,48 @@ export function ConversationReplyForm({
             options={{ preserveScroll: true, ...visitOptions }}
             resetOnSuccess
             onError={() => toast.error('Your reply was not sent')}
-            className="relative px-2 pt-1 pb-2 sm:px-5 sm:pb-4"
+            className={
+                isCompact
+                    ? COMPACT_COMPOSER_FORM_CLASS
+                    : 'relative px-2 pt-1 pb-2 sm:px-5 sm:pb-4'
+            }
         >
             {({ processing, errors }) => (
                 <>
                     <ConversationMentionList mention={mention} />
-                    {/* On phones it is one row, the text beside @ and Send, without the formatting buttons. */}
-                    <div className="overflow-hidden rounded-[10px] border border-input bg-background shadow-xs transition-colors focus-within:border-muted-foreground/60 max-md:flex max-md:flex-wrap max-md:items-end">
-                        <ComposerFormatToolbar textareaRef={textareaRef} />
-                        <label htmlFor="conversation-reply" className="sr-only">
-                            Message {recipientName}
-                        </label>
-                        <textarea
-                            ref={textareaRef}
-                            id="conversation-reply"
-                            name="body"
-                            rows={2}
-                            required
-                            placeholder={`Message ${recipientName}`}
-                            readOnly={processing}
-                            aria-invalid={errors.body ? true : undefined}
-                            aria-describedby="conversation-reply-hint"
-                            {...mention.textareaProps}
-                            onKeyDown={handleKeyDown}
-                            onInput={
-                                mentionCandidates.length > 0
-                                    ? () => mention.sync()
-                                    : undefined
+                    {isCompact ? (
+                        <CompactComposerBox
+                            context={
+                                <>
+                                    {context}
+                                    {askAgents.length > 0 ? (
+                                        <div className="basis-full pt-1.5">
+                                            {askChips}
+                                        </div>
+                                    ) : null}
+                                </>
                             }
-                            onBlur={mention.close}
-                            className="block max-h-60 min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-muted-foreground max-md:field-sizing-content max-md:max-h-36 max-md:min-h-11 max-md:min-w-0 max-md:flex-1"
-                        />
-                        <AskAgentChips agents={askAgents} onAsk={ask} />
-                        <ConversationReplyActions
-                            hintId="conversation-reply-hint"
+                            hintId={HINT_ID}
                             hint={hint}
                             processing={processing}
-                            onMention={
-                                mentionCandidates.length > 0
-                                    ? mention.start
-                                    : undefined
-                            }
-                        />
-                    </div>
+                            onMention={onMention}
+                        >
+                            {messageField(processing, Boolean(errors.body))}
+                        </CompactComposerBox>
+                    ) : (
+                        // On phones it is one row, the text beside @ and Send, without the formatting buttons.
+                        <div className="overflow-hidden rounded-[10px] border border-input bg-background shadow-xs transition-colors focus-within:border-muted-foreground/60 max-md:flex max-md:flex-wrap max-md:items-end">
+                            <ComposerFormatToolbar textareaRef={textareaRef} />
+                            {messageField(processing, Boolean(errors.body))}
+                            {askChips}
+                            <ConversationReplyActions
+                                hintId={HINT_ID}
+                                hint={hint}
+                                processing={processing}
+                                onMention={onMention}
+                            />
+                        </div>
+                    )}
                     <InputError message={errors.body} className="mt-1" />
                 </>
             )}

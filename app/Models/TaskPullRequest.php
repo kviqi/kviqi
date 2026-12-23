@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property PullRequestState|null $state
  * @property PullRequestReviewDecision|null $review_decision
  * @property PullRequestChecksState|null $checks_state
+ * @property list<array{name: string, state: string, url: string|null}>|null $checks the CI jobs and other checks behind `checks_state`
  * @property string|null $head_branch
  * @property string|null $author_login
  * @property Carbon|null $last_synced_at
@@ -64,6 +65,7 @@ class TaskPullRequest extends Model
             'state' => PullRequestState::class,
             'review_decision' => PullRequestReviewDecision::class,
             'checks_state' => PullRequestChecksState::class,
+            'checks' => 'array',
             'last_synced_at' => 'datetime',
             'greptile_status' => GreptileReviewStatus::class,
             'greptile_confidence_score' => 'integer',

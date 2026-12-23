@@ -21,12 +21,19 @@ export function normalizeContainerTasks(
     return unwrapDataList(tasks);
 }
 
+/**
+ * The query for the task list. Without `include_done` the container's own
+ * default applies, so it is sent only when the choice differs from it.
+ */
 export function buildContainerTasksQuery(
     includeDone: boolean,
+    showDoneByDefault: boolean,
     view?: string,
 ): { include_done?: string; view?: string } {
     return {
-        ...(includeDone ? { include_done: '1' } : {}),
+        ...(includeDone !== showDoneByDefault
+            ? { include_done: includeDone ? '1' : '0' }
+            : {}),
         ...(view ? { view } : {}),
     };
 }

@@ -38,6 +38,7 @@ export function useContainerTaskViews({
     const setShowDone = useContainerTasksQuery(
         container.public_id,
         includeDone,
+        container.show_done_by_default,
         selectedSavedView?.public_id,
     );
 

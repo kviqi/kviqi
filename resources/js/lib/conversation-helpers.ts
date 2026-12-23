@@ -246,15 +246,19 @@ export function conversationHeading(conversation: TConversationData): string {
 /**
  * What sending a reply does: in a channel, or a chat with other people or
  * several agents, tagging an agent starts it; alone with one agent, every
- * message does. Nothing when no agent is in it.
+ * message does. Nothing when no agent is in it, or with `leavesOutObvious`
+ * when you are alone with one.
  */
-export function replyHint(conversation: TConversationData): string {
+export function replyHint(
+    conversation: TConversationData,
+    leavesOutObvious = false,
+): string {
     if (conversation.agents_start_on_tag) {
         return 'Tag an agent with @ to get an answer.';
     }
 
     if (conversation.replies_start_agent) {
-        return 'Your message starts the agent.';
+        return leavesOutObvious ? '' : 'Your message starts the agent.';
     }
 
     return conversation.participants.some((participant) => participant.is_agent)

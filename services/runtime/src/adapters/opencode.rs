@@ -21,9 +21,14 @@
 //! A shared agent's run, which anyone in the stack can start, may use only
 //! an API key from the environment, a provider from your opencode settings
 //! or a local model: never a plan you signed in to, such as a Claude or
-//! ChatGPT subscription, or GitHub Copilot. A personal agent's run uses
-//! whatever you set opencode up with.
-//! Built from the opencode 2.5 docs and source: the first real run is the check.
+//! ChatGPT subscription, or GitHub Copilot. It starts with an empty database
+//! in memory, so it sees no login saved in opencode. A personal agent's run
+//! uses whatever you set opencode up with.
+//!
+//! Checked against opencode 2.5.1 on Linux. Two things its rules can't stop:
+//! `grep` is checked by what it searches for, not where, so it can show lines
+//! of a file `read` may not open, and in a coding run a link the repository
+//! holds is followed out of the worktree.
 
 #[cfg(test)]
 mod tests;
@@ -50,6 +55,11 @@ const AGENT: &str = "kviqi";
 const READ_ACTIONS: &[&str] = &["read", "glob", "grep"];
 /// Files no run may read, though it may read the rest of the worktree.
 const SECRET_FILES: &[&str] = &["*.env", "*.env.*"];
+/// What no coding run may edit: the worktree itself (`.`) and anything outside
+/// it (`/*`), while files inside are relative paths. opencode's file tools stay
+/// inside anyway, but `opencode_worktree_remove`, which deletes a git worktree,
+/// is held back only by these rules.
+const NOT_FILES: &[&str] = &[".", "/*"];
 /// Providers a shared agent's run may never use: they run on a personal plan.
 const PLAN_PROVIDERS: &[&str] = &["claude-agent", "github-copilot"];
 const OPENCODE: ToolName = ToolName {
@@ -106,11 +116,12 @@ impl Tool for Opencode {
         let (true, Some(authorization)) = (written, authorization.to_str()) else {
             return Ok(OPENCODE.fail(emit, "Could not give opencode its settings."));
         };
+        let shared = is_shared(manifest);
         let settings = build_settings(
             invocation.workspace,
             endpoint.as_ref(),
             authorization,
-            is_shared(manifest),
+            shared,
         );
 
         let prompt = build_full_prompt(
@@ -126,6 +137,10 @@ impl Tool for Opencode {
             .env("OPENCODE_CONFIG_CONTENT", settings.to_string())
             .env("OPENCODE_DISABLE_PROJECT_CONFIG", "1")
             .env("OPENCODE_DISABLE_CLAUDE_CODE", "1");
+        // Some plans save no account id, so no policy can tell them from an API key.
+        if shared {
+            command.env("OPENCODE_DB", ":memory:");
+        }
 
         run_tool(
             OPENCODE,
@@ -146,8 +161,9 @@ fn is_shared(manifest: &RunManifestData) -> bool {
 }
 
 /// One run with a private server, its JSON events on stdout and its own
-/// agent, archived so it stays out of your session lists. The prompt goes in
-/// on stdin.
+/// agent, archived so it stays out of your session lists. It has a title
+/// because opencode otherwise asks the model for one. The prompt goes in on
+/// stdin.
 fn build_arguments(manifest: &RunManifestData) -> Vec<String> {
     let mut arguments: Vec<String> = [
         "run",
@@ -157,6 +173,8 @@ fn build_arguments(manifest: &RunManifestData) -> Vec<String> {
         "--agent",
         AGENT,
         "--archived",
+        "--title",
+        "kviqi run",
     ]
     .map(String::from)
     .into();
@@ -188,6 +206,7 @@ fn permissions(workspace: Workspace<'_>, endpoint: Option<&GatewayEndpoint>) -> 
         Workspace::Coding { spec, .. } => {
             rules.extend(reading_rules());
             rules.push(rule("edit", "*", "allow"));
+            rules.extend(NOT_FILES.iter().map(|path| rule("edit", path, "deny")));
             rules.extend(coding_commands(spec).map(|command| rule("shell", command, "allow")));
         }
         Workspace::ReadOnly { base, .. } => {
@@ -214,10 +233,10 @@ fn permissions(workspace: Workspace<'_>, endpoint: Option<&GatewayEndpoint>) -> 
 
 /// The run's settings: the kviqi gateway as its MCP server, read with the
 /// token in the file at `authorization`, the `kviqi` agent with the run's
-/// rules, and policies. Only the gateway may run as an MCP server, and a
-/// shared agent's run may use no plan you signed in to: those are
-/// integrations with an account, such as `openai#acct_1`, while an API key
-/// from the environment or a provider from your settings has none.
+/// rules, and policies. Only the gateway may run as an MCP server. A shared
+/// agent's run also gets policies against plans you signed in to: integrations
+/// with an account, such as `openai#acct_1`, and providers that use a login
+/// from outside opencode. They back up the empty database `ask` gives it.
 fn build_settings(
     workspace: Workspace<'_>,
     endpoint: Option<&GatewayEndpoint>,

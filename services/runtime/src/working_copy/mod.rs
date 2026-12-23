@@ -2,7 +2,7 @@
 //! repository, a `git` worktree per task on its `kviqi/<task>` branch, and a
 //! read-only, detached worktree per pull request under review or task being
 //! planned. After a coding run, kviqi commits what changed, pushes it, and
-//! puts it in a draft pull request with `gh`. After a review run, it posts the
+//! puts it in a pull request with `gh`. After a review run, it posts the
 //! review on the pull request with `gh`. After a planning run, it does nothing:
 //! the server posts the plan on the task.
 //!

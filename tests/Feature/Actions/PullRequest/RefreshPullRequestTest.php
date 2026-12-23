@@ -74,14 +74,6 @@ function gitHubReview(string $reviewer, string $state): array
     return ['user' => ['login' => $reviewer], 'state' => $state];
 }
 
-/**
- * @return array<string, string|null>
- */
-function gitHubCheckRun(string $status, ?string $conclusion = null): array
-{
-    return ['status' => $status, 'conclusion' => $conclusion];
-}
-
 describe('RefreshPullRequest action', function (): void {
     it('copies the title, branch, author and sync time with the stack token', function (): void {
         $fixture = refreshPullRequestFixture();
@@ -95,7 +87,7 @@ describe('RefreshPullRequest action', function (): void {
             ->author_login->toBe('octocat')
             ->last_synced_at->toEqual(now());
 
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer github_pat_test_token'));
         Http::assertSent(fn (Request $request): bool => str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/commits/abc123/check-runs'));
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/commits/abc123/status'));
@@ -115,7 +107,7 @@ describe('RefreshPullRequest action', function (): void {
             ->and($sameInOtherCase->fresh()->title)->toBe('Add login')
             ->and($otherNumber->fresh()->last_synced_at)->toBeNull()
             ->and($otherStack['pullRequest']->fresh()->last_synced_at)->toBeNull();
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
     });
 
     it('reads the state', function (array $pull, PullRequestState $state): void {
@@ -194,6 +186,68 @@ describe('RefreshPullRequest action', function (): void {
 
         expect(refreshFixturePullRequest($fixture)->checks_state)->toBe(PullRequestChecksState::Failure);
     });
+
+    it('lists every check by name, failing ones first, with web links only', function (): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: [
+            gitHubCheckRun('completed', 'skipped', name: 'Docs', url: 'https://github.com/acme/web/runs/1'),
+            gitHubCheckRun('completed', 'success', name: 'Tests', url: 'https://github.com/acme/web/runs/2'),
+            gitHubCheckRun('in_progress', name: 'Rust', url: 'https://github.com/acme/web/runs/3'),
+        ], combinedStatus: ['state' => 'failure', 'total_count' => 1, 'statuses' => [
+            ['context' => 'ci/lint', 'state' => 'error', 'target_url' => 'javascript:alert(1)'],
+        ]]);
+
+        expect(refreshFixturePullRequest($fixture)->checks)->toBe([
+            ['name' => 'ci/lint', 'state' => 'failure', 'url' => null],
+            ['name' => 'Rust', 'state' => 'pending', 'url' => 'https://github.com/acme/web/runs/3'],
+            ['name' => 'Tests', 'state' => 'success', 'url' => 'https://github.com/acme/web/runs/2'],
+            ['name' => 'Docs', 'state' => 'none', 'url' => 'https://github.com/acme/web/runs/1'],
+        ]);
+    });
+
+    it('reads the GitHub Actions jobs when the token may not see check runs', function (): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: null, workflowRuns: [
+            ['id' => 1, ...gitHubCheckRun('completed', 'failure', name: 'CI', url: 'https://github.com/acme/web/actions/runs/1')],
+            ['id' => 2, ...gitHubCheckRun('queued', name: 'Rust', url: 'https://github.com/acme/web/actions/runs/2')],
+        ], jobs: [1 => [
+            gitHubCheckRun('completed', 'success', name: 'Tests', url: 'https://github.com/acme/web/actions/runs/1/job/5'),
+            gitHubCheckRun('completed', 'failure', name: 'Lint', url: 'https://github.com/acme/web/actions/runs/1/job/6'),
+        ]]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->checks_state->toBe(PullRequestChecksState::Failure)
+            ->checks->toBe([
+                ['name' => 'Lint', 'state' => 'failure', 'url' => 'https://github.com/acme/web/actions/runs/1/job/6'],
+                ['name' => 'Rust', 'state' => 'pending', 'url' => 'https://github.com/acme/web/actions/runs/2'],
+                ['name' => 'Tests', 'state' => 'success', 'url' => 'https://github.com/acme/web/actions/runs/1/job/5'],
+            ]);
+    });
+
+    it('cannot say the checks passed when GitHub has more of them than one page', function (int $total, PullRequestChecksState $expected): void {
+        $fixture = refreshPullRequestFixture();
+        Http::fake(['*/check-runs*' => Http::response(['total_count' => $total, 'check_runs' => [gitHubCheckRun('completed', 'success')]])]);
+        fakeGitHubPullRequest('acme', 'web', 12);
+
+        expect(app(RefreshPullRequest::class)->handle($fixture['stack']->id, 'acme', 'web', 12))->toBe($expected);
+    })->with([
+        'all of them' => [1, PullRequestChecksState::Success],
+        'more than kviqi read' => [101, PullRequestChecksState::Pending],
+    ]);
+
+    it('counts a workflow that has not finished as running, even when all its jobs so far passed', function (string $status): void {
+        $fixture = refreshPullRequestFixture();
+        fakeGitHubPullRequest('acme', 'web', 12, checkRuns: null, workflowRuns: [
+            ['id' => 1, ...gitHubCheckRun($status, name: 'Deploy', url: 'https://github.com/acme/web/actions/runs/1')],
+        ], jobs: [1 => [gitHubCheckRun('completed', 'success', name: 'Build')]]);
+
+        expect(refreshFixturePullRequest($fixture))
+            ->checks_state->toBe(PullRequestChecksState::Pending)
+            ->checks->toBe([
+                ['name' => 'Deploy', 'state' => 'pending', 'url' => 'https://github.com/acme/web/actions/runs/1'],
+                ['name' => 'Build', 'state' => 'success', 'url' => null],
+            ]);
+    })->with(['in_progress', 'waiting']);
 
     it('keeps the earlier review decision when the reviews call fails', function (): void {
         $fixture = refreshPullRequestFixture(['review_decision' => PullRequestReviewDecision::Approved, 'checks_state' => PullRequestChecksState::Pending]);

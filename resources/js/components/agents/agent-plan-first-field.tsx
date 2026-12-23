@@ -34,9 +34,11 @@ export function AgentPlanFirstField({
                 <SwitchTrack checked={checked} />
                 Plan first
             </button>
-            <span id={hintId} className="text-[12.5px] text-muted-foreground">
-                When assigned, it reads the code and posts a plan first. It
-                starts coding only when you press Start work.
+            <span
+                id={hintId}
+                className="pl-[38px] text-[12.5px] text-muted-foreground"
+            >
+                It posts a plan, and codes when you press Start work.
             </span>
             <InputError message={error} />
         </div>

@@ -7,54 +7,13 @@ use App\Actions\Container\Data\UpdateContainerData;
 use App\Actions\Container\UpdateContainer;
 use App\Actions\Task\ChangeTaskStatus;
 use App\Actions\Task\Data\ChangeTaskStatusData;
-use App\Enums\AgentKind;
 use App\Enums\AgentRunStatus;
 use App\Enums\PullRequestReviewDecision;
-use App\Enums\PullRequestState;
 use App\Models\AiAgent;
 use App\Models\AiRun;
-use App\Models\AiRunAttempt;
 use App\Models\Status;
 use App\Models\StatusSet;
 use App\Models\TaskComment;
-use App\Models\TaskPullRequest;
-
-/**
- * Karl, a coding agent, and Rune, a code review agent on the same machine, on a board with the
- * lanes In progress, Ready for review and Testing between its open and done ones. Karl moves a
- * task he starts into In progress, listens there for tasks he is assigned to, and moves it into
- * Ready for review when done. Rune listens on Ready for review, moves an approved task into
- * Testing and sends one back to In progress for changes.
- *
- * @return array<string, mixed>
- */
-function laneFixture(bool $withPullRequest = true): array
-{
-    $fixture = codingAgentFixture();
-    $fixture['done']->update(['sort_order' => 4]);
-    $fixture['in_progress'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'in_progress', 'name' => 'In progress', 'sort_order' => 1]);
-    $fixture['ready'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'ready', 'name' => 'Ready for review', 'sort_order' => 2]);
-    $fixture['testing'] = Status::factory()->for($fixture['set'])->active()->create(['key' => 'testing', 'name' => 'Testing', 'sort_order' => 3]);
-    $fixture['karl'] = $fixture['agent'];
-    $fixture['rune'] = AiAgent::factory()->ownedBy($fixture['user'], $fixture['karl']->runtime)->create(['kind' => AgentKind::CodeReview, 'name' => 'Rune']);
-
-    saveAgentLanes($fixture, $fixture['karl'], ['listen_status_key' => 'in_progress', 'only_when_assigned' => true, 'start_status_key' => 'in_progress', 'done_status_key' => 'ready']);
-    saveAgentLanes($fixture, $fixture['rune'], ['listen_status_key' => 'ready', 'done_status_key' => 'testing', 'changes_status_key' => 'in_progress']);
-
-    if ($withPullRequest) {
-        TaskPullRequest::factory()->create([
-            'task_id' => $fixture['task']->id,
-            'repository_id' => $fixture['repository']->id,
-            'url' => 'https://github.com/acme/web/pull/7',
-            'owner' => 'acme',
-            'repo' => 'web',
-            'number' => 7,
-            'state' => PullRequestState::Open,
-        ]);
-    }
-
-    return $fixture;
-}
 
 /**
  * @param  array<string, mixed>  $fixture
@@ -63,32 +22,6 @@ function moveTaskAs(array $fixture, string $statusKey): void
 {
     test()->actingAs($fixture['user']);
     app(ChangeTaskStatus::class)->handle($fixture['task']->fresh(), ChangeTaskStatusData::from(['status_key' => $statusKey]), $fixture['user']);
-}
-
-/**
- * Finish the run the machine is working on, claiming the next queued one first if it has none.
- * A finish can also claim the next run, so the machine may already be working on it.
- *
- * @param  array<string, mixed>  $fixture
- */
-function finishWorkingRun(array $fixture, string $summary): void
-{
-    syncAgentRuntime($fixture);
-    $attempt = AiRunAttempt::query()->withoutGlobalScope('stack')->where('runtime_id', $fixture['karl']->runtime_id)->where('status', AgentRunStatus::Running)->sole();
-
-    syncAgentRuntime($fixture, attempts: [[
-        'attempt' => $attempt->public_id,
-        'state' => AgentRunStatus::Succeeded->value,
-        'summary' => $summary,
-    ]]);
-}
-
-/**
- * @param  array<string, mixed>  $fixture
- */
-function laneStatus(array $fixture): string
-{
-    return $fixture['task']->fresh()->status->key;
 }
 
 /**

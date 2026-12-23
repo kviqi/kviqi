@@ -15,6 +15,7 @@ class ClearGreptileApiKey
     public function __construct(
         private readonly BroadcastStackChange $broadcastStackChange,
         private readonly RevokeRuntime $revokeRuntime,
+        private readonly GetGreptileSettings $getGreptileSettings,
     ) {}
 
     /**
@@ -35,6 +36,6 @@ class ClearGreptileApiKey
 
         $this->broadcastStackChange->forUser($actor, 'greptile_settings');
 
-        return GreptileSettingsData::fromModel(null);
+        return $this->getGreptileSettings->handle($actor);
     }
 }

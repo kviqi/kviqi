@@ -6,6 +6,7 @@ import {
 import { GitHubSetupNotice } from '@/components/settings/github-setup-notice';
 import { GitHubTokenForm } from '@/components/settings/github-token-form';
 import { GreptileKeyForm } from '@/components/settings/greptile-key-form';
+import { GreptileMinimumScoreCard } from '@/components/settings/greptile-minimum-score-card';
 import { SettingsPageHeader } from '@/components/settings/settings-page-header';
 import { edit as editAiSettings } from '@/routes/ai-settings';
 import { edit as editGitHubSettings } from '@/routes/github-settings';
@@ -36,6 +37,11 @@ export default function GitHubSettings({
             </Deferred>
             <GitHubTokenForm settings={settings} />
             <GreptileKeyForm settings={greptile} />
+            {greptile.has_api_key ? (
+                <GreptileMinimumScoreCard
+                    minimumScore={greptile.minimum_score}
+                />
+            ) : null}
             <GitHubSetupNotice />
         </>
     );

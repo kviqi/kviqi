@@ -104,6 +104,7 @@ use App\Mcp\Tools\Personal\RunRoutineNow;
 use App\Mcp\Tools\Personal\RunStandup;
 use App\Mcp\Tools\Personal\SetAgentLanes;
 use App\Mcp\Tools\Personal\SetConnectionToolMode;
+use App\Mcp\Tools\Personal\SetGreptileMinimumScore;
 use App\Mcp\Tools\Personal\SetRoutinesEnabled;
 use App\Mcp\Tools\Personal\StartAgentRun;
 use App\Mcp\Tools\Personal\StartAgentWork;
@@ -112,6 +113,7 @@ use App\Mcp\Tools\Personal\StartMyExport;
 use App\Mcp\Tools\Personal\StartStackExport;
 use App\Mcp\Tools\Personal\UpdateAgent;
 use App\Mcp\Tools\Personal\UpdateChatTasks;
+use App\Mcp\Tools\Personal\UpdateContainer;
 use App\Mcp\Tools\Personal\UpdateNotificationSettings;
 use App\Mcp\Tools\Personal\UpdatePersonalityPreset;
 use App\Mcp\Tools\Personal\UpdateRoutine;
@@ -182,6 +184,7 @@ class PersonalServer extends Server
         DownloadProjectFile::class,
         ReadProjectChat::class,
         CreateContainer::class,
+        UpdateContainer::class,
         ListStatusSets::class,
         CreateStatusSet::class,
         RenameStatusSet::class,
@@ -283,5 +286,6 @@ class PersonalServer extends Server
         AddRepository::class,
         GetGitHubApp::class,
         DisconnectGitHubApp::class,
+        SetGreptileMinimumScore::class,
     ];
 }

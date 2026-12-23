@@ -3,6 +3,7 @@
 namespace App\Actions\PullRequest\Helpers;
 
 use App\Actions\GitHub\Helpers\StackGitHubToken;
+use App\Actions\Greptile\Helpers\GreptileMinimumScore;
 use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\PullRequest\Data\TaskPullRequestData;
 use App\Actions\Realtime\BroadcastStackChange;
@@ -20,6 +21,7 @@ class StoreTaskPullRequest
     public function __construct(
         private readonly StackGitHubToken $stackGitHubToken,
         private readonly StackGreptileKey $stackGreptileKey,
+        private readonly GreptileMinimumScore $greptileMinimumScore,
         private readonly QueuePullRequestRefresh $queuePullRequestRefresh,
         private readonly GenerateTaskPullRequestPublicId $generateTaskPullRequestPublicId,
         private readonly BroadcastStackChange $broadcastStackChange,
@@ -69,6 +71,6 @@ class StoreTaskPullRequest
 
         $this->broadcastStackChange->forStackId($stackId, 'task_pull_requests', $task->public_id);
 
-        return TaskPullRequestData::fromModel($pullRequest, $hasToken, $hasGreptileKey);
+        return TaskPullRequestData::fromModel($pullRequest, $hasToken, $hasGreptileKey ? $this->greptileMinimumScore->forStack($stackId) : null);
     }
 }

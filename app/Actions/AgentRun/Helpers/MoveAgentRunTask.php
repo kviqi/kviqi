@@ -2,6 +2,8 @@
 
 namespace App\Actions\AgentRun\Helpers;
 
+use App\Actions\AgentRun\SettleApprovedReview;
+use App\Actions\GitHub\Helpers\StackGitHubToken;
 use App\Actions\Task\ChangeTaskStatus;
 use App\Actions\Task\Data\ChangeTaskStatusData;
 use App\Actions\Task\Helpers\TaskActivityActor;
@@ -10,6 +12,7 @@ use App\Enums\AgentRunPurpose;
 use App\Enums\AgentRunStatus;
 use App\Enums\PullRequestReviewDecision;
 use App\Enums\TaskActivityEvent;
+use App\Jobs\SettleApprovedReviewJob;
 use App\Models\AgentLaneRule;
 use App\Models\AiRun;
 use App\Models\AiTaskAgentState;
@@ -17,6 +20,7 @@ use App\Models\Container;
 use App\Models\Status;
 use App\Models\Task;
 use App\Models\TaskActivityLog;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Moves the task an agent works on along its container's board, by the agent's lane rule there
@@ -28,9 +32,10 @@ use App\Models\TaskActivityLog;
  *
  * A task only moves forward, so an agent never pulls back a task someone has already moved further
  * along, except a review sending it back for changes. A reviewer sends a pull request back at most
- * `MAX_SEND_BACKS` times; after that the task stays for a person. A run that answers a comment or a
- * conversation, or a routine's run that delivers to the task, leaves the task where it is. The
- * task's activity log names the agent, and the person who started the run.
+ * `MAX_SEND_BACKS` times; after that the task stays for a person. When the stack has a GitHub token,
+ * an approved task waits for its pull request's checks first (`SettleApprovedReview`). A run that
+ * answers a comment or a conversation, or a routine's run that delivers to the task, leaves the
+ * task where it is. The task's activity log names the agent, and the person who started the run.
  */
 class MoveAgentRunTask
 {
@@ -42,6 +47,7 @@ class MoveAgentRunTask
     public function __construct(
         private readonly ChangeTaskStatus $changeTaskStatus,
         private readonly TaskActivityActor $taskActivityActor,
+        private readonly StackGitHubToken $stackGitHubToken,
     ) {}
 
     /**
@@ -91,13 +97,72 @@ class MoveAgentRunTask
             return;
         }
 
-        if ($run->agentKind() !== AgentKind::CodeReview || $run->review_verdict === PullRequestReviewDecision::Approved) {
+        if ($run->agentKind() !== AgentKind::CodeReview) {
             $this->moveTo($run, $task, $rule->done_status_key);
+
+            return;
         }
 
-        if ($run->agentKind() === AgentKind::CodeReview && $run->review_verdict === PullRequestReviewDecision::ChangesRequested && $this->hasSendBacksLeft($run)) {
+        if ($run->review_verdict === PullRequestReviewDecision::Approved) {
+            $this->finishApprovedReview($run, $task, $rule);
+        } elseif ($run->review_verdict === PullRequestReviewDecision::ChangesRequested && $this->hasSendBacksLeft($run)) {
             $this->moveTo($run, $task, $rule->changes_status_key, skipForwardCheck: true);
         }
+    }
+
+    /**
+     * The approved pull request can be merged, so its task moves into the done lane.
+     */
+    public function approved(AiRun $run): void
+    {
+        $board = $this->board($run);
+
+        if ($board !== null) {
+            $this->moveTo($run, $board[0], $board[1]->done_status_key);
+        }
+    }
+
+    /**
+     * Whether an approved task can go back when its pull request's checks fail: its agent has a
+     * changes lane, and has reviewed the pull request no more than `MAX_SEND_BACKS` times.
+     */
+    public function canSendBack(AiRun $run): bool
+    {
+        $board = $this->board($run);
+
+        return $board !== null
+            && $board[0]->container->statusSet->statuses->contains('key', $board[1]->changes_status_key)
+            && $this->reviewsOfPullRequest($run)->whereNotNull('review_verdict')->count() <= self::MAX_SEND_BACKS;
+    }
+
+    /**
+     * Send an approved task back because its pull request's checks fail.
+     */
+    public function sendBack(AiRun $run): void
+    {
+        $board = $this->board($run);
+
+        if ($board !== null) {
+            $this->moveTo($run, $board[0], $board[1]->changes_status_key, skipForwardCheck: true);
+        }
+    }
+
+    /**
+     * Move the task on now, or once its pull request's checks have passed when kviqi can read them.
+     */
+    private function finishApprovedReview(AiRun $run, Task $task, AgentLaneRule $rule): void
+    {
+        if ($rule->done_status_key === null) {
+            return;
+        }
+
+        if ($run->pull_request_url === null || $this->stackGitHubToken->forStack($run->stack_id) === null) {
+            $this->moveTo($run, $task, $rule->done_status_key);
+
+            return;
+        }
+
+        SettleApprovedReviewJob::dispatch($run->id, $task->status_id, now()->addMinutes(SettleApprovedReview::MAX_MINUTES));
     }
 
     /**
@@ -188,12 +253,22 @@ class MoveAgentRunTask
      */
     private function hasSendBacksLeft(AiRun $run): bool
     {
+        return $this->reviewsOfPullRequest($run)
+            ->where('review_verdict', PullRequestReviewDecision::ChangesRequested)
+            ->count() <= self::MAX_SEND_BACKS;
+    }
+
+    /**
+     * The runs on the task for this run's pull request.
+     *
+     * @return Builder<AiRun>
+     */
+    private function reviewsOfPullRequest(AiRun $run): Builder
+    {
         return AiRun::query()
             ->withoutGlobalScope('stack')
             ->where('task_id', $run->task_id)
-            ->where('pull_request_url', $run->pull_request_url)
-            ->where('review_verdict', PullRequestReviewDecision::ChangesRequested)
-            ->count() <= self::MAX_SEND_BACKS;
+            ->where('pull_request_url', $run->pull_request_url);
     }
 
     private function isFurtherAlong(Status $target, ?Status $current): bool

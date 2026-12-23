@@ -17,6 +17,7 @@ const RELOADED_PROPS = [
 function reloadTasks(
     containerPublicId: string,
     includeDone: boolean,
+    showDoneByDefault: boolean,
     savedViewId: string | undefined,
 ): void {
     router.get(
@@ -24,7 +25,11 @@ function reloadTasks(
             mergeQuery: {
                 include_done: null,
                 view: null,
-                ...buildContainerTasksQuery(includeDone, savedViewId),
+                ...buildContainerTasksQuery(
+                    includeDone,
+                    showDoneByDefault,
+                    savedViewId,
+                ),
             },
         }),
         {},
@@ -39,6 +44,7 @@ function reloadTasks(
 export function useContainerTasksQuery(
     containerPublicId: string,
     includeDone: boolean,
+    showDoneByDefault: boolean,
     savedViewId: string | undefined,
 ): (showDone: boolean) => void {
     useEffect(() => {
@@ -50,9 +56,19 @@ export function useContainerTasksQuery(
             return;
         }
 
-        reloadTasks(containerPublicId, includeDone, savedViewId);
-    }, [containerPublicId, includeDone, savedViewId]);
+        reloadTasks(
+            containerPublicId,
+            includeDone,
+            showDoneByDefault,
+            savedViewId,
+        );
+    }, [containerPublicId, includeDone, showDoneByDefault, savedViewId]);
 
     return (showDone: boolean): void =>
-        reloadTasks(containerPublicId, showDone, savedViewId);
+        reloadTasks(
+            containerPublicId,
+            showDone,
+            showDoneByDefault,
+            savedViewId,
+        );
 }

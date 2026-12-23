@@ -4,6 +4,7 @@ namespace App\Actions\Greptile;
 
 use App\Actions\GitHub\Helpers\StackGitHubToken;
 use App\Actions\Greptile\Helpers\FetchGreptilePullRequestReview;
+use App\Actions\Greptile\Helpers\GreptileMinimumScore;
 use App\Actions\Greptile\Helpers\StackGreptileKey;
 use App\Actions\Greptile\Helpers\StartGreptileReview;
 use App\Actions\Greptile\Helpers\StoreGreptileReview;
@@ -20,6 +21,7 @@ class RequestGreptileReview
     public function __construct(
         private readonly ResolveTaskStackId $resolveTaskStackId,
         private readonly StackGreptileKey $stackGreptileKey,
+        private readonly GreptileMinimumScore $greptileMinimumScore,
         private readonly StackGitHubToken $stackGitHubToken,
         private readonly StartGreptileReview $startGreptileReview,
         private readonly FetchGreptilePullRequestReview $fetchGreptilePullRequestReview,
@@ -64,7 +66,7 @@ class RequestGreptileReview
 
         $this->storeGreptileReview->handle($stackId, $task->public_id, $pullRequest, $review);
 
-        return TaskPullRequestData::fromModel($pullRequest, $this->stackGitHubToken->forStack($stackId) !== null, hasGreptileKey: true);
+        return TaskPullRequestData::fromModel($pullRequest, $this->stackGitHubToken->forStack($stackId) !== null, $this->greptileMinimumScore->forStack($stackId));
     }
 
     /**

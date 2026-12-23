@@ -11,6 +11,7 @@ use App\Actions\Greptile\Helpers\EnsureGreptileRuntime;
 use App\Actions\Greptile\Helpers\StartGreptileReview;
 use App\Actions\Greptile\SetGreptileApiKey;
 use App\Actions\Greptile\StartGreptileReviewRun;
+use App\Actions\PullRequest\Data\TaskPullRequestGreptileReviewData;
 use App\Enums\AgentKind;
 use App\Enums\AgentRunStatus;
 use App\Enums\GreptileReviewStatus;
@@ -309,6 +310,23 @@ describe('a code review run on Greptile', function (): void {
         'only minor findings' => [['confidenceScore' => 4, 'findings' => [['severity' => 'P2', 'title' => 'Rename a variable', 'filePath' => 'app/Foo.php', 'lineStart' => 3]]], PullRequestReviewDecision::Approved, 'P2 Rename a variable (`app/Foo.php:3`)'],
         'a blocking finding' => [['confidenceScore' => 4, 'findings' => [['severity' => 'P1', 'title' => 'Missing null check', 'filePath' => 'app/Bar.php', 'lineStart' => 12]]], PullRequestReviewDecision::ChangesRequested, 'P1 Missing null check (`app/Bar.php:12`)'],
         'a low score' => [['confidenceScore' => 2, 'findings' => []], PullRequestReviewDecision::ChangesRequested, 'scored the pull request 2/5'],
+    ]);
+
+    it('approves only from the score the stack asks for', function (?int $score, ?PullRequestReviewDecision $verdict, string $mentions, ?array $findings = []): void {
+        $fixture = greptileRunFixture();
+        $fixture['stack']->update(['greptile_minimum_score' => 5]);
+
+        $run = followGreptileRun($fixture, ['status' => 'COMPLETED', 'result' => ['body' => 'Fine.', 'confidenceScore' => $score, 'findings' => $findings]]);
+
+        expect($run->status)->toBe(AgentRunStatus::Succeeded)
+            ->and($run->review_verdict)->toBe($verdict)
+            ->and($run->summary)->toContain($mentions)
+            ->and(TaskPullRequestGreptileReviewData::fromModel($fixture['pullRequest']->fresh(), 5)->verdict)->toBe($verdict);
+    })->with([
+        'reached' => [5, PullRequestReviewDecision::Approved, '5/5'],
+        'one under' => [4, PullRequestReviewDecision::ChangesRequested, 'only approves pull requests Greptile scores 5/5'],
+        'no score' => [null, null, 'gave no score'],
+        'no findings list' => [5, null, 'gave no list of findings', null],
     ]);
 
     it('gives no verdict when Greptile finishes without a review, so the task stays put', function (): void {

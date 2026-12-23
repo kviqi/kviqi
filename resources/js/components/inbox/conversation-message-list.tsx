@@ -11,6 +11,7 @@ import {
     isSameDay,
 } from '@/lib/conversation-helpers';
 import type { TConversationMessageData } from '@/lib/conversation-helpers';
+import { cn } from '@/lib/utils';
 
 export interface IConversationMessageListProps {
     conversationPublicId: string;
@@ -18,6 +19,8 @@ export interface IConversationMessageListProps {
     conversationLabel: string;
     /** A chat or channel, where agents' messages say whose agent wrote them. */
     isGroup: boolean;
+    /** The simpler look for a narrow panel. */
+    isCompact?: boolean;
     messages: TConversationMessageData[];
 }
 
@@ -30,6 +33,7 @@ export function ConversationMessageList({
     conversationPublicId,
     conversationLabel,
     isGroup,
+    isCompact = false,
     messages,
 }: IConversationMessageListProps) {
     const { props } = usePage<{ quick_reactions: string[] }>();
@@ -40,8 +44,15 @@ export function ConversationMessageList({
             viewerName,
             conversationLabel,
             isGroup,
+            isCompact,
         }),
-        [props.quick_reactions, viewerName, conversationLabel, isGroup],
+        [
+            props.quick_reactions,
+            viewerName,
+            conversationLabel,
+            isGroup,
+            isCompact,
+        ],
     );
     const linkedMessageId = useMessageLinkTarget(conversationPublicId);
     const newestMessage = messages.at(-1);
@@ -60,7 +71,10 @@ export function ConversationMessageList({
                 <div
                     ref={scrollRef}
                     onScroll={onScroll}
-                    className="min-h-0 flex-1 overflow-y-auto pt-3 pb-3 sm:pt-6"
+                    className={cn(
+                        'min-h-0 flex-1 overflow-y-auto pt-3 pb-3',
+                        !isCompact && 'sm:pt-6',
+                    )}
                     role="log"
                     aria-live="polite"
                     aria-label="Messages"

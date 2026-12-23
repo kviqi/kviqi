@@ -2,6 +2,36 @@
 
 What changed in each release of kviqi, newest first. A running server shows it at `/changelog`.
 
+## 0.2.6 - 2026-12-23
+
+See every CI job on a task's pull requests, and trust that a task marked ready to merge really is.
+
+### New
+
+- **CI on pull requests.** A task's pull requests show their state in color and list every CI job, with its result and a link to its log.
+- **Approved tasks wait for CI.** When a code review agent approves a pull request, the task waits for its checks before it moves on. If one fails, the agent names it in a comment and sends the task back for changes. This needs a GitHub read token under **Stack settings → GitHub**.
+- **Choose your minimum Greptile score.** Stack admins pick the lowest score that counts as ready to merge under **Stack settings → GitHub**, or through the kviqi MCP. It starts at 3 out of 5.
+- **Show done tasks by default.** Turn it on in the settings of a project, sprint or list, and its done tasks show for everyone who opens it.
+
+### Improved
+
+- The chat beside a task list is simpler, with more room for messages, and the tasks it's about sit inside the message box.
+- Creating an agent has a wider window, with more room for its instructions.
+- Agents open pull requests that are ready for review, instead of drafts.
+
+### Fixed
+
+- Coding agents on opencode can no longer remove their own working copy in the middle of a run.
+
+### Security
+
+- Shared agents on opencode no longer use logins saved on the machine they run on.
+
+### Self-hosting
+
+- The pull request change and the opencode fixes need the runtime 0.10.2 or the desktop app 0.1.4. Update your machines to get them.
+- Shared agents on opencode no longer see API keys saved by signing in to opencode. Put those keys in `~/.config/kviqi/env` on the machine instead.
+
 ## 0.2.5 - 2026-12-22
 
 Agents that start by themselves from GitHub, code reviews by Greptile, and a better kviqi on your phone.

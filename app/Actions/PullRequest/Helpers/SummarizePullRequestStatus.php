@@ -5,6 +5,7 @@ namespace App\Actions\PullRequest\Helpers;
 use App\Enums\PullRequestChecksState;
 use App\Enums\PullRequestReviewDecision;
 use App\Enums\PullRequestState;
+use Illuminate\Support\Collection;
 
 /**
  * Turns GitHub REST responses into the states a task shows.
@@ -13,6 +14,12 @@ class SummarizePullRequestStatus
 {
     /** Check run conclusions that count as a failed check. */
     private const array FAILED_CONCLUSIONS = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+
+    /** The state that counts most comes first. */
+    private const array WORST_FIRST = [PullRequestChecksState::Failure, PullRequestChecksState::Pending, PullRequestChecksState::Success, PullRequestChecksState::None];
+
+    /** A commit rarely has more checks than this, and a task shows no more. */
+    private const int MAX_CHECKS = 50;
 
     /**
      * @param  array<array-key, mixed>  $pull  a `GET /repos/{owner}/{repo}/pulls/{number}` response
@@ -86,13 +93,54 @@ class SummarizePullRequestStatus
             $combinedStatus === null ? null : $this->combinedStatusState($combinedStatus),
         ])->filter();
 
-        foreach ([PullRequestChecksState::Failure, PullRequestChecksState::Pending, PullRequestChecksState::Success] as $state) {
-            if ($states->contains($state)) {
-                return $state;
-            }
-        }
+        return collect(self::WORST_FIRST)->first(fn (PullRequestChecksState $state): bool => $states->contains($state));
+    }
 
-        return PullRequestChecksState::None;
+    /**
+     * Every check by name with its state and link, failing ones first, then running, passed and
+     * skipped ones.
+     *
+     * @param  array<array-key, mixed>|null  $checkRuns  a `GET .../commits/{sha}/check-runs` response
+     * @param  array<array-key, mixed>|null  $combinedStatus  a `GET .../commits/{sha}/status` response
+     * @return list<array{name: string, state: string, url: string|null}>
+     */
+    public function checks(?array $checkRuns, ?array $combinedStatus): array
+    {
+        $runs = $this->listOf($checkRuns, 'check_runs')
+            ->map(fn (array $run): array => $this->check($run['name'] ?? null, $this->checkRunState($run), $run['html_url'] ?? null));
+
+        $statuses = $this->listOf($combinedStatus, 'statuses')
+            ->map(fn (array $status): array => $this->check($status['context'] ?? null, $this->statusState($status['state'] ?? null), $status['target_url'] ?? null));
+
+        return array_values($runs->concat($statuses)
+            ->sortBy(fn (array $check): int => (int) array_search(PullRequestChecksState::from($check['state']), self::WORST_FIRST, true))
+            ->take(self::MAX_CHECKS)
+            ->all());
+    }
+
+    /**
+     * The link comes from whoever reported the check, so only a web address is kept.
+     *
+     * @return array{name: string, state: string, url: string|null}
+     */
+    private function check(mixed $name, PullRequestChecksState $state, mixed $url): array
+    {
+        return [
+            'name' => is_string($name) && trim($name) !== '' ? mb_substr(trim($name), 0, 200) : 'Unnamed check',
+            'state' => $state->value,
+            'url' => is_string($url) && preg_match('#^https?://#i', $url) === 1 ? $url : null,
+        ];
+    }
+
+    /**
+     * @param  array<array-key, mixed>|null  $response
+     * @return Collection<int, array<array-key, mixed>>
+     */
+    private function listOf(?array $response, string $key): Collection
+    {
+        return collect(is_array($response[$key] ?? null) ? $response[$key] : [])
+            ->filter(fn (mixed $item): bool => is_array($item))
+            ->values();
     }
 
     /**
@@ -100,22 +148,29 @@ class SummarizePullRequestStatus
      */
     private function checkRunsState(array $checkRuns): PullRequestChecksState
     {
-        $runs = collect(is_array($checkRuns['check_runs'] ?? null) ? $checkRuns['check_runs'] : [])
-            ->filter(fn (mixed $run): bool => is_array($run));
+        $states = $this->listOf($checkRuns, 'check_runs')->map($this->checkRunState(...));
 
-        if ($runs->isEmpty()) {
-            return PullRequestChecksState::None;
-        }
+        return match (true) {
+            $states->isEmpty() => PullRequestChecksState::None,
+            $states->contains(PullRequestChecksState::Failure) => PullRequestChecksState::Failure,
+            $states->contains(PullRequestChecksState::Pending) => PullRequestChecksState::Pending,
+            default => PullRequestChecksState::Success,
+        };
+    }
 
-        if ($runs->contains(fn (array $run): bool => in_array($run['conclusion'] ?? null, self::FAILED_CONCLUSIONS, true))) {
-            return PullRequestChecksState::Failure;
-        }
+    /**
+     * @param  array<array-key, mixed>  $run
+     */
+    private function checkRunState(array $run): PullRequestChecksState
+    {
+        $conclusion = $run['conclusion'] ?? null;
 
-        if ($runs->contains(fn (array $run): bool => ($run['status'] ?? null) !== 'completed')) {
-            return PullRequestChecksState::Pending;
-        }
-
-        return PullRequestChecksState::Success;
+        return match (true) {
+            in_array($conclusion, self::FAILED_CONCLUSIONS, true) => PullRequestChecksState::Failure,
+            ($run['status'] ?? null) !== 'completed' => PullRequestChecksState::Pending,
+            in_array($conclusion, ['skipped', 'neutral'], true) => PullRequestChecksState::None,
+            default => PullRequestChecksState::Success,
+        };
     }
 
     /**
@@ -127,7 +182,12 @@ class SummarizePullRequestStatus
             return PullRequestChecksState::None;
         }
 
-        return match ($combinedStatus['state'] ?? null) {
+        return $this->statusState($combinedStatus['state'] ?? null);
+    }
+
+    private function statusState(mixed $state): PullRequestChecksState
+    {
+        return match ($state) {
             'failure', 'error' => PullRequestChecksState::Failure,
             'success' => PullRequestChecksState::Success,
             default => PullRequestChecksState::Pending,

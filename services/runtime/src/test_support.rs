@@ -220,7 +220,7 @@ pub fn fake_gh(folder: &Path, existing: &str) -> PathBuf {
              echo -- >> '{record}'\n\
              case \"$1 $2\" in\n\
                'pr list') printf '%s\\n' '{existing}';;\n\
-               'pr create') echo 'Creating draft pull request'; echo 'https://github.com/acme/web/pull/8';;\n\
+               'pr create') echo 'Creating pull request'; echo 'https://github.com/acme/web/pull/8';;\n\
                'pr view') cat '{view}';;\n\
                'pr review') ;;\n\
                *) echo \"unexpected gh $*\" >&2; exit 1;;\n\

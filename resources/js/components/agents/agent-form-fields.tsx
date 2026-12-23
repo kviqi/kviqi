@@ -2,15 +2,13 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AgentActiveField } from '@/components/agents/agent-active-field';
+import { AgentInstructionsField } from '@/components/agents/agent-instructions-field';
 import { AgentKindField } from '@/components/agents/agent-kind-field';
-import { AgentPictureField } from '@/components/agents/agent-picture-field';
+import { AgentModelFields } from '@/components/agents/agent-model-fields';
+import { AgentNameField } from '@/components/agents/agent-name-field';
 import { AgentPlanFirstField } from '@/components/agents/agent-plan-first-field';
-import { AgentPresetPicker } from '@/components/agents/agent-preset-picker';
 import { AgentRunsOnField } from '@/components/agents/agent-runs-on-field';
-import { DialogFormField } from '@/components/dialog-form-field';
 import { DialogFormFooter } from '@/components/dialog-form-footer';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import type { TAgentData } from '@/lib/agent-kinds';
 import { store as storeAgent, update as updateAgent } from '@/routes/agents';
 
@@ -24,7 +22,10 @@ export interface IAgentFormFieldsProps {
     onClose(): void;
 }
 
-/** Creates or edits an agent: picture and name, kind, machine, instructions and model. */
+/**
+ * Creates or edits an agent: its settings, and beside them its instructions.
+ * On phones the instructions go under the settings.
+ */
 export function AgentFormFields({
     agent,
     runtimes,
@@ -49,9 +50,6 @@ export function AgentFormFields({
     );
     // As the server decides it: a coding agent, except on Cursor Cloud.
     const canPlanFirst = kind === 'coding' && runtime?.kind !== 'cursor_cloud';
-    const onApiMachine = runtime?.kind === 'api';
-    // Greptile picks its own model.
-    const onGreptile = runtime?.kind === 'greptile';
     const [avatarEmoji, setAvatarEmoji] = useState<string | null>(
         agent?.avatar_emoji ?? null,
     );
@@ -66,7 +64,7 @@ export function AgentFormFields({
                 toast.success(agent ? 'Agent updated' : 'Agent created');
                 onClose();
             }}
-            className="grid gap-3.5"
+            className="grid gap-5"
         >
             {({ processing, errors }) => (
                 <>
@@ -82,123 +80,59 @@ export function AgentFormFields({
                         value={avatarEmoji ?? ''}
                     />
 
-                    <div className="flex items-start gap-2.5">
-                        <AgentPictureField
-                            value={avatarEmoji}
-                            onChange={setAvatarEmoji}
-                        />
-                        <div className="flex-1">
-                            <DialogFormField
-                                label="Name"
-                                htmlFor="agent-name"
+                    <div className="grid gap-5 md:grid-cols-[340px_minmax(0,1fr)] md:gap-8">
+                        <div className="grid content-start gap-4">
+                            <AgentNameField
+                                defaultName={agent?.name ?? ''}
+                                avatarEmoji={avatarEmoji}
+                                onAvatarEmojiChange={setAvatarEmoji}
                                 error={errors.name ?? errors.avatar_emoji}
-                            >
-                                <Input
-                                    id="agent-name"
-                                    name="name"
-                                    defaultValue={agent?.name ?? ''}
-                                    required
-                                    autoFocus
+                            />
+
+                            <AgentKindField
+                                value={kind}
+                                onChange={setKind}
+                                error={errors.kind}
+                            />
+
+                            <AgentRunsOnField
+                                runtimes={machines}
+                                kind={kind}
+                                value={machineAndTool}
+                                onChange={setMachineAndTool}
+                                error={errors.runtime_public_id ?? errors.tool}
+                            />
+
+                            <AgentModelFields
+                                agent={agent}
+                                runtime={runtime}
+                                errors={errors}
+                            />
+
+                            {canPlanFirst ? (
+                                <AgentPlanFirstField
+                                    checked={planFirst}
+                                    onChange={setPlanFirst}
+                                    error={errors.plan_first}
                                 />
-                            </DialogFormField>
+                            ) : null}
+
+                            {agent ? (
+                                <AgentActiveField
+                                    checked={active}
+                                    onChange={setActive}
+                                    error={errors.active}
+                                />
+                            ) : null}
                         </div>
-                    </div>
 
-                    <AgentKindField
-                        value={kind}
-                        onChange={setKind}
-                        error={errors.kind}
-                    />
-
-                    <AgentRunsOnField
-                        runtimes={machines}
-                        kind={kind}
-                        value={machineAndTool}
-                        onChange={setMachineAndTool}
-                        error={errors.runtime_public_id ?? errors.tool}
-                    />
-
-                    <DialogFormField
-                        label="Instructions"
-                        htmlFor="agent-instructions"
-                        hint="How it talks and behaves. Start from a preset, or write your own."
-                        error={errors.instructions}
-                    >
-                        <div className="-mt-1 flex justify-end">
-                            <AgentPresetPicker
-                                presets={presets}
-                                onPick={setInstructions}
-                            />
-                        </div>
-                        <Textarea
-                            id="agent-instructions"
-                            name="instructions"
-                            rows={4}
+                        <AgentInstructionsField
                             value={instructions}
-                            onChange={(event) =>
-                                setInstructions(event.target.value)
-                            }
-                            className="resize-none rounded-lg leading-normal"
+                            presets={presets}
+                            onChange={setInstructions}
+                            error={errors.instructions}
                         />
-                    </DialogFormField>
-
-                    {onGreptile ? null : (
-                        <DialogFormField
-                            label="Model"
-                            htmlFor="agent-model"
-                            hint={
-                                onApiMachine
-                                    ? "A model of the machine's provider, such as claude-sonnet-5-5, or vendor/model on OpenRouter. Leave empty for the machine's default."
-                                    : "Leave empty for the tool's default. On Vertex AI, use a model your Google Cloud project has turned on."
-                            }
-                            error={errors.model}
-                        >
-                            <Input
-                                id="agent-model"
-                                name="model"
-                                placeholder={
-                                    runtime?.default_model ?? 'Default'
-                                }
-                                defaultValue={agent?.model ?? ''}
-                            />
-                        </DialogFormField>
-                    )}
-
-                    {onApiMachine ? (
-                        <DialogFormField
-                            label="Cost cap per run (USD)"
-                            htmlFor="agent-run-cost-cap"
-                            hint="A run stops once it has cost this much. Leave empty for $2."
-                            error={errors.run_cost_cap_usd}
-                        >
-                            <Input
-                                id="agent-run-cost-cap"
-                                name="run_cost_cap_usd"
-                                type="number"
-                                inputMode="decimal"
-                                min="0.01"
-                                step="0.01"
-                                placeholder="2.00"
-                                defaultValue={agent?.run_cost_cap_usd ?? ''}
-                            />
-                        </DialogFormField>
-                    ) : null}
-
-                    {canPlanFirst ? (
-                        <AgentPlanFirstField
-                            checked={planFirst}
-                            onChange={setPlanFirst}
-                            error={errors.plan_first}
-                        />
-                    ) : null}
-
-                    {agent ? (
-                        <AgentActiveField
-                            checked={active}
-                            onChange={setActive}
-                            error={errors.active}
-                        />
-                    ) : null}
+                    </div>
 
                     <DialogFormFooter
                         submitLabel={agent ? 'Save changes' : 'Create agent'}

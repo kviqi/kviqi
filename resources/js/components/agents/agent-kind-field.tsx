@@ -34,7 +34,7 @@ export function AgentKindField({
                 options={KIND_OPTIONS}
                 onChange={onChange}
                 aria-labelledby="agent-kind-label"
-                className="grid w-full grid-cols-3 sm:flex sm:w-max"
+                className="grid w-full grid-cols-3"
             />
             <InputError message={error} />
         </div>
